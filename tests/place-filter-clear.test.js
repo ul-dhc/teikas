@@ -8,3 +8,9 @@ const source = readFileSync(new URL('../src/pages/teksti/index.astro', import.me
 test('select all and clear all in the place filter also set "include unknown places"', () => {
   assert.match(source, /input\.checked=selectAll\);if\(type==='place'\)includeUnknownPlace\.checked=selectAll;/);
 });
+
+const map = readFileSync(new URL('../src/map/main.ts', import.meta.url), 'utf8');
+
+test('the map place filter buttons set the same checkbox', () => {
+  assert.match(map, /if \(key === "place"\) includeUnknownPlace\.checked = selectAll;/);
+});

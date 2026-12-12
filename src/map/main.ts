@@ -2529,6 +2529,7 @@ filterPanel.querySelectorAll<HTMLButtonElement>("[data-map-select-all], [data-ma
   if (key === "narrator" || key === "collector") personFilterExplicit[key] = !selectAll;
   selectedFilters[key].clear();
   filter.querySelectorAll<HTMLInputElement>('.multi-options input[type="checkbox"]').forEach((option) => option.checked = selectAll);
+  if (key === "place") includeUnknownPlace.checked = selectAll;
   applyFilters();
 }));
 filterClear.addEventListener("click", () => {
