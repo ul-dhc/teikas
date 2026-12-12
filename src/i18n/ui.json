@@ -490,9 +490,9 @@
     "en": "Table"
   },
   "browser.grid": {
-    "lv": "Lasīšana",
-    "de": "Lesen",
-    "en": "Reading"
+    "lv": "Režģis",
+    "de": "Raster",
+    "en": "Grid"
   },
   "browser.titleColumn": {
     "lv": "Nosaukums",
