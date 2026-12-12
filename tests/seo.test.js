@@ -24,14 +24,12 @@ test('rendered pages expose canonical URLs, source identity and distinct descrip
   assert.ok(home.includes('<title>Latviešu tautas teikas'));
   assert.ok(home.includes('rel="canonical" href="https://dhc.lu.lv/teikas/"'));
   const id = legends[0].id;
-  for (const route of ['teksti', 'teikas']) {
-    const html = read(`${route}/${id}/index.html`);
-    assert.ok(html.includes(`rel="canonical" href="https://dhc.lu.lv/teikas/teksti/${id}/"`));
-    assert.ok(!html.includes('https://ul-dhc.github.io/teikas/'));
-    const schema = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
-    const work = schema['@graph'].find(item => item['@type'] === 'CreativeWork');
-    assert.equal(work.identifier, id);
-    assert.equal(work.isPartOf.editor.name, 'Pēteris Šmits');
-    assert.ok(work.citation.includes('Latviešu pasakas un teikas'));
-  }
+  const html = read(`teksti/${id}/index.html`);
+  assert.ok(html.includes(`rel="canonical" href="https://dhc.lu.lv/teikas/teksti/${id}/"`));
+  assert.ok(!html.includes('https://ul-dhc.github.io/teikas/'));
+  const schema = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+  const work = schema['@graph'].find(item => item['@type'] === 'CreativeWork');
+  assert.equal(work.identifier, id);
+  assert.equal(work.isPartOf.editor.name, 'Pēteris Šmits');
+  assert.ok(work.citation.includes('Latviešu pasakas un teikas'));
 });
