@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import ts from 'typescript';
+
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+const page = read('../src/pages/teksti/index.astro');
+const layout = read('../src/layouts/BaseLayout.astro');
+const ui = JSON.parse(read('../src/i18n/ui.json'));
+const markup = page.slice(page.indexOf('<BaseLayout'), page.indexOf('<script', page.indexOf('<BaseLayout')));
+
+test('text browser filter headings, column headers and sort choices have their own translation keys', () => {
+  const expected = {
+    'filters.themes': 1, 'filters.narrators': 1, 'filters.collectors': 1, 'filters.places': 1, 'filters.volumes': 1,
+    'persons.narrator': 1, 'persons.collector': 1, 'browser.titleColumn': 1, 'meta.place': 1, 'meta.year': 1,
+    // once in the <select> and once in the custom sort menu
+    'browser.random': 2, 'browser.byTitle': 2, 'browser.byId': 2, 'browser.byPlace': 2,
+    'browser.byCollector': 2, 'browser.byNarrator': 2, 'browser.byYear': 2
+  };
+  for (const [key, count] of Object.entries(expected)) {
+    const labels = [...markup.matchAll(new RegExp(`data-i18n="${key}">([^<]*)<`, 'g'))].map(match => match[1].trim());
+    assert.deepEqual(labels, Array(count).fill(ui[key].lv), key);
+  }
+  // the summary shows whichever sort is chosen, so it must not be tied to one key
+  assert.doesNotMatch(markup, /data-sort-label[^>]*data-i18n=|data-i18n=[^>]*data-sort-label/);
+});
+
+// Runs the translator from the layout against a minimal DOM.
+test('switching languages keeps the key even when a translated word is shared by several keys', () => {
+  const dictionary = {
+    plural: { lv: 'Teicēji', de: 'Erzähler', en: 'Narrators' },
+    singular: { lv: 'Teicējs', de: 'Erzähler', en: 'Narrator' }
+  };
+  const start = layout.indexOf("type UiLang=");
+  const end = layout.indexOf('const translatePageLabel');
+  assert.ok(start > 0 && end > start);
+  const script = ts.transpileModule(layout.slice(start, end), { compilerOptions: { target: ts.ScriptTarget.ESNext } }).outputText;
+
+  const textNode = { textContent: ' Teicēji ', parentElement: { dataset: {}, closest: () => null } };
+  const attributes = { title: 'Teicēji' };
+  const element = { dataset: {}, getAttribute: name => attributes[name] ?? null, setAttribute: (name, value) => { attributes[name] = value; } };
+  const button = lang => ({ dataset: { uiLang: lang }, setAttribute() {}, addEventListener() {} });
+  const document = {
+    body: {}, documentElement: { dataset: {} },
+    querySelector: () => ({ textContent: JSON.stringify(dictionary) }),
+    querySelectorAll: selector => selector === '*' ? [element] : ['lv', 'de', 'en'].map(button),
+    createTreeWalker: () => { let done = false; return { nextNode: () => done ? null : (done = true, textNode) }; }
+  };
+  const window = { dispatchEvent() {} };
+  new Function('document', 'window', 'doc', 'store', 'NodeFilter', 'CustomEvent', script)(
+    document, window, document.documentElement, { getItem: () => null, setItem() {} }, { SHOW_TEXT: 4 }, class {});
+
+  for (const lang of ['de', 'lv', 'de', 'en', 'lv']) {
+    window.applyTeikasUiLanguage(lang);
+    assert.equal(textNode.textContent, ` ${dictionary.plural[lang]} `, `text in ${lang}`);
+    assert.equal(attributes.title, dictionary.plural[lang], `title in ${lang}`);
+  }
+});
