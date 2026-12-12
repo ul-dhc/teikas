@@ -56,3 +56,18 @@ test('switching languages keeps the key even when a translated word is shared by
     assert.equal(attributes.title, dictionary.plural[lang], `title in ${lang}`);
   }
 });
+
+test('filter values and active filter chips written by the page script are translated', () => {
+  const script = page.slice(page.indexOf('<script', page.indexOf('<BaseLayout')));
+  for (const literal of ["'Visas'", "'Visi'", '} atlasīti`', "'Bez nezināmajām vietām'"]) {
+    assert.ok(!script.includes(literal), literal);
+  }
+  for (const [key, lv] of [['filters.allF', 'Visas'], ['filters.allM', 'Visi'],
+    ['filters.selected', '{count} atlasīti'], ['map.withoutUnknownPlaces', 'Bez nezināmajām vietām']]) {
+    assert.ok(script.includes(`'${key}'`), key);
+    assert.equal(ui[key].lv, lv);
+    assert.ok(ui[key].de && ui[key].en, key);
+  }
+  // theme names come from the data, which has German names only
+  assert.match(script, /data\.find\(r=>r\.chapterLv===value\)\?\.chapterDe/);
+});
