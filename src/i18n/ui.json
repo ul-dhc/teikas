@@ -485,9 +485,9 @@
     "en": "Oldest first"
   },
   "browser.list": {
-    "lv": "Tabula",
-    "de": "Tabelle",
-    "en": "Table"
+    "lv": "Saraksts",
+    "de": "Liste",
+    "en": "List"
   },
   "browser.grid": {
     "lv": "Režģis",
@@ -747,7 +747,7 @@
   "about.title": {
     "lv": "Latviešu teiku digitālā platforma",
     "de": "Digitale Plattform für lettische Sagen",
-    "en": "Teikas. Digital Platform for Latvian Legends"
+    "en": "Digital Platform for Latvian Legends"
   },
   "about.goalTitle": {
     "lv": "Projekta mērķis",
