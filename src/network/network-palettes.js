@@ -4,7 +4,7 @@ export const paletteFields = ['county', 'collector', 'narrator', 'typeId', 'topi
 export const networkPalettes = [
   // Vadātājs: Norwegian Troll colours with cool teal themes replacing beige.
   // Source: norwegian legends/src/ml-index/network-palettes.js.
-  { id: 'sagn', name: 'Vadātājs', source: 'Norske sagn · Troll · embers and stone',
+  { id: 'sagn', name: 'Vadātājs', source: 'Teikas · embers and stone',
     bipartiteThread: { light: '#9c6150', dark: '#c18a76' },
     light: ['#cc4824', '#7b293e', '#bd8215', '#287f8e', '#a14f1b', '#d16a70'],
     dark: ['#f06a35', '#bf526c', '#edb343', '#65c7d4', '#d38b48', '#ed9698'] },
