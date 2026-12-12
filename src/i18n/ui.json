@@ -114,6 +114,16 @@
     "de": "Sagenbrowser öffnen",
     "en": "Open the legend browser"
   },
+  "home.title": {
+    "lv": "Teikas",
+    "de": "Sagen",
+    "en": "Legends"
+  },
+  "home.statsLabel": {
+    "lv": "Kolekcijas statistika",
+    "de": "Sammlungsstatistik",
+    "en": "Collection statistics"
+  },
   "stats.legends": {
     "lv": "teikas",
     "de": "Sagen",
@@ -158,6 +168,36 @@
     "lv": "Nokopēts",
     "de": "Kopiert",
     "en": "Copied"
+  },
+  "daily.navigation": {
+    "lv": "Dienas teiku navigācija",
+    "de": "Navigation der Sagen des Tages",
+    "en": "Daily legend navigation"
+  },
+  "daily.previous": {
+    "lv": "Iepriekšējā diena",
+    "de": "Vorheriger Tag",
+    "en": "Previous day"
+  },
+  "daily.backToToday": {
+    "lv": "Atgriezties šodienā",
+    "de": "Zurück zu heute",
+    "en": "Back to today"
+  },
+  "daily.next": {
+    "lv": "Nākamā diena",
+    "de": "Nächster Tag",
+    "en": "Next day"
+  },
+  "daily.toldBy": {
+    "lv": "Stāstīja: {name}.",
+    "de": "Erzählt von: {name}.",
+    "en": "Told by: {name}."
+  },
+  "daily.recordedBy": {
+    "lv": "Pierakstīja: {name}.",
+    "de": "Aufgezeichnet von: {name}.",
+    "en": "Recorded by: {name}."
   },
   "browser.title": {
     "lv": "Teiku pārlūks",
