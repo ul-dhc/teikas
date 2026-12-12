@@ -189,6 +189,11 @@
     "de": "Nächster Tag",
     "en": "Next day"
   },
+  "daily.chooseDate": {
+    "lv": "Izvēlēties datumu",
+    "de": "Datum wählen",
+    "en": "Choose a date"
+  },
   "daily.toldBy": {
     "lv": "Stāstīja: {name}.",
     "de": "Erzählt von: {name}.",

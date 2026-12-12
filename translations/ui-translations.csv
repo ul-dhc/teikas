@@ -37,6 +37,7 @@
 "daily.previous","Iepriekšējā diena","Vorheriger Tag","Previous day"
 "daily.backToToday","Atgriezties šodienā","Zurück zu heute","Back to today"
 "daily.next","Nākamā diena","Nächster Tag","Next day"
+"daily.chooseDate","Izvēlēties datumu","Datum wählen","Choose a date"
 "daily.toldBy","Stāstīja: {name}.","Erzählt von: {name}.","Told by: {name}."
 "daily.recordedBy","Pierakstīja: {name}.","Aufgezeichnet von: {name}.","Recorded by: {name}."
 "browser.title","Teiku pārlūks","Sagenbrowser","Legend browser"
