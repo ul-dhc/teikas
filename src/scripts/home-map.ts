@@ -1,5 +1,5 @@
-// Adapted from the Norwegian homepage: one softly drifting light over the
-// existing Latvian point geometry, without changing coordinates or counts.
+// Home page: a soft light that follows the pointer over the small map of Latvia.
+// Only with a mouse, on wide screens and without "reduced motion".
 const map = document.querySelector<HTMLElement>('.home-map');
 const ambientMotion = matchMedia(
   '(min-width:1100px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)',

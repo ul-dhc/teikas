@@ -1,4 +1,5 @@
 ---
+// Link from a person to their record at garamantas.lv (nothing if there is none).
 import { personAuthorityLinks } from '../lib/garamantas';
 const { personId } = Astro.props as { personId?: string | null };
 const links = personAuthorityLinks(personId);

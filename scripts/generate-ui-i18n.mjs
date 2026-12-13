@@ -1,3 +1,4 @@
+// npm run i18n:generate: turns the CSV back into src/i18n/ui.json.
 import { readFile, writeFile } from 'node:fs/promises';
 import { normalizeDisplayDashes } from '../src/lib/typography.js';
 

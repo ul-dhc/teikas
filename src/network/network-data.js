@@ -1,3 +1,5 @@
+// Network tab: turns tale records into nodes (values of a field) and links (two values
+// that occur in the same tale). Every link keeps the ids of its tales.
 import { UNKNOWN } from './statistics.js';
 export const relationshipFields = ['county', 'collector', 'narrator', 'typeId', 'topic'];
 export const nodeId = (field, value) => JSON.stringify([field, value]);
@@ -153,7 +155,8 @@ export function buildFreeNetwork(rows, fields = defaultFreeFields) {
   };
 }
 
-// Count distinct neighbouring metadata values across all categories, including hidden ones.
+// How many different values each node is linked to, counted over all fields (also the
+// hidden ones). The share is relative to the largest node of the same field.
 export function nodeConnectionSizes(rows) {
   const full = buildFreeNetwork(rows, freeFields),
     counts = new Map(),

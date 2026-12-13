@@ -1,5 +1,8 @@
-// Consecutive source IDs keep corpus selections short enough for static hosting.
-// Expand only against known records, never by generating arbitrary numeric ranges.
+// A "selection" is a set of text ids carried in the address (?selection=...), for example
+// when the map or the data page opens its results in the list of texts.
+//
+// encodeSelection writes runs of consecutive ids as "first~last" to keep the address short.
+// decodeSelection expands such a run only over ids that really exist.
 export function encodeSelection(ids) {
   const sorted = [...new Set(ids)].sort(),
     parts = [];

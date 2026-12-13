@@ -1,3 +1,5 @@
+// Start of the Network tab (dati/#network). Reads the data embedded in the page, creates
+// the dashboard and keeps the address and the screen in step (also on Back and Forward).
 import { sectionScope } from '../lib/section-scope';
 import { createDashboard } from './dashboard';
 import type { types as collection, topics as topicData } from './data';

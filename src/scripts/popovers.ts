@@ -1,9 +1,12 @@
-// Transient menus share dismissal rules; content disclosures are deliberately excluded.
+// Closing rules shared by all drop-down menus: a click or focus outside closes them,
+// Escape closes one, opening one closes the others. Panels that unfold page content
+// are not menus and are left alone.
 const selector =
   'details.multi-select,details.sort-menu,details.download-menu,details.page-size-menu,details.layer-menu,details.basemap-select,details.network-choice';
 type Popover = { content: HTMLElement; trigger: HTMLElement; close: () => void };
 const providers = new Set<() => Popover | null>();
 
+// For menus that are not <details> elements (see network/select-menu.ts).
 export function registerPopover(provider: () => Popover | null) {
   providers.add(provider);
   return () => providers.delete(provider);

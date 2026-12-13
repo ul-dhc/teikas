@@ -1,3 +1,5 @@
+// The catalogue: tales, people, places and sources from teikas_json/, loaded and linked
+// when the site is built. Almost every page takes its data from here.
 import { normalizeDisplayDashes } from './typography.js';
 import { formatPersonName } from './person-names.js';
 import legendsRaw from '../../teikas_json/legends.json';
@@ -66,9 +68,11 @@ type LegendSource = {
   notes: string | null;
 };
 
+// The two roles, in the wording shown on the person pages.
 const COLLECTOR_TYPE = 'Pierakstītājs';
 const NARRATOR_TYPE = 'Teicējs';
 
+// Stops the build on a missing or repeated id.
 function indexById<T extends { id: string }>(records: T[], label: string): Map<string, T> {
   const map = new Map<string, T>();
   for (const record of records) {
@@ -102,6 +106,7 @@ for (const link of legendSources) {
   linksByLegend.set(link.legendId, list);
 }
 
+// A tale together with its collector, narrator, place and sources.
 export function resolveLegend(legend: Legend) {
   const relations = (linksByLegend.get(legend.id) ?? []).map((relation) => ({
     relation,
@@ -128,6 +133,7 @@ export function sourceLabel(source: Source): string {
   );
 }
 
+// Year of recording: from the tale's own metadata, otherwise from its source.
 export function legendYear(legend: Legend): string {
   const match = legend.originalMetadata?.match(/\b(1[6-9]\d{2}|20\d{2})\b/);
   if (match) return match[1];
@@ -148,6 +154,7 @@ function excerpt(value: string | null, length = 420): string {
   return clean.length > length ? `${clean.slice(0, length).trimEnd()}…` : clean;
 }
 
+// The short form of every tale that lists and filters work with.
 export const browseRecords = legends.map((legend) => ({
   id: legend.id,
   volume: legend.volume,
@@ -190,6 +197,8 @@ export const browsePersons = [
   })),
 ];
 
+// "Legend of the day": all tales in one fixed order in which two neighbours never share
+// a chapter (also across the point where the order starts again).
 const dailyTheme = (legend: Legend) => legend.chapter.lv?.trim() || '__unknown__';
 const dailyThemeGroups = [
   ...legends.reduce((groups, legend) => {

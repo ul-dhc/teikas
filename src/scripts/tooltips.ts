@@ -1,3 +1,4 @@
+// The site's own tooltips, used instead of the browser's `title` bubbles.
 type Anchor = {
   left: number;
   top: number;
@@ -20,6 +21,7 @@ function surface() {
   }
   return tooltip;
 }
+// hide / move / show are also used directly by the map, which has no element to hover.
 export function hidePlatformTooltip() {
   if (tooltip) tooltip.hidden = true;
   if (target) {
@@ -57,6 +59,8 @@ export function showPlatformTooltip(content: string | string[], anchor: Anchor, 
   tip.hidden = false;
   movePlatformTooltip(anchor);
 }
+// Turns on tooltips for every element with data-tooltip, title or an icon-only button.
+// Safe to call more than once.
 export function attachPlatformTooltips() {
   if (installed) return;
   installed = true;

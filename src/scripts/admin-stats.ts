@@ -1,3 +1,5 @@
+// The statistics page stats/ (for the site's team, password protected). It asks a Google
+// Apps Script (scripts/feedback/Stats.gs) for visit counts and submitted reports.
 import { normalizeDisplayDashes } from '../lib/typography.js';
 type VisitPage = { path: string; title: string; count: number };
 type Dimension = { id: string; name: string; count: number };
@@ -47,6 +49,7 @@ const pending = new Map<
   { resolve: (data: Response) => void; reject: (error: Error) => void; cleanup: () => void }
 >();
 
+// One request: a form posted into a hidden frame; the answer arrives as a message.
 function send(action: string, values: Record<string, string> = {}): Promise<Response> {
   return new Promise((resolve, reject) => {
     const id = crypto.randomUUID(),

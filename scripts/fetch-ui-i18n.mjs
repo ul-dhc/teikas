@@ -1,3 +1,4 @@
+// npm run i18n:fetch: downloads that CSV from the published Google Sheet (UI_TRANSLATIONS_CSV_URL).
 import { writeFile } from 'node:fs/promises';
 
 const url = process.env.UI_TRANSLATIONS_CSV_URL?.trim();

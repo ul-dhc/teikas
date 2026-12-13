@@ -1,3 +1,5 @@
+// Data page with ?legend=<id>: the facts about one tale and the tales linked to it
+// through its collector or narrator. Loaded by scripts/data-page.ts.
 import { legendBranches, legendOverview, legendDataHref } from '../lib/legend-context.js';
 type RecordRow = {
   id: string;
@@ -144,6 +146,7 @@ const esc = (value: unknown) =>
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
   );
+// Draws the view into the page. `view` is the tab: 'network' or 'overview'.
 export function renderLegendExploration(payload: Payload, id: string, view: string) {
   const { base, metadataLabels } = payload;
   const records: RecordRow[] = payload.types.flatMap((type) =>
@@ -268,6 +271,7 @@ export function renderLegendExploration(payload: Payload, id: string, view: stri
         '',
       )}${missingPerson}</div>${!branches.length ? `<p class="legend-no-people">${t.noPeople}</p>` : ''}</div>${relatedIds.length ? `<a class="legend-related-link" href="${groupLink({ selection: relatedIds.join(',') })}">${t.allRelated}<i data-lucide="arrow-right" aria-hidden="true"></i></a>` : ''}</section>`;
   }
+  // The lines between the tale, its people and their other tales.
   function drawConnections() {
     const canvas = root.querySelector<HTMLElement>('.legend-person-network');
     if (!canvas) return;

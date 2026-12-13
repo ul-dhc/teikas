@@ -1,3 +1,10 @@
+/*
+ * Loader of the data page (dati/). The page has two tabs that share nothing on screen:
+ *   #network  -> network/   (the default)
+ *   #overview -> ml-index/
+ * Each tab loads only its own script and styles, so switching tabs reloads the page.
+ * With ?legend=<id> both tabs show the view of that one tale (legend-exploration.ts).
+ */
 import workspaceStyle from '../styles/data-workspace.css?inline';
 // Keep the established Teikas overview and the full network explorer independent.
 // Each view loads its own styles so one dashboard cannot override the other.
@@ -5,6 +12,8 @@ const view = location.hash === '#overview' ? 'overview' : 'network';
 if (!location.hash) history.replaceState({}, '', location.pathname + location.search + '#network');
 const data = JSON.parse(document.getElementById('ml-data')!.textContent!);
 const overview = JSON.parse(document.getElementById('overview-data')!.textContent!);
+// Address of the other tab that keeps the current filters. The two tabs name chapters
+// and people differently, so the values are translated through a shared record.
 function tabUrl(target: string) {
   const params = new URLSearchParams(location.search);
   if (params.has('legend'))
@@ -92,6 +101,7 @@ const updateTabs = () => {
 };
 updateTabs();
 window.addEventListener('ui-language-change', updateTabs);
+// Loads the styles and the script of the chosen tab.
 async function start() {
   const style = document.createElement('style');
   const legendId = new URLSearchParams(location.search).get('legend');

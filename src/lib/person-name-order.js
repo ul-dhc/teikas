@@ -1,3 +1,5 @@
+// The site shows "Name Surname" but must sort people by surname. This file maps a shown
+// name back to the catalogue form "Surname, Name" and compares by that.
 import collectors from '../../teikas_json/collectors.json' with { type: 'json' };
 import narrators from '../../teikas_json/narrators.json' with { type: 'json' };
 import { formatPersonName } from './person-names.js';

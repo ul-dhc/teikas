@@ -1,3 +1,5 @@
+// Data of the map page: places and tales from the generated data/map-data.json
+// (scripts/generate-map-data.mjs), completed with names, years and ids from lib/data.
 import raw from '../data/map-data.json';
 import {
   legendsById,
@@ -10,6 +12,8 @@ import type { MapDataset, LegendProperties } from './types';
 // JSON cannot retain GeoJSON's literal discriminants or coordinate tuple types.
 // The exploration tests verify source IDs, coordinates and the unlocated split.
 const dataset = raw as unknown as MapDataset;
+// The collector and narrator names, ids and year are taken from the catalogue,
+// so the map shows them the same way as the rest of the site.
 const enrich = (properties: LegendProperties): LegendProperties => {
   const legend = legendsById.get(properties.id);
   return {

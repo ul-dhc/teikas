@@ -1,3 +1,5 @@
+// Network tab: replaces each <select> with a menu drawn in the site's style, with search
+// and keyboard support. The hidden <select> still holds the value and fires "change".
 import { registerPopover, dismissOtherPopovers } from '../scripts/popovers';
 // Keep the native select as the form/state source; render its menu with site tokens.
 let opened: {
@@ -215,6 +217,7 @@ function open(select: HTMLSelectElement, trigger: HTMLButtonElement) {
   highlight(select.selectedIndex, false);
   input?.focus({ preventScroll: true });
 }
+// Call after every render; selects that already have a menu are skipped.
 export function enhanceSelects(root: HTMLElement) {
   if (opened && !opened.select.isConnected) close();
   root.querySelectorAll<HTMLSelectElement>('select').forEach((select) => {

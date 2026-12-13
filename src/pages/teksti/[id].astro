@@ -1,4 +1,6 @@
 ---
+// Page of one tale (teksti/<id>/), one per tale: text in Latvian and German, metadata,
+// sources, location map, citation and sharing.
 import LegendMap from '../../components/LegendMap.astro';
 import PersonAuthorityLinks from '../../components/PersonAuthorityLinks.astro';
 import { legendManuscripts } from '../../lib/garamantas';
@@ -68,6 +70,7 @@ const contextActions = [
   },
 ];
 const trimPeriod = (value: string) => value.replace(/[.\s]+$/, '');
+// Citation and share texts are prepared at build time.
 const shortCitation = `Latviešu pasakas un teikas, ${legend.volume}. sējums, ID ${legend.id}. sast. Pēteris Šmits. 1925–1937. Pieejams: ${publicUrl}`;
 const extendedCitation = [
   `Latviešu pasakas un teikas, ${legend.volume}. sējums,`,
@@ -450,6 +453,7 @@ const parallelShareText = [
   </article>
   <script>
     import { canStepBack, markFirstEntry } from '../../lib/back-link.js';
+    // Remembers whether this is the first page of the browser tab; "Atpakaļ" needs it.
     markFirstEntry(history);
     const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-mode]')],
       panels = [...document.querySelectorAll<HTMLElement>('[data-lang]')],
@@ -462,6 +466,7 @@ const parallelShareText = [
       chapterLvText = chapterLvNode?.textContent || '',
       chapterDeMeta = chapterMeta?.querySelector<HTMLElement>('small[lang="de"]'),
       chapterBreak = chapterDeMeta?.querySelector<HTMLElement>('br');
+    // ---- Text language: Latvian, German or both (kept in the address hash) ----
     const syncChapterMeta = (mode: string) => {
       if (chapterLvNode) chapterLvNode.textContent = mode === 'de' ? '' : chapterLvText;
       if (chapterDeMeta) chapterDeMeta.hidden = mode === 'lv';
@@ -506,6 +511,7 @@ const parallelShareText = [
     window.addEventListener('content-mode-change', (event) =>
       setMode((event as CustomEvent).detail),
     );
+    // ---- Copying, sharing, pinning, citation ----
     async function copyText(text: string) {
       try {
         await navigator.clipboard.writeText(text);
@@ -622,6 +628,7 @@ const parallelShareText = [
     });
     type BrowseNeighbour = { id: string; titleLv: string; titleDe: string };
     const neighbourNav = document.querySelector<HTMLElement>('[data-prev-next]');
+    // ---- Previous and next tale in the order of the list the visitor came from ----
     const browseNeighbours = (() => {
       try {
         return JSON.parse(

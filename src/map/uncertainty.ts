@@ -1,9 +1,12 @@
 import type { Map as MapLibreMap } from 'maplibre-gl';
 
-// Place circles and place groups encode geographic uncertainty; individual legend circles stay native and solid.
-// Circle layers have no dashed stroke property. Repaint their existing borders
-// at the same screen position, size and colour; keep native hit targets intact.
+// Map page: dashed circle borders for places whose location is uncertain.
+// MapLibre circle layers cannot draw a dashed border, so their own border is set to
+// zero width and drawn again on a canvas above the map, with the same size and colour.
+// Clicks and hovering still use the map's own circles.
 const circleLayers = new Set(['point-place-centers', 'network-nodes', 'clusters']);
+// Computes what a MapLibre style expression is worth for one feature. Only the
+// operators used by this map's layers are implemented.
 export function expressionValue(value: any, feature: any, zoom: number, state: any = {}): any {
   if (!Array.isArray(value)) return value;
   const [op, ...args] = value,

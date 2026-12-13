@@ -1,3 +1,5 @@
+// Logic of the persons page (collectors and narrators) without any page elements,
+// so that the tests can use it directly.
 import { encodeSelection } from '../lib/selection.js';
 
 // Identity remains the source ID: matching names are never silently merged.
@@ -93,6 +95,7 @@ export function textsHref(base, profile, ids = profile.ids) {
 
 // Unknown-person source IDs represent a bucket, not a known identity in the explorers.
 // Scope that bucket by exact text IDs so missing-person normalization cannot broaden it.
+// Links from a person to the same texts on the map and on the data page.
 export function explorationHrefs(base, profile) {
   const networkParams = new URLSearchParams({
     layout: 'hierarchical',
@@ -120,6 +123,7 @@ export function explorationHrefs(base, profile) {
   };
 }
 
+// Address for sharing a selection: saved and pinned people are personal and left out.
 export function sharedPersonSelectionUrl(href, ids) {
   const url = new URL(href);
   for (const key of ['saved', 'pinned', 'page']) url.searchParams.delete(key);

@@ -1,3 +1,5 @@
+// Start of the Overview tab (dati/#overview): creates the dashboard and keeps the
+// address and the screen in step.
 import { sectionScope } from '../lib/section-scope';
 import { createDashboard } from './dashboard';
 import type { types as collection, topics as topicData } from './data';

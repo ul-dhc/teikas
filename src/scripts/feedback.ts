@@ -1,3 +1,6 @@
+// The "report a problem" dialog (components/Feedback.astro). The form is posted to a
+// Google Apps Script (scripts/feedback/Code.gs) through a hidden frame, and the script
+// answers with a message to this window.
 export {};
 const dialog = document.querySelector<HTMLDialogElement>('#feedback-dialog')!;
 const form = dialog.querySelector<HTMLFormElement>('form')!;

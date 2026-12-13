@@ -1,7 +1,8 @@
-// Port of NSRD layoutNodes, layoutHierarchically, positionColumn and nodeRadius.
-// Metadata adaptation: field replaces type; recordIds supplies weighted degree.
+// Network tab: where each node is drawn. Ported from the NSRD project and adapted:
+// a metadata field takes the place of the node type, shared records give the weight.
 import { motionHash } from './network-motion.js';
 export const viewport = { width: 900, height: 570, x: 450, y: 285 };
+// Node size: fixed, by number of connections or by number of tales.
 export const nodeRadius = (node, layout, sizeMode) => {
   if (sizeMode === 'uniform') return layout === 'free' ? 9 : 6;
   if (sizeMode === 'connections')
@@ -12,6 +13,8 @@ export const nodeRadius = (node, layout, sizeMode) => {
     ? Math.min(27, 6 + Math.sqrt(node.degree) * 2.2)
     : Math.min(15, 3.5 + Math.sqrt(node.degree) * 1.45);
 };
+// Positions for the three layouts: two columns ('bipartite'), one row per field
+// ('hierarchical') or a force layout ('free').
 export function layoutNetwork(graph, layout, fields) {
   const degrees = new Map();
   for (const edge of graph.edges)
@@ -114,6 +117,7 @@ export const cameraPoint = (point, zoom, pan) => ({
   x: 450 + (point.x - 450) * zoom + pan.x,
   y: 285 + (point.y - 285) * zoom + pan.y,
 });
+// Number of steps from the selected nodes to every node reachable from them.
 export function echoDistances(graph, selected) {
   const neighbours = new Map(graph.nodes.map((node) => [node.id, []]));
   for (const edge of graph.edges) {
@@ -130,7 +134,8 @@ export function echoDistances(graph, selected) {
       }
   return distances;
 }
-// NSRD's scatterNodes: expand, then separate nearby nodes while keeping links.
+// "Scatter": spreads the nodes and pushes overlapping ones apart, keeping the layout's
+// columns or rows.
 export function scatterNetwork(graph, current, layout, scale) {
   const positions = graph.nodes.map((node) => ({ ...current.get(node.id) }));
   if (!positions.length) return new Map();
@@ -197,6 +202,7 @@ export function scatterNetwork(graph, current, layout, scale) {
   }
   return new Map(graph.nodes.map((node, i) => [node.id, positions[i]]));
 }
+// New zoom and position while pinching with two fingers.
 export function pinchCamera(start, midpoint, distance) {
   const zoom = Math.max(0.35, Math.min(8, (start.zoom * distance) / Math.max(1, start.distance))),
     ratio = zoom / start.zoom;

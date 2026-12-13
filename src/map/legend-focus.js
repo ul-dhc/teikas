@@ -1,4 +1,5 @@
-// Focus changes emphasis, never the cohort or the layout of surrounding records.
+// Map page: dims the circles that do not belong to the chosen tale or place.
+// Only the opacity changes. No record is removed and nothing moves.
 /**
  * @param {unknown} base
  * @param {{legendId?:string|null,centerKey?:string|null,legendCenterKey?:string|null}} focus

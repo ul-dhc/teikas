@@ -1,3 +1,4 @@
+// Data of the Network tab. Built once when the site is built and embedded in dati/.
 import {
   legends,
   collectorsById,
@@ -31,8 +32,8 @@ for (const legend of legends) {
   if (!grouped.has(id)) grouped.set(id, []);
   grouped.get(id)!.push(legend);
 }
-// Original network field contract: county=recorded place, typeId=chapter,
-// topic=volume and place=primary source. No Norwegian classifications or data.
+// The field names are those of the original network code. Here they mean:
+// county = recorded place, typeId = chapter, topic = volume, place = primary source.
 export const types = [...grouped].map(([id, items]) => {
   const first = items[0];
   return {

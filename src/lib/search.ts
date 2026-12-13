@@ -1,5 +1,7 @@
+// Full-text search of the list of texts.
 import type { Legend } from './data';
 
+// Makes matching ignore case, diacritics (ā = a) and repeated spaces.
 export const normalizeSearch = (value: string) =>
   value
     .toLocaleLowerCase('lv')
@@ -22,6 +24,7 @@ type SearchRecord = {
   titleDe: string;
   chapterDe: string;
 };
+// Extra searchable text of one tale: id, volume, comments, notes, sources and so on.
 export function createSearchMetadata(legend: Legend, resolved: (string | null | undefined)[] = []) {
   return [
     legend.id,
@@ -36,6 +39,8 @@ export function createSearchMetadata(legend: Legend, resolved: (string | null | 
     .filter(Boolean)
     .join(' ');
 }
+// True if every search word occurs somewhere in the tale. `mode` limits the search to the
+// Latvian ('lv') or German ('de') texts; anything else searches both.
 export function matchesLegendSearch(
   record: SearchRecord,
   terms: string[],

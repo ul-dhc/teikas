@@ -1,3 +1,5 @@
+// Script of the persons page (personas/): the table of collectors and narrators, its
+// filters, sorting, saved and pinned people and the expandable rows.
 import type { AuthorityLink } from '../lib/garamantas';
 import {
   matchPerson,
@@ -148,6 +150,7 @@ function syncMinimum() {
     singular ? 'minimumHelpOne' : 'minimumHelpOther'
   ].replace('{count}', String(count));
 }
+// Text excerpts are a separate file, fetched only when a row is opened.
 function loadExcerpts() {
   if (excerptsLoaded) return Promise.resolve();
   if (!excerptsRequest)
@@ -251,6 +254,7 @@ function syncPersonFilterMenus() {
   el<HTMLButtonElement>('[data-copy-link]').hidden = !hasSelection;
   el('[data-copy-link]').dataset.tooltip = t().copyLink;
 }
+// Writes the filters into the address.
 function syncUrl() {
   const next = new URLSearchParams();
   for (const [key, value] of Object.entries({
@@ -356,6 +360,7 @@ function row(p: Profile) {
  <div class="person-actions"><a class="read-full person-read" href="${esc(textsHref(base, p, ids))}">${t().read} (${ids.length}) <i data-lucide="arrow-right" aria-hidden="true"></i></a><div class="person-quick-actions">${explorationActions(p)}${saveButton(p)}</div></div>
  <details class="result-preview person-details" id="person-details-${esc(p.id)}" data-detail="${esc(p.id)}" ${expanded.has(p.id) ? 'open' : ''}><summary>${t().more}</summary><div data-detail-content>${expanded.has(p.id) ? detailsBody(p) : ''}</div></details></li>`;
 }
+// The table of people.
 function table(rows: Profile[]) {
   return `<div class="people-table-wrap" tabindex="0" role="region" aria-label="${t().table}"><table class="people-table"><thead><tr class="list-head person-table-row">${[
     'name',
@@ -384,6 +389,7 @@ function table(rows: Profile[]) {
 }
 const mobileCards = matchMedia('(max-width:850px)');
 mobileCards.addEventListener('change', () => render());
+// Redraws the list from the current filters.
 function render() {
   if (!saved.size) savedOnly.checked = false;
   el('[data-saved-only-filter]').hidden = !saved.size;

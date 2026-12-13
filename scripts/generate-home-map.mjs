@@ -1,3 +1,5 @@
+// Builds src/data/home-map.json (the small map of Latvia on the home page). Run by hand:
+// node scripts/generate-home-map.mjs
 import { readFile, writeFile } from 'node:fs/promises';
 
 const boundaryUrl =

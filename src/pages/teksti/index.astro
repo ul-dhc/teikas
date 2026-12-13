@@ -1,4 +1,7 @@
 ---
+// List of texts (teksti/): search, filters, sorting, pinned tales, export. The page is built
+// with the filter options; the list itself is drawn in the browser from #browse-data.
+// Other pages link here with filters in the address (?theme=, ?selection=, ?q= ...).
 import { comparePersonNames } from '../../lib/person-name-order.js';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { browseRecords, volumes } from '../../lib/data';
@@ -531,6 +534,7 @@ const unknownPersonValue = '__unknown__';
     const downloadHint = document.createElement('p');
     downloadHint.className = 'download-hint';
     downloadMenu.insertAdjacentElement('afterend', downloadHint);
+    // ---- State: chosen filters, pins, view ----
     type SearchText = { lv: string; de: string; metadata?: string };
     type MultiType = 'theme' | 'narrator' | 'collector' | 'place' | 'volume';
     const unknownPerson = '__unknown__',
@@ -583,6 +587,7 @@ const unknownPersonValue = '__unknown__';
       .filter((value) => data.some((record) => record.volume === value))
       .forEach((value) => selectedVolumes.add(value));
     if (selectedVolumes.size) explicitSelections.add('volume');
+    // Keeps the volume and chapter filters in the address.
     function syncThemeUrl() {
       const url = new URL(location.href);
       url.searchParams.delete('topic');
@@ -684,6 +689,7 @@ const unknownPersonValue = '__unknown__';
       downloadHint.textContent = tr('browser.downloadHint');
     });
     const resultCountLabel = root.querySelector<HTMLElement>('[data-result-count-label]')!;
+    // Links under a tale: map, related texts, overview.
     function contextActions(record: R) {
       const nav = document.createElement('nav');
       nav.className = 'legend-context-actions';
@@ -743,6 +749,7 @@ const unknownPersonValue = '__unknown__';
         .querySelectorAll<HTMLElement>('.open-new span')
         .forEach((label) => (label.textContent = tr('browser.openNewWindow')));
     });
+    // ---- Search helpers: folding, highlighting, excerpts ----
     const esc = (s: string) =>
         s.replace(
           /[&<>"']/g,
@@ -764,6 +771,7 @@ const unknownPersonValue = '__unknown__';
         return terms;
       };
     const mode = () => document.documentElement.dataset.contentMode || 'parallel';
+    // Used for the "random" order: the same seed gives the same order until reload.
     const hash = (s: string) => {
       let h = 2166136261;
       for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
@@ -774,6 +782,7 @@ const unknownPersonValue = '__unknown__';
       sharedSelection = new Set(decodeSelection(selectionParams.get('selection') || '', data)),
       selectionOnly = sharedSelection.size > 0,
       pinnedOnly = selectionParams.get('pinned') === '1';
+    // The full texts are a separate large file, loaded only when a search needs it.
     async function ensureSearch() {
       if (searchIndex) return searchIndex;
       const rows = (await (await fetch(`${base}search-index.json?v=3`)).json()) as ({
@@ -790,6 +799,7 @@ const unknownPersonValue = '__unknown__';
           ? `<span lang="de">${marked(r.titleDe || 'Ohne Titel', activeTerms)}</span>`
           : `${marked(r.titleLv || 'Bez nosaukuma', activeTerms)}<small lang="de">${marked(r.titleDe || 'Nav norādīts', activeTerms)}</small>`;
     }
+    // Wraps the found words in <mark>, ignoring case and diacritics.
     function marked(value: string, terms: string[]) {
       if (!terms.length) return esc(value);
       let normalized = '',
@@ -831,6 +841,7 @@ const unknownPersonValue = '__unknown__';
       }
       return html + esc(value.slice(cursor));
     }
+    // Excerpt around the first found word, so the match is visible.
     function contextual(
       value: string,
       terms: string[],
@@ -919,6 +930,9 @@ const unknownPersonValue = '__unknown__';
     function selected(type: MultiType, value: string) {
       return !explicitSelections.has(type) || selections[type].has(value || unknownPerson);
     }
+    // ---- Filtering and drawing ----
+    // True if the tale passes every filter except search. `skip` leaves one filter out; used to
+    // list only the options that would still give results.
     function baseMatches(r: R, skip: MultiType | '' = '') {
       return (
         (!selectedSection || r.id.startsWith(selectedSection)) &&
@@ -1052,6 +1066,7 @@ const unknownPersonValue = '__unknown__';
         }),
       );
     }
+    // Redraws the list, counters and filter chips. A newer call cancels an older one (token).
     async function render() {
       syncThemeUrl();
       searchHelp.hidden = !q.value.trim();
@@ -1331,6 +1346,7 @@ const unknownPersonValue = '__unknown__';
       if (event.persisted) reloadPins();
     });
     syncOpenPins();
+    // ---- Download and citation ----
     const syncDownloadLabel = () => {
       downloadMenu.querySelector('summary span')!.textContent = tr('browser.download');
       downloadMenu.querySelector('summary')!.setAttribute('aria-label', tr('browser.download'));
@@ -1737,6 +1753,7 @@ const unknownPersonValue = '__unknown__';
     setMode(mode());
     setView(view);
     render();
+    // Redraws with a short sliding animation after the sort order changes.
     async function animateReorder(goToFirstPage = false) {
       const before = new Map<string, number>();
       list

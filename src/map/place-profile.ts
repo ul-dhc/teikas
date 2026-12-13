@@ -1,3 +1,4 @@
+// Map page: the side panel that opens when a place is chosen.
 import { comparePersonNames } from '../lib/person-name-order.js';
 import type { LegendProperties, PlaceGeography } from './types';
 
@@ -10,6 +11,8 @@ const escape = (value: string) =>
 
 // A shared coordinate is a display group; source place identities stay separate.
 export const pointCoordinateKey = (coordinates: number[]) => coordinates.join(',');
+// Records shown for a chosen place. `grouped` means several places share one point
+// on the map and are shown together.
 export function placeProfileSelection(
   placeId: string,
   places: { id: string; name: string }[],
@@ -28,7 +31,8 @@ export function placeProfileSelection(
   };
 }
 
-// Every map view describes a place from the same filtered legend records.
+// Builds the panel's HTML: counts, location reliability, top themes, collectors,
+// connections and a button to the list of texts. Values from data are escaped.
 export function placeProfileMarkup(options: {
   name: string;
   records: LegendProperties[];

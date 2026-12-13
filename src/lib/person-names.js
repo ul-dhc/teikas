@@ -1,4 +1,9 @@
-/** Format a catalogue name without changing the source or its surname sort key. */
+/**
+ * Turns the catalogue form of a name into the reading form:
+ * "Surname, Name (alias)" -> "Name Surname (alias)".
+ * "Surname, X māte" (mother, father, pupil... of X) becomes "X Surname māte".
+ * Initials, titles and names that are not in this form are returned unchanged.
+ */
 export function formatPersonName(value) {
   const name = value?.trim() ?? '';
   const match = /^([^,()]+),\s*([^,()]+?)(\s*\([^)]*\))?$/.exec(name);

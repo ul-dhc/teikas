@@ -1,5 +1,7 @@
-// Follow real connections, strongest first. A depth-first walk keeps consecutive
-// strokes attached to an already reached place; disconnected components start last.
+// Map page, network view: the animation that draws the connection lines one after another.
+//
+// orderNetworkTrace: the order of the lines. Strongest first, and each next line starts
+// at a place already reached (depth-first walk); separate groups of places come last.
 export function orderNetworkTrace(edges) {
   // Equal-strength links with a longer geographic span are easier to see first.
   // Coincident places remain in the analytical graph but have no line to draw.
@@ -60,8 +62,10 @@ export function orderNetworkTrace(edges) {
   return result;
 }
 
+// Length of the whole drawing animation, in milliseconds.
 export const NETWORK_FILL_MS = 5000;
 
+// Longitude/latitude to Web Mercator and back, so a line grows evenly on screen.
 const project = ([x, latitude]) => [
   x,
   (Math.log(Math.tan(Math.PI / 4 + (latitude * Math.PI) / 360)) * 180) / Math.PI,
@@ -72,6 +76,8 @@ const unproject = ([x, y]) => [
 ];
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
+// Gives every line its start time and duration. With `focusId` only the lines of that
+// place are drawn, all at once; longer lines take longer (1 to 2 seconds).
 /** @param {any[]} edges @param {string | null} [focusId] */
 export function networkTracePlan(edges, focusId = null) {
   const ordered = focusId
@@ -99,6 +105,7 @@ export function networkTracePlan(edges, focusId = null) {
   }));
 }
 
+// The part of one line that is visible when `progress` (0 to 1) of it has been drawn.
 export function partialTraceCoordinates(step, progress) {
   if (progress >= 1) return step.coordinates;
   const target = Math.max(0, progress) * step.length,

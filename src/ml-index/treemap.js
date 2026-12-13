@@ -1,4 +1,5 @@
-// Split along the longer side, keeping each tile's area proportional to its count.
+// Overview tab: the mosaic chart (treemap). Splits a rectangle along its longer side,
+// so that each tile's area is proportional to its count.
 export function treemap(items, width = 100, height = 100) {
   const tiles = [];
   function partition(group, x, y, w, h) {

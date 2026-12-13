@@ -1,3 +1,5 @@
+// The Overview tab: figures, charts by volume, chapter, place and person, and a panel
+// with the texts of the current selection. Loaded through ml-index/data-main.ts.
 import { comparePersonNames } from '../lib/person-name-order.js';
 import { formatPersonName } from '../lib/person-names.js';
 import { registerPopover, dismissOtherPopovers } from '../scripts/popovers';
@@ -30,6 +32,7 @@ type Options = {
   scopeChange: (topic?: Topic, type?: Type) => void;
   stateChange: () => void;
 };
+// Returns read (state from the address), write (state to the address) and render.
 export function createDashboard(options: Options) {
   const { types, topics, base, lang } = options;
   const all = flattenTypes(types) as Row[];
@@ -329,6 +332,7 @@ export function createDashboard(options: Options) {
     }</div></aside>`;
   }
   const resultRows = () => cohort();
+  // Rebuilds the whole tab from the current filters.
   function render(nextScope: Scope = scope) {
     hideTooltip();
     if (scope.topic !== nextScope.topic) typeQuery = '';
@@ -414,6 +418,7 @@ export function createDashboard(options: Options) {
     const trigger = content && root.querySelector<HTMLElement>(`[aria-controls="${content.id}"]`);
     return content && trigger ? { content, trigger, close: closeSortMenus } : null;
   });
+  // Hovering a volume highlights the same volume in every part of its chart.
   function highlightVolume(target: Element | null) {
     const choice = target?.closest('[data-facet="topic"]');
     root

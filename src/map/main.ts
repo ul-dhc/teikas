@@ -1,3 +1,25 @@
+/*
+ * Script of the map page (karte/). Only that page loads it.
+ *
+ * It shows the places of the tales in five views: places, points (one circle per tale),
+ * clusters, heat map and network. What the visitor chooses (view, filters, layers,
+ * colours, map position) is written into the address, so a view can be shared.
+ *
+ * A filter change goes: applyFilters() picks the matching tales, the map sources and the
+ * side panel are updated, then updateUrl() records the state.
+ *
+ * Contents, in file order:
+ *    1. Page elements, data, state read from the address
+ *    2. Colours and the map itself
+ *    3. Address, counter and filter panel
+ *    4. Point view (tale circles around places)
+ *    5. Filtering and the side panel
+ *    6. Heat map and network view
+ *    7. View modes, theme and basemap
+ *    8. Map layers (added when the map has loaded)
+ *    9. Mouse events and controls
+ *   10. Export, language change, uncertain places
+ */
 import { comparePersonNames } from '../lib/person-name-order.js';
 import { formatPersonName } from '../lib/person-names.js';
 import { legendFocusOpacity } from './legend-focus.js';
@@ -25,6 +47,7 @@ import type {
   NetworkEdge,
   NetworkNode,
 } from './types';
+/* ---- 1. Page elements, data, state read from the address ---- */
 const page = document.querySelector<HTMLElement>('[data-map-page]')!,
   mapStage = page.querySelector<HTMLElement>('.map-stage')!,
   container = page.querySelector<HTMLElement>('[data-map]')!,
@@ -99,6 +122,7 @@ let legendContext =
     ...dataset.legends.features.map((feature) => feature.properties),
     ...dataset.unmappedLegends,
   ].find((record) => record.id === params.get('legend'))?.id || '';
+// Marks every tale whose place is uncertain (see uncertainty.ts).
 const placeUncertaintyById = new Map(
   dataset.places.features.map((place) => [
     place.properties.id,
@@ -119,6 +143,7 @@ const requestedLayers = new Set((params.get('layers') || 'geography,labels').spl
     Number(params.get('lat')) || 56.8962,
   ],
   initialZoom = Number(params.get('z')) || 6.26;
+// The view. A link to one tale (?legend=) always opens the point view.
 let mapMode = legendContext
   ? 'points'
   : ['places', 'points', 'clusters', 'heatmap', 'network'].includes(params.get('mode') || '')
@@ -182,6 +207,7 @@ const allLegendProperties = [
   ...dataset.legends.features.map((feature) => feature.properties),
   ...(dataset.unmappedLegends || []),
 ];
+// Builds the checkbox list of every filter from the values present in the data.
 for (const key of filterKeys) {
   const values = [
     ...new Set(
@@ -219,6 +245,7 @@ for (const key of filterKeys) {
     options.append(label);
   }
 }
+// Sliders and menus take their value from the address, limited to the allowed range.
 heatInput.value = String(Math.min(200, Math.max(40, Number(params.get('heat')) || 100)));
 pointIntensity.value = String(
   Math.min(200, Math.max(20, Number(params.get('pointIntensity')) || 60)),
@@ -250,6 +277,7 @@ networkOthers.value = params.get('networkOthers') === 'hide' ? 'hide' : 'fade';
 networkColor.value = ['collector', 'theme', 'single'].includes(params.get('networkColor') || '')
   ? params.get('networkColor')!
   : 'collector';
+// Basemap names used by older links, mapped to today's names.
 const previousBasemaps: Record<string, string> = {
   light: 'positron',
   terrain: 'fiord',
@@ -361,6 +389,8 @@ yearFromInput.value = params.get('yearFrom') || yearFromInput.min;
 yearToInput.value = params.get('yearTo') || yearToInput.max;
 includeUndated.checked = params.get('undated') !== '0';
 includeUnknownPlace.checked = params.get('unknownPlaces') !== '0';
+/* ---- 2. Colours and the map itself ---- */
+// Colours are read from the CSS variables, so the map follows the site theme.
 const css = (name: string) =>
     getComputedStyle(document.documentElement).getPropertyValue(name).trim(),
   mix = (color: string, opacity: number) => {
@@ -466,6 +496,7 @@ centerMapButton.setAttribute('aria-label', tr('map.resetExtent'));
 centerMapButton.dataset.tooltip = tr('map.resetExtent');
 centerMapButton.innerHTML = '<i data-lucide="locate-fixed"></i>';
 (window as any).renderLucideIcons?.();
+// Zooms so that all places are in view.
 const resetExtent = () => {
   const bounds = new maplibregl.LngLatBounds();
   dataset.legends.features.forEach((feature) => bounds.extend(feature.geometry.coordinates));
@@ -561,8 +592,10 @@ map.addControl(
   }),
   'bottom-right',
 );
+/* ---- 3. Address, counter and filter panel ---- */
 const visible = (name: string) =>
   page.querySelector<HTMLInputElement>(`[data-layer="${name}"]`)?.checked ? 'visible' : 'none';
+// Writes the current view into the address. `push` adds a history entry.
 const updateUrl = (push = false) => {
   const center = map.getCenter(),
     url = new URL(location.href),
@@ -637,6 +670,7 @@ const updateUrl = (push = false) => {
     : url.searchParams.delete('selectedCenter');
   history[push ? 'pushState' : 'replaceState']({}, '', url);
 };
+// "N results" in the status bar: the tales inside the visible part of the map.
 const updateCount = () => {
   if (!map.getSource('legends')) return;
   const bounds = map.getBounds(),
@@ -681,6 +715,7 @@ const updateCount = () => {
     tr('map.openVisibleSelection', { count: formatter().format(value) }),
   );
 };
+// Filter panel: the summary of each filter and whether "clear" is offered.
 const syncFilterInterface = () => {
   let active =
     selectedLegendIds !== null ||
@@ -822,6 +857,7 @@ let pointSpreadZoom = -1,
 let hoveredPointLegendState: string | null = null;
 let hoveredClusterId: number | null = null;
 const clusterDetailZoom = 11.5;
+/* ---- 4. Point view (tale circles around places) ---- */
 const legendMapActive = () => mapMode === 'points' || mapMode === 'places';
 const clusterDetailActive = () => mapMode === 'clusters' && map.getZoom() >= clusterDetailZoom;
 const bubbleInteractionActive = () =>
@@ -848,6 +884,7 @@ const setHoveredPointLegendState = (legendId: string | null) => {
     map.setFeatureState({ source: 'legends', id: legendId }, { hovered: true });
   }
 };
+// A ray from a place to a tale starts at the edge of the place circle, not at its centre.
 const pointLinkCoordinates = (anchor: [number, number], endpoint: [number, number]) => {
   const startPixel = map.project(anchor),
     endPixel = map.project(endpoint),
@@ -866,6 +903,7 @@ const pointLinkCoordinates = (anchor: [number, number], endpoint: [number, numbe
     endpoint,
   ] as [[number, number], [number, number]];
 };
+// Tale circles can overlap; picks the one whose centre is nearest to the pointer.
 const nearestPointLegend = (
   event: maplibregl.MapMouseEvent & { features?: maplibregl.MapGeoJSONFeature[] },
 ) => {
@@ -901,6 +939,8 @@ const nearestPointLegend = (
   }
   return nearestId;
 };
+// Colour by theme, narrator or collector (or one colour). The colour comes from the name itself,
+// so a name keeps its colour whatever is filtered out.
 const pointCategoryValue = (properties: LegendProperties) =>
   String(
     pointColorBy === 'theme'
@@ -928,6 +968,7 @@ const categoryColor = (properties: LegendProperties) =>
 const canonicalPointCoordinates = new Map(
   dataset.places.features.map((feature) => [feature.properties.id, feature.geometry.coordinates]),
 );
+// Different places can have the same coordinates; this groups them by point.
 const colocatedPlaces = new Map<string, typeof dataset.places.features>();
 for (const feature of dataset.places.features) {
   const key = feature.geometry.coordinates.join(',');
@@ -948,6 +989,8 @@ const pointGroupCoordinates = (feature: (typeof dataset.legends.features)[number
     ? canonical
     : coordinates;
 };
+// Places the tale circles in a spiral around their place. The spacing depends on the zoom,
+// so this is run again after zooming.
 const updatePointSources = () => {
   const legendSource = map.getSource('legends') as maplibregl.GeoJSONSource | undefined,
     placeSource = map.getSource('point-places') as maplibregl.GeoJSONSource | undefined,
@@ -1108,6 +1151,7 @@ const updatePointSources = () => {
       showPointLinks(activePointPlace, activePointPlace === selectedPointCenter);
   });
 };
+// Highlighted rays from a place to its tales, while hovering or after selecting it.
 const showPointLinks = (centerKey: string | null, selected = false) => {
   activePointPlace = centerKey;
   activePointLegend = null;
@@ -1241,6 +1285,7 @@ const syncPlaceExpansion = () => {
   ])
     if (map.getLayer(id)) map.setFilter(id, filter as any);
 };
+// Emphasises the chosen place or tale and dims the rest.
 const updatePointCenterSelection = () => {
   syncPlaceExpansion();
   if (!map.getLayer('point-place-centers')) return;
@@ -1421,6 +1466,9 @@ const updatePointCenterSelection = () => {
   if (map.getLayer('point-place-selection-label'))
     map.setFilter('point-place-selection-label', ['==', ['get', 'centerKey'], selected]);
 };
+/* ---- 5. Filtering and the side panel ---- */
+// Picks the tales that pass every filter and redraws everything that depends on them.
+// A selected tale or place that no longer passes is deselected.
 const applyFilters = (save = true) => {
   const from = Number(yearFromInput.value),
     to = Number(yearToInput.value),
@@ -1498,6 +1546,7 @@ const applyFilters = (save = true) => {
   else if (mapMode === 'clusters') renderPanel();
   if (save) updateUrl();
 };
+// Side panel: what to show for a place, a tale, the unlocated tales or a heat map area.
 const sharedPlaceProfile = (
   placeId: string,
   name: string,
@@ -1571,6 +1620,7 @@ const renderLegend = (properties: LegendProperties) => {
   selectedPointCenter = null;
   updatePointCenterSelection();
   selectPointLegend(mapped ? properties.id : null);
+  // `english` here means: the interface is German, so show the German titles.
   const english = document.documentElement.dataset.uiLang === 'de',
     title =
       (english ? properties.titleDe : properties.titleLv) || properties.titleLv || properties.id,
@@ -1721,6 +1771,7 @@ const selectPlace = (id: string | null, push = false) => {
   } else renderPanel();
   updateUrl(push);
 };
+/* ---- 6. Heat map and network view ---- */
 const heatIntensity = () => [
   'interpolate',
   ['linear'],
@@ -1750,6 +1801,7 @@ const networkLegendProperties = new Map(
     feature.properties as LegendProperties,
   ]),
 );
+// Network colours: by the most frequent collector or theme, or one chosen colour.
 const networkCollectorFor = (ids: string[]) => {
   const counts = new Map<string, number>();
   ids.forEach((id) => {
@@ -1857,6 +1909,7 @@ let adjacentEdges = new Map<string, NetworkEdge[]>();
 let renderedNetworkKey = '';
 const reducedNetworkMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let tracedNetworkEdges: NetworkEdge[] = [];
+// Animation that draws the lines of the chosen place (see network-trace.js).
 let networkTraceKey = '';
 let networkMotionStarted = false,
   networkMotionPlaying = false,
@@ -1992,6 +2045,7 @@ const recolorNetwork = () => {
   networkNodes.forEach((node) => (node.color = networkColorFor(node)));
   if (mapMode === 'network') publishNetwork();
 };
+// Rebuilds the network from the filtered tales and sends it to the map.
 const recalculateNetwork = () => {
   const complete = completeNetwork();
   let selected = selectedNetworks.get(networkType.value);
@@ -2044,6 +2098,7 @@ const networkBubbleRadius = () => {
       : ['interpolate', ['linear'], ['sqrt', ['get', 'count']], 2, 3, 17, 10];
   return ['*', radius, Number(networkSize.value) / 100];
 };
+// Highlights the chosen or hovered place and its connections.
 const applyNetworkFocus = (hoveredId: string | null) => {
   if (!map.getLayer('network') || !map.getLayer('network-nodes')) return;
   const id = activeNetworkNode || (networkMotionEnabled() ? null : hoveredId);
@@ -2186,6 +2241,7 @@ const applyNetworkFocus = (hoveredId: string | null) => {
   map.setPaintProperty('network-halo', 'line-opacity', 0);
   map.setPaintProperty('network', 'line-blur', 0);
 };
+// Side panel for a place or a connection of the network.
 const recordHref = (ids: string[]) =>
   `${base}teksti/?selection=${encodeURIComponent(encodeSelection(ids))}`;
 const networkKindLabel = (node: NetworkNode) => tr(`map.networkKind.${node.kind || 'place'}`);
@@ -2263,6 +2319,7 @@ const renderNetworkEdgePanel = (id: string) => {
   });
   (window as any).renderLucideIcons?.();
 };
+/* ---- 7. View modes, theme and basemap ---- */
 const syncPointStyleLayers = () => {
   page
     .querySelectorAll<HTMLInputElement>('[data-point-style-choice] input[name="point-style"]')
@@ -2310,6 +2367,7 @@ const syncPointStyleLayers = () => {
   if (map.getLayer('point-place-centers')) updatePointCenterSelection();
   if (!selectedPointLegend) showPointLinks(selectedPointCenter, Boolean(selectedPointCenter));
 };
+// Switches between the five views by showing and hiding their layers.
 const setMapMode = (mode: string, save = true) => {
   if (!['places', 'points', 'clusters', 'heatmap', 'network'].includes(mode)) mode = 'points';
   mapMode = mode;
@@ -2381,6 +2439,7 @@ const setMapMode = (mode: string, save = true) => {
   syncNetworkTrace();
   if (save) updateUrl();
 };
+// Repaints all layers after a theme, palette or basemap change.
 const applyTheme = (preserveMapPalette = false) => {
   if (!preserveMapPalette) colors = themeColors();
   mapStage.dataset.mapTheme = colors.dark ? 'dark' : 'light';
@@ -2902,6 +2961,8 @@ const applyBasemapStyle = () => {
       layer.style === style && (layer.labels ? labels : geography) ? 'visible' : 'none',
     );
 };
+/* ---- 8. Map layers ---- */
+// Everything is added here once, bottom layer first; view modes only toggle visibility.
 map.on('load', async () => {
   const region = await fetch(`${base}data/map/northern-europe.json`).then((response) =>
     response.json(),
@@ -2930,6 +2991,7 @@ map.on('load', async () => {
   if (typeof sharedStyle.sprite === 'string') map.setSprite(sharedStyle.sprite);
   for (const [id, source] of Object.entries(sharedStyle.sources))
     map.addSource(`ofm-${id}`, source);
+  // Geography drawn from our own file (data/map/northern-europe.json).
   map.addSource('land', { type: 'geojson', data: region.land });
   map.addSource('coast', { type: 'geojson', data: region.coast });
   map.addSource('territory-boundaries', { type: 'geojson', data: region.boundaries });
@@ -3613,6 +3675,7 @@ map.on('load', async () => {
     },
     paint: { 'text-color': colors.ink },
   });
+  // Restore what the address asked for: position, selected tale or place.
   if (!params.has('lng') && !params.has('lat') && !selectedId) resetExtent();
   applyTheme(basemapExplicit);
   setMapMode(mapMode, false);
@@ -3642,6 +3705,7 @@ map.on('load', async () => {
   updateCount();
   syncControls();
 });
+/* ---- 9. Mouse events and controls ---- */
 map.on('click', 'clusters', async (event) => {
   const feature = map.queryRenderedFeatures(event.point, {
       layers: ['clusters'],
@@ -3824,6 +3888,7 @@ map.on('click', 'network', (event) => {
   const id = String(event.features?.[0]?.properties?.id || '');
   if (id) renderNetworkEdgePanel(id);
 });
+// A click on empty map closes the panel and clears every highlight.
 const clearMapSelection = () => {
   legendContext = '';
   setHoveredPointLegendState(null);
@@ -3872,6 +3937,7 @@ for (const layer of [
   map.on('mouseenter', layer, () => (map.getCanvas().style.cursor = 'pointer'));
   map.on('mouseleave', layer, () => (map.getCanvas().style.cursor = ''));
 }
+// Network toolbar and the other view settings: show what is currently chosen.
 const syncNetworkChoices = () => {
   page.querySelector<HTMLElement>('[data-network-palette]')!.hidden =
     networkColor.value !== 'single';
@@ -4186,6 +4252,7 @@ filterPanel
       applyFilters();
     }),
   );
+// Keeps "from year" at or below "to year".
 const syncYears = () => {
   if (Number(yearFromInput.value) > Number(yearToInput.value)) {
     if (document.activeElement === yearFromInput) yearToInput.value = yearFromInput.value;
@@ -4299,6 +4366,8 @@ const mapPanelObserver = new ResizeObserver(() => {
   );
 });
 mapPanelObserver.observe(mapStage);
+/* ---- 10. Export, language change, uncertain places ---- */
+// Downloads the filtered tales as CSV or GeoJSON, or the network as GraphML.
 const exportSelection = (format: 'csv' | 'geojson' | 'graphml') => {
   const rows = [
     ...filteredFeatures.map((feature) => feature.properties),
@@ -4404,6 +4473,7 @@ new MutationObserver((records) => {
     applyTheme(basemapExplicit);
   }
 }).observe(document.documentElement, { attributes: true });
+// After a language switch: rewrites all text this script has put on the page.
 const translate = () => {
   syncNetworkMotionPreference();
   syncFullscreen();
@@ -4458,6 +4528,8 @@ radiusOutput.value = heatRadius.value;
 
 requestAnimationFrame(translate);
 
+// Dashed borders for uncertain places. The current data has no certainty information
+// about places, so nothing is dashed, and the switch for it is hidden.
 const locationUncertainty = new Map(
   dataset.places.features.map((place) => [
     place.properties.id,

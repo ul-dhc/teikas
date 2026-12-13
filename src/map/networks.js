@@ -1,4 +1,6 @@
-// Nodes are recorded places only. Edges represent shared metadata, not travel.
+// Map page, network view: builds the network of places.
+// A node is a recorded place. A line means that two places share something: the same
+// theme (type 'plots') or the same collector ('collectors'). It does not mean travel.
 export function buildMetadataNetwork(type, features) {
   if (!['plots', 'collectors'].includes(type)) return { nodes: [], edges: [], recordCount: 0 };
   const places = new Map(),
@@ -114,7 +116,8 @@ export function buildMetadataNetwork(type, features) {
   };
 }
 
-// Keep a readable overview without changing the underlying graph or exports.
+// The lines of the "strongest only" overview: for every place about the strongest tenth
+// of its lines. The full network and the exports are not changed.
 export function strongestConnectionIds(edges) {
   const ranked = [...edges].sort(
     (a, b) => b.sharedCount - a.sharedCount || b.count - a.count || a.id.localeCompare(b.id),
@@ -166,6 +169,8 @@ export function networkRenderCollection(edges, colorFor) {
   };
 }
 
+// Which lines to draw now: all, or the overview, plus the lines of the focused place.
+// With hideOthers only the focused place's lines remain.
 export function visibleNetworkEdges(edges, overview, adjacent, focus, strongestOnly, hideOthers) {
   const incident = focus ? adjacent.get(focus) || [] : [];
   if (focus && hideOthers) return incident;

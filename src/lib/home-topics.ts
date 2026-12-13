@@ -1,4 +1,5 @@
-// Editorial entry points into the original chapter hierarchy; source records stay unchanged.
+// The eight topic tiles on the home page. Each topic is a group of chapters, given as the
+// first four digits of the text id (volume + chapter). The source data is not changed.
 export const homeTopics = [
   {
     id: 'dievs-un-velns',

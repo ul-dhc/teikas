@@ -1,3 +1,5 @@
+// Full texts and searchable metadata of all tales (search-index.json). The list of texts loads
+// it only when somebody searches.
 import type { APIRoute } from 'astro';
 import { legends, resolveLegend, sourceLabel, legendYear } from '../lib/data';
 import { createSearchMetadata } from '../lib/search';

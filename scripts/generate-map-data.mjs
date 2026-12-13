@@ -1,3 +1,5 @@
+// npm run map:generate: builds src/data/map-data.json and the map geography from teikas_json/
+// and public boundary data.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 
 const project = new URL('../', import.meta.url);

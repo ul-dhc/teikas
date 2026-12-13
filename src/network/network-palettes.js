@@ -1,9 +1,9 @@
+// Network tab: the colour sets the visitor can choose from.
 // Category order: place, collector, narrator, theme, volume, source.
 // Keep the original IDs so saved views and shared links retain their palette.
 export const paletteFields = ['county', 'collector', 'narrator', 'typeId', 'topic', 'place'];
 export const networkPalettes = [
-  // Vadātājs: Norwegian Troll colours with cool teal themes replacing beige.
-  // Source: norwegian legends/src/ml-index/network-palettes.js.
+  // Vadātājs: warm reds and stone tones, with cool teal for chapters.
   {
     id: 'sagn',
     name: 'Vadātājs',

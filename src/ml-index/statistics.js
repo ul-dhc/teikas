@@ -1,3 +1,5 @@
+// Overview tab: filtering and counting of tale records.
+// (network/statistics.js is a near copy used by the Network tab.)
 import { encodeSelection } from '../lib/selection.js';
 export const UNKNOWN = '__unknown__';
 export function flattenTypes(types) {

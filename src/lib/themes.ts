@@ -1,3 +1,4 @@
+// Builds the theme tree of the themes page (temas/) from the text ids.
 import { legends, type Localized } from './data';
 
 type Section = { id: string; title: Localized; count: number };

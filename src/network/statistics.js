@@ -1,3 +1,5 @@
+// Network tab: filtering and counting of tale records.
+// (ml-index/statistics.js is a near copy used by the Overview tab.)
 export const UNKNOWN = '__unknown__';
 export function flattenTypes(types) {
   return types.flatMap((type) =>

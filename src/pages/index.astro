@@ -1,4 +1,6 @@
 ---
+// Home page: title over a small map of Latvia, four counters, topic tiles and the tale of
+// the day.
 import BaseLayout from '../layouts/BaseLayout.astro';
 import {
   legends,
@@ -13,6 +15,7 @@ import {
 import homeMap from '../data/home-map.json';
 import HomeTopics from '../components/HomeTopics.astro';
 const base = import.meta.env.BASE_URL;
+// The day is counted in Riga time, so the tale changes at midnight in Latvia.
 const todayParts = new Intl.DateTimeFormat('lv-LV', {
   timeZone: 'Europe/Riga',
   day: '2-digit',
@@ -239,6 +242,8 @@ const dailyShareText = [
     </article>
   </section>
   <HomeTopics />
+  {/* The page is built ahead of time, so in the browser this script checks the date again
+      and loads the right tale (daily/<number>.json) if the day has changed. */}
   <script
     is:inline
     define:vars={{
@@ -460,6 +465,7 @@ const dailyShareText = [
     setInterval(refreshDaily, 60000);
   </script>
   <script>
+    // The counters count up when they come into view.
     const counters = [...document.querySelectorAll<HTMLElement>('[data-count-up]')];
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const formatter = new Intl.NumberFormat('lv-LV');

@@ -1,3 +1,4 @@
+// All texts of the Network tab in Latvian, German and English.
 export const networkUnknownCopy: Record<'lv' | 'de' | 'en', Record<string, string>> = {
   lv: {
     county: 'Vieta nav norādīta',

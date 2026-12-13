@@ -1,6 +1,7 @@
 import { legends } from '../lib/data';
 import { canonicalUrl } from '../lib/seo.js';
 
+// sitemap.xml for search engines: the main pages and every tale.
 export function GET() {
   const paths = [
     '',

@@ -1,5 +1,5 @@
-// Ported from NSRD app/explorer-client.tsx positionedNodes.
-// Keep the original speed, perspective and depth equations.
+// Network tab: the slow movement of the nodes ('drift', 'orbit' or 'chaos').
+// Ported from the NSRD project with its speed and depth formulas.
 export const motionHash = (value) =>
   Array.from(value).reduce((result, char) => ((result << 5) - result + char.charCodeAt(0)) | 0, 0);
 const motionSeeds = new Map();

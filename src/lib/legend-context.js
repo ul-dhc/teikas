@@ -1,4 +1,5 @@
-// Follow documented identities; missing people never link unrelated legends.
+// "Related texts" of a text: texts that share its collector or its narrator.
+// An empty name is never treated as a shared person.
 export function relatedLegendRecords(records, legendId) {
   const source = records.find((record) => record.id === legendId);
   if (!source) return records;
@@ -13,12 +14,14 @@ export function relatedLegendRecords(records, legendId) {
         identity(record, 'narrator') === identity(source, 'narrator')),
   );
 }
+// Address of the related-texts view on the data page.
 export function legendDataHref(base, record, view) {
   const params = new URLSearchParams({ legend: record.id });
   return `${base}dati/?${params}#${view}`;
 }
 
-// A focal legend stays distinct from the records reached through each person.
+// For each known person of the text: that person's other texts. The text itself is
+// left out, so the drawing can show it once in the middle.
 export function legendBranches(records, legendId) {
   const source = records.find((record) => record.id === legendId);
   if (!source) return [];
@@ -32,6 +35,8 @@ export function legendBranches(records, legendId) {
       ),
     }));
 }
+// Numbers for the text's place in the collection: how many texts share its volume,
+// chapter and subsection, and how many are related through people.
 export function legendOverview(records, legendId) {
   const source = records.find((record) => record.id === legendId);
   if (!source) return null;

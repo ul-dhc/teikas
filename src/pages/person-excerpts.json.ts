@@ -1,3 +1,4 @@
+// Titles and short excerpts for the persons page (person-excerpts.json).
 import { browseRecords } from '../lib/data';
 export function GET() {
   const records = browseRecords.map(({ id, titleLv, titleDe, excerptLv, excerptDe }) => ({

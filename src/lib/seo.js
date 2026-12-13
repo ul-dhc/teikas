@@ -1,11 +1,16 @@
+// Canonical address and search-engine title/description for each page (used by BaseLayout).
 const origin = 'https://dhc.lu.lv';
 
-/** Keep legacy reader URLs usable while consolidating search and citation URLs. */
+/**
+ * Canonical address of a page. The old reader section "teikas" is mapped to "teksti", and
+ * every address ends with a slash, so search engines see one address per page.
+ */
 export function canonicalUrl(pathname) {
   const path = pathname.replace(/^\/teikas\/teikas(?=\/|$)/, '/teikas/teksti');
   return new URL(path.endsWith('/') ? path : `${path}/`, origin).href;
 }
 
+// The description depends on the first path segment (teksti, temas, personas, karte).
 export function pageMetadata(pathname) {
   const section = pathname.replace(/^\/teikas\/?/, '').split('/')[0];
   const descriptions = {

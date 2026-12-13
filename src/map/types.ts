@@ -1,9 +1,11 @@
+// Shapes of the map data (data/map-data.json) and of the network built from it.
 export type PlaceGeography = {
   verification: string;
   precision: string;
   displayStatus: string;
   coordinateSource: string;
   reason: string;
+  // 'area': the source names an area, not a point. 'ambiguous': several places fit the name.
   mapUncertainty?: { kind: 'none' | 'area' | 'ambiguous'; reason: string };
   nameEvidence?: Array<{ name: string; code: string; kind: string; sourceUrl: string }>;
   authority: {

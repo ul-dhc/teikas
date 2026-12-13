@@ -1,3 +1,4 @@
+// All texts of the Overview tab in Latvian, German and English.
 export const dashboardCopy = {
   lv: {
     allCollectors: 'Visi pierakstītāji',

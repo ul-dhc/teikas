@@ -1,3 +1,4 @@
+// Data of the Overview tab. Built once when the site is built and embedded in dati/.
 import { browseRecords, legendsById, resolveLegend } from '../lib/data';
 export const topics = [...new Set(browseRecords.map((record) => record.volume))]
   .sort()

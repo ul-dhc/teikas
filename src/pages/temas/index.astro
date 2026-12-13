@@ -1,4 +1,6 @@
 ---
+// Themes page (temas/): the tree of chapters and subsections with links to their texts,
+// map, network and overview. Search, sorting and open chapters are remembered for the visit.
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { themes, subsectionCount } from '../../lib/themes';
 import { legends } from '../../lib/data';
@@ -253,6 +255,7 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
         : url.searchParams.delete('sort');
       history.replaceState(history.state, '', url);
     }
+    // Applies the search and the sort order to the tree.
     function render() {
       rendering = true;
       const query = search.value.trim(),

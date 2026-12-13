@@ -1,3 +1,5 @@
+// npm run i18n:export: writes the interface texts of ui.json to translations/ui-translations.csv,
+// for editing in a spreadsheet.
 import { readFile, mkdir, writeFile } from 'node:fs/promises';
 
 const source = new URL('../src/i18n/ui.json', import.meta.url);

@@ -1,3 +1,16 @@
+/*
+ * The network drawing of the Network tab: a graph in SVG of places, people and chapters
+ * that occur in the same tales. Used by network/dashboard.ts.
+ *
+ * createNetwork() returns what the dashboard needs:
+ *   read/write    settings from and to the address
+ *   render        the HTML of the workspace
+ *   mount         starts the drawing after that HTML is on the page
+ *   handleClick, handleSetting, attach   user input
+ *
+ * Its pieces live in network-data.js (nodes and links), network-layout.js (positions),
+ * network-motion.js (movement) and network-palettes.js (colours).
+ */
 import { networkPalettes, paletteVariables } from './network-palettes.js';
 import {
   layoutNetwork,
@@ -127,6 +140,7 @@ export function createNetwork({
     } catch {}
     change();
   }
+  // Settings from the address, with the visual preferences saved in this browser.
   function read(params: URLSearchParams) {
     params = new URLSearchParams(params);
     try {
@@ -263,6 +277,8 @@ export function createNetwork({
     zoom = 1;
     pan = { x: 0, y: 0 };
   }
+  // Recomputes node positions only when the graph or the layout actually changed, so
+  // that selecting something does not move the drawing.
   function arrange() {
     const nextKey = JSON.stringify([
       layout,
@@ -327,6 +343,7 @@ export function createNetwork({
       return `<path class="node-mark" d="M${-r * 0.88} ${-r * 0.5} L0 ${-r} L${r * 0.88} ${-r * 0.5} L${r * 0.88} ${r * 0.5} L0 ${r} L${-r * 0.88} ${r * 0.5} Z"/>`;
     return `<path class="node-mark" d="M0 ${-r * 1.3} L${r * 1.3} 0 L0 ${r * 1.3} L${-r * 1.3} 0 Z"/>`;
   }
+  // The lines, nodes and labels as SVG.
   function svgContent() {
     const relatedIds = new Set<string>();
     for (const e of graph.edges)
@@ -392,6 +409,7 @@ export function createNetwork({
       })
       .join('')}</g></g>`;
   }
+  // HTML of the whole workspace: toolbar, filter column and the drawing.
   function render(rows: any[], filterHtml: string, textsOpen = false, downloadHtml = '') {
     cancelAnimationFrame(frame);
     graph =
@@ -696,6 +714,7 @@ export function createNetwork({
       ?.focus({ preventScroll: true });
     return true;
   }
+  // Listeners put once on the dashboard root; they survive every re-render.
   function attach(root: HTMLElement) {
     root.addEventListener('input', (event) => {
       const input = event.target as HTMLInputElement;
@@ -947,6 +966,7 @@ export function createNetwork({
       drag = null;
     });
   }
+  // Run after each render: starts the animation and the listeners on the new elements.
   function mount(root: HTMLElement) {
     root
       .querySelectorAll<HTMLInputElement>('input[type="range"][data-network-setting]')

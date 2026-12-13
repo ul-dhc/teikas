@@ -1,4 +1,8 @@
 ---
+// The frame of every page: <head>, header with navigation and settings, footer and the
+// scripts that all pages need (icons, tooltips, theme, text size, interface language).
+//
+// The order of these stylesheets matters: a later file overrides an earlier one.
 import '../styles/global.css';
 import '../styles/polish.css';
 import '../styles/responsive-fix.css';
@@ -373,6 +377,8 @@ const base = import.meta.env.BASE_URL;
       const nav = header.querySelector<HTMLElement>('nav')!;
       const fontTools = header.querySelector<HTMLElement>('.font-tools')!;
       const appearance = header.querySelector<HTMLElement>('.theme-toggle')!;
+      // Narrow screens: the navigation and the settings move into the menu; the comment
+      // markers remember where to put them back.
       const movable = [nav, fontTools, appearance].map((element) => {
         const marker = document.createComment('desktop header position');
         element.before(marker);
@@ -413,6 +419,7 @@ const base = import.meta.env.BASE_URL;
       syncHeader();
 
       const themeButton = document.querySelector<HTMLButtonElement>('[data-theme-toggle]')!;
+      // Light / dark theme.
       const applyTheme = (theme: string) => {
         doc.dataset.theme = theme;
         store.setItem('teikas-theme', theme);
@@ -428,6 +435,7 @@ const base = import.meta.env.BASE_URL;
       themeButton.addEventListener('click', () =>
         applyTheme(doc.dataset.theme === 'dark' ? 'light' : 'dark'),
       );
+      // A- / A+ text size, between 90% and 120%.
       let scale = Number(store.getItem('teikas-font-scale') || 1);
       const applyScale = (value: number) => {
         scale = Math.max(0.9, Math.min(1.2, value));
@@ -440,6 +448,9 @@ const base = import.meta.env.BASE_URL;
       document
         .querySelector('[data-font-up]')
         ?.addEventListener('click', () => applyScale(scale + 0.1));
+      // Interface language. All texts are in i18n/ui.json. Pages are built in Latvian; on a
+      // language switch every text node and label is looked up and replaced. Elements inside
+      // [data-i18n-skip] (the tales themselves) are never translated.
       type UiLang = 'lv' | 'de' | 'en';
       type Entry = { lv: string; de: string; en: string };
       const ui = JSON.parse(
@@ -449,6 +460,7 @@ const base = import.meta.env.BASE_URL;
       Object.entries(ui).forEach(([key, value]) =>
         (['lv', 'de', 'en'] as UiLang[]).forEach((lang) => byAny.set(value[lang], key)),
       );
+      // window.teikasT(key, values): the translation for scripts that build text themselves.
       (window as any).teikasT = (key: string, values: Record<string, string | number> = {}) => {
         const lang = (doc.dataset.uiLang || 'lv') as UiLang;
         return (ui[key]?.[lang] || ui[key]?.lv || key).replace(/\{(\w+)\}/g, (_, name) =>
@@ -473,6 +485,7 @@ const base = import.meta.env.BASE_URL;
       };
       const remember = (node: Node, slot: string, key: string, text: string) =>
         resolved.set(node, { ...resolved.get(node), [slot]: { key, text: text.trim() } });
+      // Ends by firing "ui-language-change", which scripts listen to in order to redraw.
       const applyTranslations = (lang: UiLang) => {
         doc.dataset.uiLang = lang;
         doc.lang = lang;
