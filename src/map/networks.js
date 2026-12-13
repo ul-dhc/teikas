@@ -1,40 +1,77 @@
 // Nodes are recorded places only. Edges represent shared metadata, not travel.
 export function buildMetadataNetwork(type, features) {
   if (!['plots', 'collectors'].includes(type)) return { nodes: [], edges: [], recordCount: 0 };
-  const places = new Map(), categories = new Map(), labels = new Map();
+  const places = new Map(),
+    categories = new Map(),
+    labels = new Map();
   for (const feature of features) {
-    const record = feature.properties, plot = record.themeLv?.trim() || '';
+    const record = feature.properties,
+      plot = record.themeLv?.trim() || '';
     const relationship = type === 'collectors' ? record.collectorId?.trim() : plot;
-    if (!record.placeId || !relationship || !feature.geometry?.coordinates?.every(Number.isFinite)) continue;
-    labels.set(relationship, type === 'collectors' ? record.collector?.trim() || relationship : plot);
+    if (!record.placeId || !relationship || !feature.geometry?.coordinates?.every(Number.isFinite))
+      continue;
+    labels.set(
+      relationship,
+      type === 'collectors' ? record.collector?.trim() || relationship : plot,
+    );
     const id = `place:${record.placeId}`;
     let place = places.get(id);
     if (!place) {
-      place = { id, kind: 'place', name: record.placeName, coordinates: [...feature.geometry.coordinates], ids: new Set(), themes: new Map(), collectors: new Map() };
+      place = {
+        id,
+        kind: 'place',
+        name: record.placeName,
+        coordinates: [...feature.geometry.coordinates],
+        ids: new Set(),
+        themes: new Map(),
+        collectors: new Map(),
+      };
       places.set(id, place);
     }
     if (place.ids.has(record.id)) continue;
     place.ids.add(record.id);
     if (plot) place.themes.set(plot, (place.themes.get(plot) || 0) + 1);
     if (record.collectorId) {
-      const collector = place.collectors.get(record.collectorId) || { id: record.collectorId, name: record.collector || record.collectorId, count: 0 };
-      collector.count++; place.collectors.set(record.collectorId, collector);
+      const collector = place.collectors.get(record.collectorId) || {
+        id: record.collectorId,
+        name: record.collector || record.collectorId,
+        count: 0,
+      };
+      collector.count++;
+      place.collectors.set(record.collectorId, collector);
     }
     let category = categories.get(relationship);
-    if (!category) { category = new Map(); categories.set(relationship, category); }
+    if (!category) {
+      category = new Map();
+      categories.set(relationship, category);
+    }
     const ids = category.get(id) || [];
-    ids.push(record.id); category.set(id, ids);
+    ids.push(record.id);
+    category.set(id, ids);
   }
   const edges = new Map();
   for (const [relationship, category] of categories) {
     const entries = [...category].sort((a, b) => a[0].localeCompare(b[0]));
-    for (let i = 0; i < entries.length; i++) for (let j = i + 1; j < entries.length; j++) {
-      const [fromId, fromRecords] = entries[i], [toId, toRecords] = entries[j], id = `${fromId}|${toId}`;
-      let edge = edges.get(id);
-      if (!edge) { edge = { id, fromId, toId, ids: new Set(), shared: [] }; edges.set(id, edge); }
-      fromRecords.forEach(id => edge.ids.add(id)); toRecords.forEach(id => edge.ids.add(id));
-      edge.shared.push({ plot: labels.get(relationship), key: relationship, from: fromRecords.length, to: toRecords.length, weight: fromRecords.length + toRecords.length });
-    }
+    for (let i = 0; i < entries.length; i++)
+      for (let j = i + 1; j < entries.length; j++) {
+        const [fromId, fromRecords] = entries[i],
+          [toId, toRecords] = entries[j],
+          id = `${fromId}|${toId}`;
+        let edge = edges.get(id);
+        if (!edge) {
+          edge = { id, fromId, toId, ids: new Set(), shared: [] };
+          edges.set(id, edge);
+        }
+        fromRecords.forEach((id) => edge.ids.add(id));
+        toRecords.forEach((id) => edge.ids.add(id));
+        edge.shared.push({
+          plot: labels.get(relationship),
+          key: relationship,
+          from: fromRecords.length,
+          to: toRecords.length,
+          weight: fromRecords.length + toRecords.length,
+        });
+      }
   }
   // Degree counts every unique attached connection in the full filtered graph.
   const connections = new Map();
@@ -42,19 +79,49 @@ export function buildMetadataNetwork(type, features) {
     for (const id of [edge.fromId, edge.toId]) connections.set(id, (connections.get(id) || 0) + 1);
   }
   return {
-    nodes: [...places.values()].map(place => {
+    nodes: [...places.values()].map((place) => {
       const themes = [...place.themes].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-      return { id: place.id, kind: 'place', name: place.name, coordinates: place.coordinates, count: place.ids.size, connectionCount: connections.get(place.id) || 0, legendIds: [...place.ids], themes, plots: themes, plotCount: themes.length, dominantTheme: themes[0]?.[0] || '', collectors: [...place.collectors.values()].sort((a,b) => b.count-a.count || a.id.localeCompare(b.id)), illustrative: false, color: '' };
+      return {
+        id: place.id,
+        kind: 'place',
+        name: place.name,
+        coordinates: place.coordinates,
+        count: place.ids.size,
+        connectionCount: connections.get(place.id) || 0,
+        legendIds: [...place.ids],
+        themes,
+        plots: themes,
+        plotCount: themes.length,
+        dominantTheme: themes[0]?.[0] || '',
+        collectors: [...place.collectors.values()].sort(
+          (a, b) => b.count - a.count || a.id.localeCompare(b.id),
+        ),
+        illustrative: false,
+        color: '',
+      };
     }),
-    edges: [...edges.values()].map(edge => ({ id: edge.id, fromId: edge.fromId, toId: edge.toId, count: edge.ids.size, legendIds: [...edge.ids], sharedCount: edge.shared.length, strongest: edge.shared.sort((a, b) => b.weight - a.weight || a.plot.localeCompare(b.plot)), coordinates: [places.get(edge.fromId).coordinates, places.get(edge.toId).coordinates] })),
-    recordCount: new Set([...places.values()].flatMap(place => [...place.ids])).size,
+    edges: [...edges.values()].map((edge) => ({
+      id: edge.id,
+      fromId: edge.fromId,
+      toId: edge.toId,
+      count: edge.ids.size,
+      legendIds: [...edge.ids],
+      sharedCount: edge.shared.length,
+      strongest: edge.shared.sort((a, b) => b.weight - a.weight || a.plot.localeCompare(b.plot)),
+      coordinates: [places.get(edge.fromId).coordinates, places.get(edge.toId).coordinates],
+    })),
+    recordCount: new Set([...places.values()].flatMap((place) => [...place.ids])).size,
   };
 }
 
 // Keep a readable overview without changing the underlying graph or exports.
 export function strongestConnectionIds(edges) {
-  const ranked = [...edges].sort((a, b) => b.sharedCount - a.sharedCount || b.count - a.count || a.id.localeCompare(b.id));
-  const degrees = new Map(), used = new Map(), selected = new Set();
+  const ranked = [...edges].sort(
+    (a, b) => b.sharedCount - a.sharedCount || b.count - a.count || a.id.localeCompare(b.id),
+  );
+  const degrees = new Map(),
+    used = new Map(),
+    selected = new Set();
   for (const edge of edges) {
     for (const id of [edge.fromId, edge.toId]) degrees.set(id, (degrees.get(id) || 0) + 1);
   }
@@ -71,28 +138,39 @@ export function strongestConnectionIds(edges) {
 // Index once per graph, rather than scanning every edge on each hover.
 export function indexNetworkEdges(edges) {
   const adjacent = new Map();
-  for (const edge of edges) for (const id of [edge.fromId, edge.toId]) {
-    if (!adjacent.has(id)) adjacent.set(id, []);
-    adjacent.get(id).push(edge);
-  }
+  for (const edge of edges)
+    for (const id of [edge.fromId, edge.toId]) {
+      if (!adjacent.has(id)) adjacent.set(id, []);
+      adjacent.get(id).push(edge);
+    }
   return adjacent;
 }
 
 // Rendering carries only visible geometry and style data. The complete graph
 // remains available separately for record selections, details and exports.
 export function networkRenderCollection(edges, colorFor) {
-  return { type: 'FeatureCollection', features: edges.map(edge => ({
-    type: 'Feature', id: edge.id,
-    geometry: { type: 'LineString', coordinates: edge.coordinates },
-    properties: { id: edge.id, fromId: edge.fromId, toId: edge.toId, color: colorFor(edge), strength: edge.strength },
-  })) };
+  return {
+    type: 'FeatureCollection',
+    features: edges.map((edge) => ({
+      type: 'Feature',
+      id: edge.id,
+      geometry: { type: 'LineString', coordinates: edge.coordinates },
+      properties: {
+        id: edge.id,
+        fromId: edge.fromId,
+        toId: edge.toId,
+        color: colorFor(edge),
+        strength: edge.strength,
+      },
+    })),
+  };
 }
 
 export function visibleNetworkEdges(edges, overview, adjacent, focus, strongestOnly, hideOthers) {
   const incident = focus ? adjacent.get(focus) || [] : [];
   if (focus && hideOthers) return incident;
   if (!strongestOnly) return edges;
-  const selected = new Map(overview.map(edge => [edge.id, edge]));
+  const selected = new Map(overview.map((edge) => [edge.id, edge]));
   for (const edge of incident) selected.set(edge.id, edge);
   return [...selected.values()];
 }

@@ -1,11 +1,80 @@
-.person-authority-links{display:grid;gap:.65rem;margin-top:.55rem;font-family:var(--sans);font-size:.82rem;line-height:1.45;font-weight:400}
-.person-authority-entry{display:grid;gap:.2rem;min-width:0}
-.person-authority-links .person-authority-link{display:inline-flex;align-items:baseline;gap:.35rem;width:fit-content;max-width:100%;color:var(--muted);font-family:var(--sans);font-size:.82rem;font-weight:400;text-decoration:none;overflow-wrap:anywhere}
-.person-authority-links .person-authority-link:hover{color:var(--blue);text-decoration:none}
-.person-authority-link .lucide{width:14px;height:14px;align-self:center;flex-shrink:0}
-.person-authority-links .person-authority-evidence{display:block;color:var(--muted);font:400 .78rem/1.45 var(--sans);margin:0;overflow-wrap:anywhere}
-.garamantas-manuscript-link{font-size:.85rem;line-height:1.45;align-items:baseline;overflow-wrap:anywhere}
-.garamantas-manuscript-link .lucide{width:14px;height:14px;align-self:center}
-.garamantas-manuscript-pages{display:grid;gap:.6rem}
-.garamantas-manuscript-page{display:grid;gap:.15rem;min-width:0}
-.garamantas-manuscript-reference{display:block;color:var(--muted);font-size:.76rem;overflow-wrap:anywhere}
+.person-authority-links {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 0.55rem;
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  font-weight: 400;
+}
+
+.person-authority-entry {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.person-authority-links .person-authority-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  width: fit-content;
+  max-width: 100%;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  font-weight: 400;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.person-authority-links .person-authority-link:hover {
+  color: var(--blue);
+  text-decoration: none;
+}
+
+.person-authority-link .lucide {
+  width: 14px;
+  height: 14px;
+  align-self: center;
+  flex-shrink: 0;
+}
+
+.person-authority-links .person-authority-evidence {
+  display: block;
+  color: var(--muted);
+  font: 400 0.78rem/1.45 var(--sans);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.garamantas-manuscript-link {
+  font-size: 0.85rem;
+  line-height: 1.45;
+  align-items: baseline;
+  overflow-wrap: anywhere;
+}
+
+.garamantas-manuscript-link .lucide {
+  width: 14px;
+  height: 14px;
+  align-self: center;
+}
+
+.garamantas-manuscript-pages {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.garamantas-manuscript-page {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.garamantas-manuscript-reference {
+  display: block;
+  color: var(--muted);
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+}

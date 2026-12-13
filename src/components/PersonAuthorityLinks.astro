@@ -3,15 +3,41 @@ import { personAuthorityLinks } from '../lib/garamantas';
 const { personId } = Astro.props as { personId?: string | null };
 const links = personAuthorityLinks(personId);
 ---
-{links.length > 0 && <span class="person-authority-links">
-  {links.map(link => <span class="person-authority-entry">
-    <a class="person-authority-link icon-link" href={link.url} target="_blank" rel="noopener noreferrer">
-      <span data-i18n={link.kind === 'match' ? 'authority.match' : 'authority.possible'}>{link.kind === 'match' ? 'Personas profils garamantas.lv' : 'Iespējamais personas profils garamantas.lv'}</span>
-      <i data-lucide="contact-round" aria-hidden="true"></i>
-    </a>
-    <small class="person-authority-evidence">
-      {link.kind === 'possible' && <span>{link.name}{link.birth ? ` (${link.birth})` : ''}. </span>}
-      <span data-authority-evidence data-lv={link.evidence.lv} data-de={link.evidence.de} data-en={link.evidence.en}>{link.evidence.lv}</span>
-    </small>
-  </span>)}
-</span>}
+
+{links.length > 0 && (
+  <span class="person-authority-links">
+    {links.map((link) => (
+      <span class="person-authority-entry">
+        <a
+          class="person-authority-link icon-link"
+          href={link.url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span data-i18n={link.kind === 'match' ? 'authority.match' : 'authority.possible'}>
+            {link.kind === 'match'
+              ? 'Personas profils garamantas.lv'
+              : 'Iespējamais personas profils garamantas.lv'}
+          </span>
+          <i data-lucide="contact-round" aria-hidden="true"></i>
+        </a>
+        <small class="person-authority-evidence">
+          {link.kind === 'possible' && (
+            <span>
+              {link.name}
+              {link.birth ? ` (${link.birth})` : ''}.{' '}
+            </span>
+          )}
+          <span
+            data-authority-evidence
+            data-lv={link.evidence.lv}
+            data-de={link.evidence.de}
+            data-en={link.evidence.en}
+          >
+            {link.evidence.lv}
+          </span>
+        </small>
+      </span>
+    ))}
+  </span>
+)}
