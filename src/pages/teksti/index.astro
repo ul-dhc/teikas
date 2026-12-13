@@ -1331,7 +1331,6 @@ const unknownPersonValue = '__unknown__';
       if (event.persisted) reloadPins();
     });
     syncOpenPins();
-    // @ts-ignore CSV columns are assembled dynamically from the selected language fields.
     const syncDownloadLabel = () => {
       downloadMenu.querySelector('summary span')!.textContent = tr('browser.download');
       downloadMenu.querySelector('summary')!.setAttribute('aria-label', tr('browser.download'));
@@ -1428,7 +1427,9 @@ const unknownPersonValue = '__unknown__';
             '\ufeff' +
               [
                 keys.join(','),
-                ...enriched.map((record) => keys.map((key) => cell(record[key])).join(',')),
+                ...enriched.map((record) =>
+                  keys.map((key) => cell(record[key as keyof typeof record])).join(','),
+                ),
               ].join('\r\n'),
             'text/csv;charset=utf-8',
             'csv',
