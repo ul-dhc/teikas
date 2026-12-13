@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {flattenTypes, selectRecords, selectionLink, UNKNOWN} from '../src/ml-index/statistics.js';
-import {buildRelationships, relationshipSelection, buildHierarchy} from '../src/ml-index/network-data.js';
+import {buildRelationships, relationshipSelection, buildHierarchy} from '../src/network/network-data.js';
 import {encodeSelection,decodeSelection} from '../src/lib/selection.js';
 import {buildMetadataNetwork, strongestConnectionIds, indexNetworkEdges, visibleNetworkEdges, networkRenderCollection} from '../src/map/networks.js';
 import {treemap} from '../src/ml-index/treemap.js';
