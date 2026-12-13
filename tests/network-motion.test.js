@@ -27,13 +27,22 @@ test('zero intensity remains at rest; Orbit depth stays positive and bounded', (
 });
 
 test('shrinking the view preserves visible drift and chaos movement without changing speed', () => {
-  for (const mode of ['drift', 'chaos']) for (const t of [1000, 10000, 20000]) {
-    const normal=positionWithMotion('legend:1',base,t,mode);
-    const small=positionWithMotion('legend:1',base,t,mode,1,undefined,motionAmplitudeScale(.5));
-    assert.ok(Math.abs((small.x-base.x)*.5-(normal.x-base.x))<.002);
-    assert.ok(Math.abs((small.y-base.y)*.5-(normal.y-base.y))<.002);
-  }
-  assert.equal(motionAmplitudeScale(.1),2.5);
-  assert.equal(motionAmplitudeScale(2),1);
-  assert.equal(motionAmplitudeScale(0),1);
+  for (const mode of ['drift', 'chaos'])
+    for (const t of [1000, 10000, 20000]) {
+      const normal = positionWithMotion('legend:1', base, t, mode);
+      const small = positionWithMotion(
+        'legend:1',
+        base,
+        t,
+        mode,
+        1,
+        undefined,
+        motionAmplitudeScale(0.5),
+      );
+      assert.ok(Math.abs((small.x - base.x) * 0.5 - (normal.x - base.x)) < 0.002);
+      assert.ok(Math.abs((small.y - base.y) * 0.5 - (normal.y - base.y)) < 0.002);
+    }
+  assert.equal(motionAmplitudeScale(0.1), 2.5);
+  assert.equal(motionAmplitudeScale(2), 1);
+  assert.equal(motionAmplitudeScale(0), 1);
 });

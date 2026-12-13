@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import { readFileSync } from 'node:fs';
 
 const ui = JSON.parse(readFileSync('src/i18n/ui.json', 'utf8'));
 const html = readFileSync('build/karte/index.html', 'utf8');
