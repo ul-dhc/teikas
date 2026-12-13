@@ -43,7 +43,6 @@ export function layoutNetwork(graph,layout,fields){
  return nodes;
 }
 // NSRD camera: zoom around the centre rather than the top-left corner.
-export const cameraTransform=(zoom,pan)=>`translate(${450+pan.x} ${285+pan.y}) scale(${zoom}) translate(-450 -285)`;
 export const cameraPoint=(point,zoom,pan)=>({x:450+(point.x-450)*zoom+pan.x,y:285+(point.y-285)*zoom+pan.y});
 export function echoDistances(graph,selected){
  const neighbours=new Map(graph.nodes.map(node=>[node.id,[]]));

@@ -12,7 +12,7 @@
   :root .mobile-menu-toggle .lucide{width:24px;height:24px}
   :root .mobile-menu{position:absolute;z-index:50;top:100%;left:0;right:0;max-height:calc(100dvh - 64px);overflow:auto;overscroll-behavior:contain;background:var(--paper);border-bottom:1px solid var(--line);box-shadow:0 12px 24px #0002;padding:.75rem 1rem;display:flex;align-items:center;flex-wrap:wrap;gap:.75rem}
   :root .mobile-menu nav{display:flex;flex-direction:column;align-items:stretch;gap:0;width:100%;height:auto;overflow:visible;order:0}
-  :root .mobile-menu nav :is(a,.nav-muted){min-height:44px;height:auto;padding:.6rem;white-space:normal;overflow-wrap:anywhere}
+  :root .mobile-menu nav [href]{min-height:44px;height:auto;padding:.6rem;white-space:normal;overflow-wrap:anywhere}
   :root .mobile-menu .font-tools button,:root .mobile-menu .theme-toggle{min-width:44px;min-height:44px;height:auto}
   :root main{min-width:0}
   :root main :is(h1,h2,h3,p,.legend-text,.meta-value,.source-list){overflow-wrap:anywhere}
@@ -99,7 +99,7 @@
 @media(min-width:851px) and (max-width:1150px){
  :root .site-header{grid-template-columns:190px minmax(0,1fr)}
  :root .site-header nav{min-width:0;flex-wrap:wrap;row-gap:.25rem}
- :root .site-header nav :is(a,.nav-muted){min-height:32px}
+ :root .site-header nav [href]{min-height:32px}
 }
 @media(max-width:850px){
  :root .map-workspace .map-toolbar-primary .layer-panel{max-height:var(--map-panel-space,200px)}

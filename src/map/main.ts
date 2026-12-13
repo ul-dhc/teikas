@@ -1004,7 +1004,6 @@ let networkNodes: NetworkNode[] = [],
   networkEdges: NetworkEdge[] = [],
   activeNetworkNode: string | null = null,
   hoveredNetworkNode: string | null = null;
-const placeFeatures = new Map(dataset.places.features.map((feature) => [feature.properties.id, feature]));
 const networkLegendProperties = new Map(dataset.legends.features.map(feature => [String(feature.properties.id), feature.properties as LegendProperties]));
 const networkCollectorFor = (ids: string[]) => {
   const counts = new Map<string, number>();

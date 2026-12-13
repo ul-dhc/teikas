@@ -22,7 +22,6 @@
 :root[data-theme=dark] .stats{--stat-green:#aa9bea;--place-blue:#9fc7e4}
 :root .browser-layout{--browse-green:var(--blue);--accent:var(--blue);--focus:#65549a}
 :root[data-theme=dark] .browser-layout{--browse-green:var(--blue);--accent:var(--blue);--focus:#aa9bea}
-:root body .daily-card{--daily-green:var(--blue)}
 :root .site-header nav a.active{border-color:var(--palette-violet)}
 :root .mini-switch button[aria-pressed=true]{border-color:var(--blue);color:var(--blue)}
 :root body .button.primary{background:var(--action-fill);color:var(--action-ink);box-shadow:none}

@@ -1,11 +1,10 @@
 .lucide{width:1.1em;height:1.1em;flex:0 0 auto;vertical-align:-.16em}
-.icon-link,.view-switch button,.list-head button,.multi-add button,.filter-chips button,.nav-direction{display:inline-flex;align-items:center;gap:.45rem}
+.icon-link,.view-switch button,.list-head button,.nav-direction{display:inline-flex;align-items:center;gap:.45rem}
 .font-tools button{display:inline-flex;align-items:center;justify-content:center;gap:1px}.font-tools .lucide{width:.72em;height:.72em;stroke-width:2.4}
-.icon-control,.pin-button,.copy-icon,.multi-add button{display:inline-grid;place-items:center}
+.icon-control,.pin-button,.copy-icon{display:inline-grid;place-items:center}
 .theme-toggle .lucide,.copy-icon .lucide{width:19px;height:19px}
 .pin-button .lucide{width:18px;height:18px;transform:rotate(-8deg);transition:fill .15s ease,transform .15s ease}
 .pin-button[aria-pressed=true] .lucide{fill:none;stroke:currentColor;transform:rotate(-8deg) scale(1.08)}
-.filter-chips .lucide{width:14px;height:14px;margin-left:auto}
 .list-head .lucide{width:13px;height:13px}
 .copy-icon span:before,.copy-icon span:after{content:none}.copy-icon.copied:after{content:none}.copy-icon.copied{background:transparent;color:var(--focus);border-color:color-mix(in srgb,var(--focus),transparent 38%);box-shadow:none}
 .information>summary:after,.information[open]>summary:after{content:none}.information>summary,.more-metadata>summary{display:flex;align-items:center;justify-content:space-between;gap:1rem}.information>summary .lucide,.more-metadata>summary .lucide{transition:transform .18s ease}.information[open]>summary>.lucide,.more-metadata[open]>summary>.lucide{transform:rotate(180deg)}
