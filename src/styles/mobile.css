@@ -1,4 +1,8 @@
-/* Compact controls apply only through 850px; desktop markup returns unchanged. */
+/*
+ * mobile.css: adjustments for narrow screens, mostly up to 850px wide: the menu
+ * button, the map page, the counters. Wider screens are not affected, except by
+ * the block near the end for 851–1150px.
+ */
 .mobile-menu-toggle {
   display: none;
 }
@@ -197,6 +201,7 @@
     min-width: 0;
   }
 
+  /* ---- Map page (karte/) on narrow screens: toolbar, mode buttons, layers menu ---- */
   :root .map-workspace,
   :root .map-workspace.filters-collapsed {
     display: grid;
@@ -404,6 +409,7 @@
   }
 }
 
+/* ---- Phones held sideways (little height) ---- */
 @media (max-width: 850px) and (max-height: 500px) {
   :root .map-stage {
     height: calc(100dvh - 100px);

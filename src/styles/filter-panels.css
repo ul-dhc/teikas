@@ -1,4 +1,7 @@
-/* Left filter panels share the map's surface and compact controls. */
+/*
+ * filter-panels.css: one look for every left filter panel (text list, people, network).
+ * The panels share the surface and compact controls of the map page.
+ */
 :root body :is(.filter-sidebar, .ml-network-filters).platform-filter-panel {
   --filter-panel-padding: 0.8rem;
   padding: var(--filter-panel-padding);

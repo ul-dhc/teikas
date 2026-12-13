@@ -1,3 +1,7 @@
+/*
+ * garamantas.css: links from a person to outside records (garamantas.lv and other
+ * authority files) and to the manuscript pages of a text.
+ */
 .person-authority-links {
   display: grid;
   gap: 0.65rem;

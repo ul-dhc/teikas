@@ -1,3 +1,7 @@
+/*
+ * map/style.css: the map page (karte/). The page is a grid: filter panel on the left,
+ * the map ("stage") on the right with toolbar, menus, legend and info panel on top of it.
+ */
 .map-page {
   min-height: calc(100vh - 79px);
   background: var(--paper);
@@ -31,6 +35,7 @@
   overflow: auto;
 }
 
+/* ---- Page grid and the filter panel, with its collapse button ---- */
 .map-workspace .map-filters {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent;
@@ -156,6 +161,7 @@
   margin-top: 1rem;
 }
 
+/* ---- The map area, empty state, and MapLibre's own zoom and attribution controls ---- */
 .map-stage {
   position: relative;
   min-width: 0;
@@ -321,6 +327,7 @@
   color: inherit;
 }
 
+/* ---- Toolbar: map modes (texts, places, clusters, intensity, network) ---- */
 .map-toolbar {
   position: absolute;
   z-index: 4;
@@ -430,6 +437,7 @@
   font-weight: 500;
 }
 
+/* ---- "Settings" menu: layers and switches ---- */
 .layer-menu {
   position: relative;
   border-radius: 20px;
@@ -541,6 +549,7 @@
   font-size: 0.8rem;
 }
 
+/* ---- Point colours, "colour by", point shapes and the base map chooser ---- */
 .map-palette {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -847,6 +856,7 @@
   display: none;
 }
 
+/* ---- Information panel that opens for a place or a text ---- */
 .map-panel {
   position: absolute;
   z-index: 3;
@@ -1042,6 +1052,7 @@
   font-size: 0.78rem;
 }
 
+/* ---- Legend, intensity (heat map) controls and point size controls ---- */
 .map-legend {
   position: absolute;
   z-index: 3;
@@ -1226,6 +1237,7 @@
   background: var(--map-density-ramp);
 }
 
+/* ---- "Network" mode: its toolbar, choice menus and ranked list ---- */
 .network-toolbar {
   position: absolute;
   z-index: 4;
@@ -1423,6 +1435,7 @@
   color: var(--interaction-green);
 }
 
+/* ---- Narrow screens and reduced motion ---- */
 @media (max-width: 850px) {
   .map-stage:has(.map-panel:not([hidden])) .map-panel {
     top: auto;
@@ -1584,7 +1597,7 @@
   background: color-mix(in srgb, var(--raised), transparent 40%);
 }
 
-/* Norwegian site palette and Lucide controls, retaining the Teikas workspace. */
+/* Second colour set for the map and restyled Lucide controls; overrides the rules above. */
 :root .map-stage[data-map-theme='light'] {
   --ink: #1c2638;
   --muted: #697387;

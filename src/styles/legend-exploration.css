@@ -1,3 +1,7 @@
+/*
+ * legend-exploration.css: the view of one text and its related texts and people on the
+ * data page (dati/?legend=<id>). Built by scripts/legend-exploration.ts.
+ */
 .ml-data-page:has(.legend-exploration) {
   padding-block: 1.5rem 3rem;
 }

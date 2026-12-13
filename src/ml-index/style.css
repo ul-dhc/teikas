@@ -1,3 +1,9 @@
+/*
+ * ml-index/style.css: the "Overview" tab of the data page (dati/#overview).
+ * Loaded by scripts/data-page.ts only for that tab.
+ *
+ * Much of it is shared word for word with network/style.css.
+ */
 .ml-page {
   padding-top: 2.6rem;
   padding-bottom: 3rem;
@@ -910,7 +916,7 @@
     scroll-behavior: auto !important;
   }
 }
-/* Research dashboard: every chart uses the same record selection. */
+/* ---- Dashboard: filters, charts, text panel. Every chart uses the same record selection. ---- */
 .ml-page:has(#ml-dashboard:not([hidden])) {
   width: min(1680px, calc(100% - 3rem));
   max-width: none;

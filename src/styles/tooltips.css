@@ -1,4 +1,7 @@
-/* One surface for control, chart and map hover explanations. */
+/*
+ * tooltips.css: the hover explanation box shared by buttons, charts and the map
+ * (created by scripts/tooltips.ts).
+ */
 .platform-tooltip {
   position: fixed;
   z-index: 1000;

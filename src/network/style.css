@@ -1,3 +1,13 @@
+/*
+ * network/style.css: the "Network" tab of the data page (dati/#network).
+ * Loaded by scripts/data-page.ts only for that tab, so it cannot affect other views.
+ *
+ * The file was ported as a whole from another project: the first part styles general
+ * page blocks (.ml-hero, .ml-toc, .ml-drill), the rest the dashboard and the network.
+ * Much of it is shared word for word with ml-index/style.css.
+ */
+
+/* ---- General page blocks ---- */
 .ml-page {
   padding-top: 2.6rem;
   padding-bottom: 3rem;
@@ -910,7 +920,8 @@
     scroll-behavior: auto !important;
   }
 }
-/* Research dashboard: every chart uses the same record selection. */
+/* ---- Dashboard shared with the overview: filters, charts, text panel.
+        Every chart uses the same record selection. ---- */
 .ml-page:has(#ml-dashboard:not([hidden])) {
   width: min(1680px, calc(100% - 3rem));
   max-width: none;
@@ -2517,7 +2528,7 @@ html.ml-modal-open body {
   padding: 1rem;
   --node-color: var(--chart-blue);
 }
-/* Ported NSRD toolbar, node and connection treatment. */
+/* ---- Network view: toolbar, nodes and connections ---- */
 .ml-network-toolbar {
   display: flex;
   align-items: center;
@@ -3030,7 +3041,7 @@ body.ml-network-presented {
 .ml-network-fullscreen:hover {
   color: var(--ink);
 }
-/* NSRD settings layout, adapted only to the host theme variables. */
+/* ---- Network view: settings panel ---- */
 .ml-network-workspace {
   position: relative;
 }

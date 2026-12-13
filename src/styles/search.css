@@ -1,4 +1,7 @@
-/* Every search field uses the homepage control, including compact filter panels. */
+/*
+ * search.css: every search field looks like the one on the home page,
+ * including the compact ones inside filter panels.
+ */
 :root body input[type='search'] {
   width: 100%;
   min-width: 0;

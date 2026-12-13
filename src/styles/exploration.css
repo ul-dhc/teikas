@@ -1,4 +1,7 @@
-/* Exploration retains Teikas colors and type, with Norske sagn interactions. */
+/*
+ * exploration.css: chart colours, pieces shared by the map and data pages (help popovers,
+ * filter collapse button, base map menu) and the charts of the data page's overview tab.
+ */
 :root {
   --chart-blue: #155f8a;
   --chart-slate: #667c9d;
@@ -140,7 +143,8 @@
   background: var(--paper);
 }
 
-/* Distinct visual forms share the same record filters. */
+/* ---- Overview tab of the data page: volume pie, chapter mosaic, place bubbles.
+        All charts filter the same set of records. ---- */
 .ml-data-page .ml-research-grid {
   align-items: start;
 }

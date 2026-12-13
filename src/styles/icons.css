@@ -1,3 +1,7 @@
+/*
+ * icons.css: size and alignment of the Lucide icons (class .lucide), and the
+ * copy, pin and disclosure-arrow icons that are built from them or drawn in CSS.
+ */
 .lucide {
   width: 1.1em;
   height: 1.1em;

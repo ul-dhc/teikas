@@ -1,3 +1,5 @@
+/* feedback.css: the "report a problem" button in the header and its dialog
+   (components/Feedback.astro). */
 .header-tools [data-feedback-open] {
   --feedback-accent: #a75958;
   --interaction-line: var(--feedback-accent);

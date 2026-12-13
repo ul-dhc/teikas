@@ -1,3 +1,12 @@
+/*
+ * global.css: base styles of the site, loaded first on every page.
+ *
+ * Colours and fonts are variables here; the dark theme is selected with
+ * :root[data-theme='dark']. polish.css is loaded after this file and overrides
+ * much of it, so if a change here has no effect, search polish.css for the class.
+ */
+
+/* ---- Colours and fonts: light theme, then dark theme ---- */
 :root {
   --font-scale: 1;
   --ink: #17243a;
@@ -41,6 +50,7 @@
   color: #fff;
 }
 
+/* ---- Element defaults, screen-reader-only text, "skip to content" link, focus outline ---- */
 * {
   box-sizing: border-box;
 }
@@ -127,6 +137,7 @@ select:focus {
   outline: none;
 }
 
+/* ---- Header: logo, menu, language switch, theme button ---- */
 .site-header {
   min-height: 78px;
   border-bottom: 1px solid var(--line);
@@ -218,6 +229,7 @@ select:focus {
   font-size: 1rem;
 }
 
+/* ---- Page width, headings, buttons ---- */
 .shell {
   width: min(1360px, calc(100% - 3rem));
   margin-inline: auto;
@@ -269,6 +281,7 @@ select:focus {
   color: #fff;
 }
 
+/* ---- Home page: banner, search box, counters, sections ---- */
 .hero {
   min-height: 620px;
   padding: clamp(4rem, 9vw, 8rem) 0 4rem;
@@ -380,6 +393,7 @@ a.stat {
   color: #b9c7d9;
 }
 
+/* ---- Footer ---- */
 footer {
   border-top: 1px solid var(--line);
   padding: 2rem clamp(1rem, 4vw, 4rem);
@@ -397,6 +411,7 @@ footer strong {
   margin-right: 1rem;
 }
 
+/* ---- List of texts: heading, filter panel, search row, result cards, pagination ---- */
 .browse-hero {
   padding: 2.5rem 0 2rem;
   background: var(--surface);
@@ -695,6 +710,8 @@ footer strong {
   color: #fff;
 }
 
+/* ---- Page of one text: title, copy buttons, language tabs, texts, information,
+        editorial notes, previous / next ---- */
 .detail {
   width: min(1480px, calc(100% - 3rem));
   margin: 0 auto;
@@ -966,10 +983,12 @@ footer strong {
   border-left: 1px solid var(--line);
 }
 
+/* Elements with the hidden attribute stay hidden even if a class sets display. */
 [hidden] {
   display: none !important;
 }
 
+/* ---- Narrower screens ---- */
 @media (max-width: 1150px) {
   .site-header {
     grid-template-columns: 170px 1fr;

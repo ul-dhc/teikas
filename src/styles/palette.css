@@ -1,5 +1,8 @@
-/* Teikas palette: ink and paper, with existing blue, violet and ochre accents.
-   Blue is an action colour; chart categories keep their own stable colours. */
+/*
+ * palette.css: the "ink and paper" colour palette, light and dark, with blue, violet
+ * and ochre accents. Blue marks actions; chart categories keep their own colours.
+ * Loaded near the end of the site styles, so these colours win over earlier files.
+ */
 :root {
   --ink: #17243a;
   --muted: #657080;

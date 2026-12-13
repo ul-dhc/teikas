@@ -1,4 +1,7 @@
-/* Shared Data heading, tabs and spacing for both renderers. */
+/*
+ * data-workspace.css: heading, tabs and spacing shared by both halves of the data page
+ * (dati/#network and dati/#overview). Loaded by scripts/data-page.ts.
+ */
 :root .ml-data-page:has(#ml-dashboard) {
   padding-top: 0.8rem;
 }

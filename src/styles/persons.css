@@ -1,5 +1,7 @@
-/* Person-specific structure only. Surfaces, typography, controls and pins use
-   the same classes as the text browser; exploration icons use the theme catalogue. */
+/*
+ * persons.css: layout specific to the people page (personas/). Surfaces, type,
+ * controls and pins reuse the classes of the text list, so they are styled there.
+ */
 .people-workspace .browser-top {
   align-items: center;
 }

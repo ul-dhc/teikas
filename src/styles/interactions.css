@@ -1,4 +1,7 @@
-/* Shared interaction vocabulary: quiet borders, a small neutral wash, no motion. */
+/*
+ * interactions.css: what happens on hover, focus and press, site-wide:
+ * a quiet border and a light neutral wash, nothing moves.
+ */
 :root {
   --hover-wash: color-mix(in srgb, var(--ink), transparent 97%);
   --hover-line: color-mix(in srgb, var(--blue), var(--line) 65%);

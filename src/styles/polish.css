@@ -1,3 +1,20 @@
+/*
+ * polish.css: the main visual layer of the site, loaded on every page after global.css.
+ *
+ * Rules are roughly in the order they were written, not grouped by component, so one
+ * component can be styled in several places. When two selectors are equally specific,
+ * the lower one wins: before changing a rule, search the rest of the file for the class.
+ *
+ * Names used below:
+ *   .browser, .browser-layout, .legend-browser   the list of texts (teksti/)
+ *   [data-view='list'] / [data-view='grid']      its two views: table rows / cards
+ *   .detail                                      the page of one text (teksti/<id>/)
+ *   .daily-*                                     "legend of the day" on the home page
+ *   .stats .stat                                 the four counters on the home page
+ *                                                (not the statistics page stats/)
+ */
+
+/* Colours. The block further down ("Current colour palette") overrides these. */
 :root {
   --blue: #164f78;
   --accent: #276f9e;
@@ -19,6 +36,7 @@
   --navy: #050d18;
 }
 
+/* ---- Header switches and "legend of the day": base layout ---- */
 .mini-switch,
 .font-tools,
 .view-switch {
@@ -88,6 +106,7 @@
   margin-top: 0;
 }
 
+/* ---- List of texts: two columns, filter panel and year slider ---- */
 .browser-layout {
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
@@ -178,6 +197,7 @@
   pointer-events: auto;
 }
 
+/* ---- List of texts: search row, column headings and result cards (list and grid) ---- */
 .browser-top {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -344,6 +364,7 @@
   background: color-mix(in srgb, #d06b27, transparent 94%);
 }
 
+/* ---- Narrower screens ---- */
 @media (max-width: 1150px) {
   .site-header {
     grid-template-rows: auto auto;
@@ -498,6 +519,7 @@
   }
 }
 
+/* ---- Pin colour; hover and focus effects of buttons, fields and cards ---- */
 :root {
   --pin: #9a7710;
   --pin-soft: #f4e9b5;
@@ -724,6 +746,8 @@
   }
 }
 
+/* ---- Current colour palette, light and dark. These values override the ones above
+        and in global.css. ---- */
 :root {
   --ink: #10263b;
   --muted: #60758a;
@@ -784,6 +808,7 @@
   --ambient-yellow: rgba(216, 184, 70, 0.08);
 }
 
+/* ---- Page background, translucent header and home page banner ---- */
 body {
   background:
     radial-gradient(ellipse 58rem 35rem at 92% 8%, var(--ambient-blue), transparent 68%),
@@ -840,6 +865,7 @@ body {
   background: #fff;
 }
 
+/* ---- Map of Latvia drawn as dots behind the home page title (wide screens only) ---- */
 .home-map {
   display: none;
 }
@@ -924,7 +950,7 @@ body {
   :root[data-theme='dark'] .home-map {
     opacity: 0.94;
   }
-  /* The Norwegian homepage's soft moving light, using the Latvian points. */
+  /* A soft light that follows the mouse across the map dots (see scripts/home-map.ts). */
   .home-map-light {
     opacity: 0;
     pointer-events: none;
@@ -936,6 +962,7 @@ body {
   }
 }
 
+/* ---- Card surfaces; first version of the home page counters ---- */
 .browse-hero {
   background: linear-gradient(
     115deg,
@@ -1060,6 +1087,8 @@ body {
   background: color-mix(in srgb, var(--pin-soft), transparent 12%);
 }
 
+/* ---- About page (par-projektu/): header, text and funder logos.
+        Logos have one file per theme (light/dark) and per interface language. ---- */
 .about-hero {
   padding: clamp(3rem, 7vw, 6.5rem) 0 4rem;
   border-bottom: 1px solid var(--line);
@@ -1257,6 +1286,7 @@ body {
   }
 }
 
+/* ---- Pressed and hover states of the language and view switches; dark theme fields ---- */
 .mini-switch button,
 .font-tools button,
 .view-switch button,
@@ -1311,6 +1341,7 @@ body {
   border-color: #3a536e;
 }
 
+/* ---- Attribution line, list view titles and highlighted search matches (<mark>) ---- */
 .daily-attribution {
   font-size: 0.86rem;
   line-height: 1.55;
@@ -1353,6 +1384,7 @@ body {
   box-shadow: 0 0 13px rgba(243, 207, 75, 0.13);
 }
 
+/* ---- Home page counters: icon and number layout, one colour per counter ---- */
 .stat {
   display: grid;
   grid-template-columns: 48px 1fr;
@@ -1473,6 +1505,7 @@ body {
   background: rgba(24, 50, 75, 0.63);
 }
 
+/* ---- List of texts: drop-down filters with checkboxes ---- */
 .multi-select {
   position: relative;
 }
@@ -1554,6 +1587,7 @@ body {
   accent-color: var(--accent);
 }
 
+/* ---- Chips that show which filters are active ---- */
 .active-filters {
   display: flex;
   flex-wrap: wrap;
@@ -1584,6 +1618,7 @@ body {
   height: 13px;
 }
 
+/* ---- Year range slider and the "only undated" checkbox ---- */
 .timeline-values {
   justify-content: center;
   gap: 0.55rem;
@@ -1647,6 +1682,7 @@ body {
   font-weight: 400;
 }
 
+/* ---- Chip colour for each kind of filter ---- */
 .active-filters button {
   --tag-color: var(--accent);
   border-color: color-mix(in srgb, var(--tag-color), transparent 28%);
@@ -1695,6 +1731,8 @@ body {
   box-shadow: 0 10px 28px color-mix(in srgb, var(--pin), transparent 91%);
 }
 
+/* ---- Place, year and people lines of a card; excerpts that show Latvian and German
+        together ---- */
 .card-location,
 .card-people {
   display: none;
@@ -1781,6 +1819,7 @@ body {
   padding-top: 0.32rem;
 }
 
+/* ---- List of texts: green accent, list view as flat rows, pinned rows ---- */
 .browser-layout {
   --accent: #2877a8;
   --focus: #438eb9;
@@ -1880,6 +1919,7 @@ body {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent), transparent 86%);
 }
 
+/* ---- Size of filter fields; pin button; header logo and menu links ---- */
 .filter-sidebar .field select,
 .filter-sidebar .multi-select > summary {
   height: 46px;
@@ -1982,6 +2022,7 @@ body {
   background: color-mix(in srgb, var(--blue), transparent 91%);
 }
 
+/* ---- Excerpt colour, column headings, pinned cards, result count and "clear pins" ---- */
 :root:not([data-theme='dark']) .browser-layout .result-excerpt {
   color: #202a35;
 }
@@ -2071,6 +2112,7 @@ body {
   border-color: var(--pin);
 }
 
+/* ---- Own look for the filter checkboxes (the native control is hidden with appearance) ---- */
 .browser-layout .multi-options input[type='checkbox'],
 .browser-layout .undated-toggle input[type='checkbox'] {
   appearance: none;
@@ -2141,6 +2183,7 @@ body {
   background: color-mix(in srgb, var(--blue), transparent 95%);
 }
 
+/* ---- Year slider, list page look. Overridden again by "Timeline: one centred rail". ---- */
 .browser-layout .timeline {
   padding-top: 0.15rem;
 }
@@ -2267,6 +2310,7 @@ body {
   border-color: rgba(145, 180, 205, 0.14);
 }
 
+/* ---- Opened card: "read the full text" link and the narrator / collector panel ---- */
 .read-full {
   display: none;
   align-items: center;
@@ -2414,6 +2458,7 @@ body {
   display: none;
 }
 
+/* ---- Text number and pin button inside cards ---- */
 .browser-layout .result-id {
   font-size: 0.7rem;
   letter-spacing: 0.035em;
@@ -2461,6 +2506,7 @@ body {
   color: var(--pin);
 }
 
+/* ---- "Legend of the day" heading: copy button and previous / next day buttons ---- */
 .daily-heading {
   display: flex;
   align-items: center;
@@ -2550,6 +2596,7 @@ body {
   pointer-events: none;
 }
 
+/* ---- Search hint and "clear filters" button ---- */
 .search-help {
   display: block;
   margin: 0.1rem 0.25rem 0;
@@ -2599,6 +2646,7 @@ body {
   display: none;
 }
 
+/* ---- Shared hover colours, applied to filter panel, pagination and links ---- */
 :root {
   --hover-wash: color-mix(in srgb, var(--blue), transparent 94%);
   --hover-line: color-mix(in srgb, var(--blue), transparent 48%);
@@ -2798,6 +2846,8 @@ body {
   }
 }
 
+/* ---- "Filters" button: hidden on wide screens. Below it, the phone layout of the
+        list of texts: one column, blocks reordered, filters folded. ---- */
 .mobile-filter-toggle {
   display: none;
 }
@@ -3075,6 +3125,7 @@ body {
   }
 }
 
+/* ---- Footer ---- */
 .site-footer {
   min-height: 76px;
   justify-content: flex-end;
@@ -3106,6 +3157,7 @@ body {
   text-shadow: 0 0 12px rgba(97, 195, 170, 0.22);
 }
 
+/* ---- Links next to the result count: open pinned texts, copy a link to the selection ---- */
 .result-summary .open-pins {
   color: var(--muted);
 }
@@ -3134,6 +3186,7 @@ body {
   box-shadow: 0 0 10px color-mix(in srgb, var(--browse-green), transparent 78%);
 }
 
+/* ---- Download menu: file formats and citation ---- */
 .download-menu {
   position: relative;
 }
@@ -3378,6 +3431,7 @@ body {
   }
 }
 
+/* ---- "Legend of the day": green accent and calendar icon ---- */
 :root {
   --daily-green: #168c78;
 }
@@ -3483,6 +3537,7 @@ body {
     0 0 34px color-mix(in srgb, var(--daily-green), transparent 78%);
 }
 
+/* ---- Home page counters as compact buttons (the final look is set further down) ---- */
 .stats {
   gap: clamp(1.5rem, 5vw, 5rem);
   align-items: center;
@@ -3661,6 +3716,7 @@ body {
   border-width: 0.65px;
 }
 
+/* ---- Button weight, counters in the light theme, search placeholders, development notice ---- */
 .hero-actions .button,
 .daily-legend > .button {
   font-weight: 400;
@@ -3728,6 +3784,8 @@ body {
   background-color: var(--raised) !important;
 }
 
+/* ---- One colour per filter kind (theme, narrator, collector, place, volume),
+        used by the drop-downs and by the chips ---- */
 .browser-layout {
   --collector-color: #168c78;
   --narrator-color: var(--pin);
@@ -3810,6 +3868,8 @@ body {
   --tag-color: var(--place-color);
 }
 
+/* When a specific place, narrator or collector is chosen, hide the matching
+   "without unknown ..." chip: it would say nothing new. */
 .active-filters:has([data-remove-filter='place'][data-filter-value]:not([data-filter-value='']))
   [data-remove-filter='unknown-place'],
 .active-filters:has([data-remove-filter='narrator'][data-filter-value]:not([data-filter-value='']))
@@ -3901,7 +3961,6 @@ body {
   }
 }
 
-/* Final interaction refinements */
 /* Text list as a table. Its layout follows the table's own width in rem, so the window, the filter panel
    and the A−/A+ text size all count. Column minimums are in rem and do not depend on cell content, which
    keeps the header aligned with the rows; the right padding is the pin button's own place. */
@@ -4030,6 +4089,7 @@ body {
   }
 }
 
+/* ---- List view typography; year slider while a year filter is active ---- */
 .browser[data-view='list'] .result-card h2 {
   font-size: 0.92rem;
   line-height: 1.35;
@@ -4123,6 +4183,8 @@ body {
   place-items: center;
 }
 
+/* ---- Page of one text: "Information" panel, more metadata, citation window,
+        previous / next links ---- */
 .detail {
   --browse-green: #168c78;
 }
@@ -4176,6 +4238,7 @@ body {
   transform: rotate(180deg);
 }
 
+/* Latvian-only mode: hide the German name of the theme. */
 :root[data-content-mode='lv']
   .detail
   .metadata-row
@@ -4190,6 +4253,7 @@ body {
   flex-direction: column;
 }
 
+/* Show the original wording last (order: 99) and on its own full-width line. */
 .more-metadata > dl > .metadata-row:has(> dt[data-i18n='meta.original']) {
   order: 99;
   grid-template-columns: 1fr;
@@ -4462,6 +4526,8 @@ body {
   border-color: var(--interaction-line);
 }
 
+/* ---- "Include unknown places" checkbox, German excerpt separator, pagination:
+        page number field and page size menu ---- */
 .unknown-toggle {
   display: flex !important;
   align-items: center;
@@ -4735,6 +4801,7 @@ body {
   box-shadow: inset 0 0 0 1px rgba(255, 216, 64, 0.52);
 }
 
+/* ---- Font weights on the list page and the "sort by" menu ---- */
 .browser-layout :is(button, label, legend, select, option, output, small, strong, h2, b),
 .browser-layout .browser-toolbar {
   font-weight: 400 !important;
@@ -4900,6 +4967,7 @@ body {
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--browse-green), transparent 78%);
 }
 
+/* ---- Narrower toolbar, then checkbox and year slider colours ---- */
 @media (max-width: 1400px) {
   .browser-toolbar .result-summary {
     gap: 0.55rem;
@@ -5199,6 +5267,7 @@ body {
   background: #10253a;
 }
 
+/* ---- Pin on the text page, page size menu position, "select all / clear" in filters ---- */
 /* Leave a stable click/reading area around the pin for long translated titles. */
 .browser[data-view='grid'] .result-card h2 {
   padding-right: 3rem;
@@ -5535,6 +5604,7 @@ body {
   }
 }
 
+/* Between phone and desktop widths the list page uses the same folded-filter layout. */
 @media (min-width: 601px) and (max-width: 850px) {
   .browser-layout {
     display: flex;
@@ -5632,6 +5702,7 @@ body {
   }
 }
 
+/* Phones: page label, page buttons, page jump and page size on separate rows. */
 @media (max-width: 600px) {
   .pagination-row {
     display: grid;
