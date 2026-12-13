@@ -117,10 +117,6 @@
   margin-bottom: 0 !important;
 }
 
-.ml-data-page .ml-hero #ml-title-filters:empty {
-  display: none;
-}
-
 .ml-data-page .ml-research-heading {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

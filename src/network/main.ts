@@ -39,7 +39,6 @@ const dashboard = createDashboard({
 });
 function read() {
   const params = new URLSearchParams(location.search);
-  params.set('view', location.hash === '#overview' ? 'overview' : 'network');
   selectedType = types.find(
     (type) =>
       key(type).toLowerCase() === (params.get('type') || '').replace(/\s/g, '').toLowerCase(),
@@ -53,12 +52,10 @@ function sync(push = false) {
   dashboard.write(params);
   if (selectedTopic) params.set('topic', selectedTopic.id);
   if (selectedType) params.set('type', key(selectedType));
-  const view = params.get('view') === 'network' ? 'network' : 'overview';
-  params.delete('view');
   history[push ? 'pushState' : 'replaceState'](
     {},
     '',
-    location.pathname + (params.size ? '?' + params : '') + '#' + view,
+    location.pathname + (params.size ? '?' + params : '') + '#network',
   );
   currentRoute = location.href;
 }

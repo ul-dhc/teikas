@@ -182,7 +182,6 @@ export function renderLegendExploration(payload: Payload, id: string, view: stri
     observer?.disconnect();
     const t = copy[lang()];
     document.title = `${view === 'network' ? t.network : t.overview}: ${title(source) || id} – Teikas`;
-    document.getElementById('ml-title-filters')!.replaceChildren();
     root.className = 'legend-exploration';
     root.innerHTML = `<header class="legend-exploration-heading"><p class="legend-eyebrow">${view === 'network' ? t.network : t.overview}</p><h2 id="ml-dashboard-title"><a href="${profile}">${esc(title(source) || id)}</a></h2><p class="legend-id">ID ${id}</p><p>${view === 'network' ? t.networkHint : t.overviewHint}</p><nav class="legend-exploration-actions"><a href="${profile}"><i data-lucide="book-open" aria-hidden="true"></i>${t.profile}</a><a href="${mapLink}"><i data-lucide="map-pin" aria-hidden="true"></i>${t.map}</a></nav></header>${view === 'network' ? network(t) : overview(t)}`;
     (window as any).renderLucideIcons?.();
