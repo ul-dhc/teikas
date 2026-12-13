@@ -363,13 +363,20 @@ body{background:
   .browser .result-card.is-expanded .result-excerpt>span{display:block;-webkit-line-clamp:unset;overflow:visible}
   .browser .result-card.is-expanded .read-full{display:inline-flex;grid-column:1/-1;grid-row:6;margin-top:.25rem}
   .browser .result-card.is-expanded .read-full-person{display:inline-flex;grid-column:1/-1;grid-row:6;margin-top:.25rem}
-  /* Opened card: one full-width column with the read links above the text. The selectors must outrank the desktop list and grid rules, or the links get an extra column that squeezes the text. */
+  .browser .result-card.is-pinned,.browser[data-view=list] .result-card.is-pinned,.browser[data-view=grid] .result-card.is-pinned{border:1px solid var(--pin);margin:0}
+}
+/* Opened card on layouts without the filter sidebar (phones, also rotated, and small tablets): the read links sit above the text and never get a column of their own. The selectors must outrank the desktop list and grid rules, or that extra column squeezes the text. */
+@media(max-width:850px){
   :root .browser[data-view] .result-card.is-expanded .card-read-actions{display:flex;grid-column:1/-1;grid-row:3;flex-wrap:wrap;margin:0}
   :root .browser[data-view] .result-card.is-expanded .result-excerpt{grid-row:4}
   :root .browser[data-view] .result-card.is-expanded .card-location{grid-row:5}
   :root .browser[data-view] .result-card.is-expanded .card-people{grid-row:6}
   .browser .result-card.is-expanded .card-read-actions .read-full{grid-column:auto;grid-row:auto;margin:0}
-  .browser .result-card.is-pinned,.browser[data-view=list] .result-card.is-pinned,.browser[data-view=grid] .result-card.is-pinned{border:1px solid var(--pin);margin:0}
+}
+/* The list rows between phone and desktop widths keep the number in its own left column. */
+@media(min-width:601px) and (max-width:850px){
+  :root .browser[data-view=list] .result-card.is-expanded .card-read-actions{grid-column:2;grid-row:2}
+  :root .browser[data-view=list] .result-card.is-expanded .result-excerpt{grid-row:3}
 }
 .site-footer{min-height:76px;justify-content:flex-end}
 .site-footer .institution-credit{margin-left:auto;text-align:right;font-size:.72rem;line-height:1.35;color:var(--muted);letter-spacing:.015em;white-space:nowrap}
