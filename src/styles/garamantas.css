@@ -7,7 +7,7 @@
   gap: 0.65rem;
   margin-top: 0.55rem;
   font-family: var(--sans);
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   line-height: 1.45;
   font-weight: 400;
 }
@@ -26,7 +26,7 @@
   max-width: 100%;
   color: var(--muted);
   font-family: var(--sans);
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   font-weight: 400;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -47,13 +47,13 @@
 .person-authority-links .person-authority-evidence {
   display: block;
   color: var(--muted);
-  font: 400 0.78rem/1.45 var(--sans);
+  font: 400 var(--text-xs)/1.45 var(--sans);
   margin: 0;
   overflow-wrap: anywhere;
 }
 
 .garamantas-manuscript-link {
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   line-height: 1.45;
   align-items: baseline;
   overflow-wrap: anywhere;
@@ -79,6 +79,6 @@
 .garamantas-manuscript-reference {
   display: block;
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: var(--text-xs);
   overflow-wrap: anywhere;
 }

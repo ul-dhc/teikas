@@ -44,7 +44,7 @@
 }
 
 .people-workspace.browser[data-view='list'] .result-card h2 {
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
 }
 
 .person-meta {

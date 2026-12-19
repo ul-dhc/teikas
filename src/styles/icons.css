@@ -115,7 +115,7 @@
 
 .nav-direction {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 
 .daily-icon {
@@ -151,7 +151,7 @@
 }
 
 .daily-icon .calendar-label {
-  font: 750 0.68rem/1 var(--sans);
+  font: 750 var(--text-xs)/1 var(--sans);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   padding: 0;
@@ -159,7 +159,7 @@
 }
 
 .daily-icon time {
-  font: 650 0.88rem/1.25 var(--sans);
+  font: 650 var(--text-sm)/1.25 var(--sans);
   white-space: nowrap;
   align-self: start;
   margin-top: 0.28rem;
@@ -185,7 +185,7 @@
   }
 
   .daily-icon time {
-    font-size: 0.8rem;
+    font-size: var(--text-sm);
   }
 }
 
