@@ -76,7 +76,7 @@ test('switching languages keeps the key even when a translated word is shared by
   });
   const document = {
     body: {},
-    documentElement: { dataset: {} },
+    documentElement: { dataset: {}, classList: { remove() {} } },
     querySelector: () => ({ textContent: JSON.stringify(dictionary) }),
     querySelectorAll: (selector) => (selector === '*' ? [element] : ['lv', 'de', 'en'].map(button)),
     createTreeWalker: () => {
