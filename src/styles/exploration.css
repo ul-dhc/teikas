@@ -7,7 +7,6 @@
   --chart-slate: #667c9d;
   --chart-rose: #65549a;
   --butter: #f4e9b5;
-  --mist: #e8f2f4;
   --chart-card: var(--raised);
   --action-fill: var(--blue);
   --action-ink: #fff;
@@ -18,7 +17,6 @@
   --chart-slate: #8ba4c2;
   --chart-rose: #aa9bea;
   --butter: #3a331c;
-  --mist: #142b42;
   --action-fill: #155f8a;
   --action-ink: #fff;
 }

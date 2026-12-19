@@ -33,11 +33,13 @@
   min-width: 0;
   overflow: hidden;
   padding: 1.15rem 1.2rem 1rem;
-  border: 1px solid color-mix(in srgb, var(--blue), transparent 91%);
+  border: 1px solid color-mix(in srgb, var(--blue) 40%, var(--paper));
   border-radius: 18px;
   text-decoration: none;
   color: var(--ink);
-  background: color-mix(in srgb, var(--mist), var(--paper) 91%);
+  /* --mist is not defined on the home page, which made the old fill invalid, i.e. transparent. */
+  background: var(--raised);
+  box-shadow: 0 1px 3px #24324a14;
   transition:
     transform 0.65s cubic-bezier(0.2, 0.65, 0.3, 1),
     border-color 0.65s ease,
