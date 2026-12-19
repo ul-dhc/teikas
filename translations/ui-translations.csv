@@ -661,3 +661,7 @@ themes.searchInTexts,Meklēt arī teiku tekstos un metadatos,Auch Sagentexte und
 "adminStats.screen_unknown","Nezināms ekrāns","Unbekannter Bildschirm","Unknown screen"
 "adminStats.unknown","Nav zināms","Unbekannt","Unknown"
 "adminStats.breakdownUnavailable","Šis sadalījums pašlaik nav pieejams.","Diese Aufschlüsselung ist derzeit nicht verfügbar.","This breakdown is currently unavailable."
+"notFound.title","Lapa nav atrasta","Seite nicht gefunden","Page not found"
+"notFound.text","Šādas lapas vai teikas vietnē nav. Adrese, iespējams, ir ievadīta ar kļūdu, vai arī saite ir novecojusi.","Diese Seite oder Sage gibt es auf dieser Website nicht. Vielleicht wurde die Adresse falsch eingegeben, oder der Link ist veraltet.","This page or legend does not exist on this website. The address may have been mistyped, or the link may be out of date."
+"notFound.address","Pieprasītā adrese","Angeforderte Adresse","Requested address"
+"notFound.hint","Sāciet no sākumlapas vai atrodiet teikas sarakstā.","Beginnen Sie auf der Startseite oder suchen Sie die Sagen in der Liste.","Start from the home page or find legends in the list."

@@ -3573,5 +3573,25 @@
     "lv": "Šis sadalījums pašlaik nav pieejams.",
     "de": "Diese Aufschlüsselung ist derzeit nicht verfügbar.",
     "en": "This breakdown is currently unavailable."
+  },
+  "notFound.title": {
+    "lv": "Lapa nav atrasta",
+    "de": "Seite nicht gefunden",
+    "en": "Page not found"
+  },
+  "notFound.text": {
+    "lv": "Šādas lapas vai teikas vietnē nav. Adrese, iespējams, ir ievadīta ar kļūdu, vai arī saite ir novecojusi.",
+    "de": "Diese Seite oder Sage gibt es auf dieser Website nicht. Vielleicht wurde die Adresse falsch eingegeben, oder der Link ist veraltet.",
+    "en": "This page or legend does not exist on this website. The address may have been mistyped, or the link may be out of date."
+  },
+  "notFound.address": {
+    "lv": "Pieprasītā adrese",
+    "de": "Angeforderte Adresse",
+    "en": "Requested address"
+  },
+  "notFound.hint": {
+    "lv": "Sāciet no sākumlapas vai atrodiet teikas sarakstā.",
+    "de": "Beginnen Sie auf der Startseite oder suchen Sie die Sagen in der Liste.",
+    "en": "Start from the home page or find legends in the list."
   }
 }
