@@ -25,7 +25,7 @@
 .topic-block {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr);
-  grid-template-rows: minmax(3rem, auto) auto;
+  grid-template-rows: minmax(3rem, auto) 1fr;
   column-gap: 0.85rem;
   align-items: start;
   position: relative;
@@ -87,13 +87,7 @@
   gap: 0.55rem;
   margin-top: 0.55rem;
   padding-top: 0.3rem;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(4px);
-  transition:
-    opacity 0.35s ease,
-    transform 0.45s ease,
-    visibility 0.35s;
+  align-self: end; /* the figures of cards in one row line up, whatever the length of the titles */
 }
 
 .topic-totals > span {
@@ -145,20 +139,6 @@
   outline-offset: 4px;
 }
 
-.topic-block:focus-visible .topic-totals {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-}
-
-@media (hover: none), (pointer: coarse) {
-  .topic-totals {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-  }
-}
-
 @media (hover: hover) and (pointer: fine) {
   .topic-block:hover {
     transform: translateY(-6px);
@@ -170,12 +150,6 @@
 
   .topic-block:hover::before {
     opacity: 1;
-  }
-
-  .topic-block:hover .topic-totals {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
   }
 
   .topic-block:hover .topic-symbol {
@@ -270,8 +244,7 @@
 @media (prefers-reduced-motion: reduce) {
   .topic-block,
   .topic-block::before,
-  .topic-block .topic-symbol,
-  .topic-totals {
+  .topic-block .topic-symbol {
     transition: none;
   }
 
@@ -303,14 +276,6 @@
 .home-topics .topic-block h3,
 .home-topics .topic-totals span span {
   overflow-wrap: anywhere;
-}
-
-@media (max-width: 850px) {
-  .home-topics .topic-totals {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-  }
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
