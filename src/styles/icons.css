@@ -44,6 +44,15 @@
   height: 19px;
 }
 
+/* Both theme icons are in the page and CSS shows the one for the current theme: the sun when it is dark
+   (the button switches to light), the moon when it is light. data-theme is set in the head before the
+   first frame, so the right icon is there from the start; the script used to swap the icon only after it
+   had run, and in the dark theme every page showed the moon for a moment. */
+:root:not([data-theme='dark']) .theme-toggle [data-theme-icon='sun'],
+:root[data-theme='dark'] .theme-toggle [data-theme-icon='moon'] {
+  display: none;
+}
+
 .pin-button .lucide {
   width: 18px;
   height: 18px;
