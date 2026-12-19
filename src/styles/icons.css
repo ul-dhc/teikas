@@ -136,6 +136,7 @@
 
 .daily-icon .calendar-mark {
   grid-row: 1/-1;
+  align-self: center; /* centred against both lines of text, so it cannot move when their height changes */
   width: 38px;
   height: 38px;
   border-radius: 50%;
@@ -150,7 +151,12 @@
   height: 19px;
 }
 
+/* "Šodien" and "Dienas teika" (today / another date) are both in the card, in the same grid cell, and only
+   one is visible. The card therefore stays as wide as the longer one whichever date is shown, and the label
+   never wraps, so the card does not change its size or move the icon when the date changes. */
 .daily-icon .calendar-label {
+  grid-area: 1 / 2;
+  white-space: nowrap;
   font: 750 var(--text-xs)/1 var(--sans);
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -158,7 +164,13 @@
   align-self: end;
 }
 
+.daily-icon[data-day='today'] .calendar-label--other,
+.daily-icon[data-day='other'] .calendar-label--today {
+  visibility: hidden;
+}
+
 .daily-icon time {
+  grid-area: 2 / 2;
   font: 650 var(--text-sm)/1.25 var(--sans);
   white-space: nowrap;
   align-self: start;
@@ -167,7 +179,6 @@
 
 @media (max-width: 850px) {
   .daily-icon {
-    width: 100%;
     min-height: 76px;
     padding: 0.7rem 0.85rem;
     grid-template-columns: 34px 1fr;

@@ -51,15 +51,25 @@
   white-space: nowrap;
 }
 
+/* The date card is as wide as its longer label needs (see .calendar-label in icons.css), in every language
+   and text size; a fixed width made "Dienas teika" wrap. The legend sits beside it while it has 20rem
+   (the room its header row needs in English at the largest text size), otherwise it goes under the card.
+   rem follows the A-/A+ buttons, so no pixel breakpoint is needed. On a phone both are full width (below). */
 .daily-section {
-  display: grid;
-  grid-template-columns: 130px minmax(0, 900px);
+  display: flex;
+  flex-wrap: wrap;
   gap: 2rem;
-  align-items: start;
+  align-items: flex-start;
+}
+
+.daily-legend {
+  flex: 1 1 20rem;
+  min-width: 0;
+  max-width: 900px;
 }
 
 .daily-icon {
-  width: 104px;
+  flex: none;
   height: 104px;
   border: 2px solid var(--accent);
   border-radius: 24px;
@@ -441,12 +451,7 @@
     grid-column: 2;
   }
 
-  .daily-section {
-    grid-template-columns: 88px 1fr;
-  }
-
   .daily-icon {
-    width: 72px;
     height: 72px;
     border-radius: 18px;
   }
@@ -490,8 +495,9 @@
     grid-template-columns: 1fr;
   }
 
-  .daily-section {
-    grid-template-columns: 1fr;
+  .daily-icon,
+  .daily-legend {
+    flex-basis: 100%;
   }
 
   .daily-icon {
@@ -592,12 +598,10 @@
 }
 
 .daily-section {
-  grid-template-columns: 176px minmax(0, 900px);
   gap: 2.2rem;
 }
 
 .daily-icon {
-  width: 176px;
   border: 1px solid color-mix(in srgb, var(--accent), var(--line) 30%);
   border-radius: 18px;
   background: var(--surface);
@@ -703,14 +707,6 @@
 }
 
 @media (max-width: 850px) {
-  .daily-section {
-    grid-template-columns: 160px 1fr;
-  }
-
-  .daily-icon {
-    width: 160px;
-  }
-
   .button {
     min-height: 36px;
   }
@@ -721,14 +717,6 @@
 }
 
 @media (max-width: 600px) {
-  .daily-section {
-    grid-template-columns: 1fr;
-  }
-
-  .daily-icon {
-    width: 176px;
-  }
-
   .hero-search input {
     height: 40px;
   }
