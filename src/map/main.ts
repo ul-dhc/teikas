@@ -527,6 +527,17 @@ uncertaintyButton.addEventListener('click', () => {
 });
 syncUncertaintyButton();
 window.addEventListener('ui-language-change', syncUncertaintyButton);
+// A resize empties the canvas, so it is redrawn in the same task. Resizing alone leaves one
+// painted frame blank (the dark stage shows through); the observer inside MapLibre does this pair too.
+const resizeMap = () => {
+  map.resize();
+  map.redraw();
+};
+// The filter panel animates for 0.2 s: resize at once and again when it has ended.
+const resizeMapAfterLayout = () => {
+  requestAnimationFrame(resizeMap);
+  window.setTimeout(resizeMap, 220);
+};
 const fullscreenButton = document.createElement('button');
 fullscreenButton.type = 'button';
 fullscreenButton.className = 'map-fullscreen-control';
@@ -549,8 +560,7 @@ const syncFullscreen = () => {
   );
   document.body.classList.toggle('map-fullscreen-active', active);
   (window as any).renderLucideIcons?.();
-  requestAnimationFrame(() => map.resize());
-  window.setTimeout(() => map.resize(), 220);
+  resizeMapAfterLayout();
 };
 fullscreenButton.addEventListener('click', async () => {
   if (document.fullscreenElement === mapWorkspace) await document.exitFullscreen();
@@ -4324,8 +4334,7 @@ const syncFilterCollapseLabel = () => {
 filterCollapse.addEventListener('click', () => {
   mapWorkspace.classList.toggle('filters-collapsed');
   syncFilterCollapseLabel();
-  requestAnimationFrame(() => map.resize());
-  window.setTimeout(() => map.resize(), 220);
+  resizeMapAfterLayout();
 });
 filterCollapse.addEventListener('keydown', (event) => {
   if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -4336,7 +4345,7 @@ const filterLayoutQuery = matchMedia('(min-width: 851px)');
 filterLayoutQuery.addEventListener('change', () => {
   if (!filterLayoutQuery.matches) mapWorkspace.classList.remove('filters-collapsed');
   syncFilterCollapseLabel();
-  requestAnimationFrame(() => map.resize());
+  requestAnimationFrame(resizeMap);
 });
 syncFilterCollapseLabel();
 // Reserve the actual header/filter height rather than a fixed phone minimum.
@@ -4344,11 +4353,11 @@ const sizeCompactMap = () => {
   const headerHeight = document.querySelector<HTMLElement>('.site-header')?.offsetHeight || 0;
   const statusHeight =
     mapWorkspace.querySelector<HTMLElement>('.map-status-bar')?.offsetHeight || 0;
-  mapWorkspace.style.setProperty(
-    '--compact-map-offset',
-    `${headerHeight + filterPanel.offsetHeight + statusHeight + 24}px`,
-  );
-  requestAnimationFrame(() => map.resize());
+  const offset = `${headerHeight + filterPanel.offsetHeight + statusHeight + 24}px`;
+  // The observer also fires on every frame while the panel changes its width; that does not move the map.
+  if (mapWorkspace.style.getPropertyValue('--compact-map-offset') === offset) return;
+  mapWorkspace.style.setProperty('--compact-map-offset', offset);
+  requestAnimationFrame(resizeMap);
 };
 const compactMapObserver = new ResizeObserver(sizeCompactMap);
 compactMapObserver.observe(filterPanel);
