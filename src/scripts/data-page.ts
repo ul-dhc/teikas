@@ -5,9 +5,9 @@
  * Each tab loads only its own script and styles, so switching tabs reloads the page.
  * With ?legend=<id> both tabs show the view of that one tale (legend-exploration.ts).
  */
-import workspaceStyle from '../styles/data-workspace.css?inline';
-// Keep the established Teikas overview and the full network explorer independent.
-// Each view loads its own styles so one dashboard cannot override the other.
+// Keep the established Teikas overview and the full network explorer independent: each view
+// uses its own style sets so one dashboard cannot override the other. The sets are in the
+// page (dati/index.astro), switched off; useStyles switches on those of the view.
 const view = location.hash === '#overview' ? 'overview' : 'network';
 if (!location.hash) history.replaceState({}, '', location.pathname + location.search + '#network');
 const data = JSON.parse(document.getElementById('ml-data')!.textContent!);
@@ -101,34 +101,29 @@ const updateTabs = () => {
 };
 updateTabs();
 window.addEventListener('ui-language-change', updateTabs);
-// Loads the styles and the script of the chosen tab.
+function useStyles(mode: 'network' | 'overview' | 'legend') {
+  document.querySelectorAll<HTMLStyleElement>('style[data-data-modes]').forEach((style) => {
+    style.media = style.dataset.dataModes!.split(' ').includes(mode) ? 'all' : 'not all';
+  });
+}
+// Switches on the styles and loads the script of the chosen tab. The page has already switched
+// on a first guess (see its inline script); this decides for good, because whether
+// ?legend= names a real text is known only once the data has been read.
 async function start() {
-  const style = document.createElement('style');
   const legendId = new URLSearchParams(location.search).get('legend');
   if (
     legendId &&
     data.types.some((type: any) => type.records.some((record: any) => record.id === legendId))
   ) {
-    style.textContent =
-      (await import('../styles/legend-exploration.css?inline')).default + '\n' + workspaceStyle;
-    document.head.append(style);
+    useStyles('legend');
     const { renderLegendExploration } = await import('./legend-exploration');
     renderLegendExploration(data, legendId, view);
     return;
   }
+  useStyles(view);
   if (view === 'network') {
-    style.textContent =
-      (await import('../network/style.css?inline')).default + '\n' + workspaceStyle;
-    document.head.append(style);
     await import('../network/main');
   } else {
-    const [overviewStyle, explorationStyle] = await Promise.all([
-      import('../ml-index/style.css?inline'),
-      import('../styles/exploration.css?inline'),
-    ]);
-    style.textContent =
-      overviewStyle.default + '\n' + explorationStyle.default + '\n' + workspaceStyle;
-    document.head.append(style);
     document.querySelector<HTMLElement>('.data-overview-tabs')!.hidden = false;
     await import('../ml-index/data-main');
   }

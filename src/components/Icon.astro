@@ -1,0 +1,39 @@
+---
+// An icon drawn into the HTML itself, so that it is on screen in the first frame instead of
+// appearing when the scripts have run. It has the markup that lucide draws in the browser
+// (see renderIcons in layouts/BaseLayout.astro); that redraw finds `data-lucide` and puts an
+// identical icon in its place.
+import * as lucide from 'lucide';
+interface Props {
+  name: string;
+  [attribute: string]: unknown;
+}
+const { name, ...attributes } = Astro.props;
+const shapes = (lucide as Record<string, unknown>)[
+  name.replace(/(^|-)(\w)/g, (_, _dash, letter: string) => letter.toUpperCase())
+] as [string, Record<string, string>][] | undefined;
+if (!shapes) throw new Error(`Unknown lucide icon: ${name}`);
+const inner = shapes
+  .map(([tag, shape]) => {
+    const values = Object.entries(shape).map(([key, value]) => `${key}="${value}"`);
+    return `<${tag} ${values.join(' ')}></${tag}>`;
+  })
+  .join('');
+---
+
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="1.8"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  data-lucide={name}
+  aria-hidden="true"
+  class={`lucide lucide-${name}`}
+  {...attributes}
+  set:html={inner}
+/>

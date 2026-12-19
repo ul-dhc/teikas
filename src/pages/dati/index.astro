@@ -1,10 +1,30 @@
 ---
 // The data page (dati/). The page is an empty frame: both tabs' data is embedded as JSON
 // and drawn in the browser by scripts/data-page.ts.
+//
+// The styles are part of this HTML. Which tab is shown is known only in the browser (the
+// address after #, and ?legend=), so every set is written here, switched off, and a short
+// script before the page content switches on the sets of the tab that was asked for. The
+// frame is then styled in the first frame instead of after the 9 MB page has been read.
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Icon from '../../components/Icon.astro';
+import networkStyle from '../../network/style.css?inline';
+import overviewStyle from '../../ml-index/style.css?inline';
+import explorationStyle from '../../styles/exploration.css?inline';
+import legendStyle from '../../styles/legend-exploration.css?inline';
+import workspaceStyle from '../../styles/data-workspace.css?inline';
 import { types, topics, metadataLabels } from '../../network/data';
 import { types as overviewTypes, topics as overviewTopics } from '../../ml-index/data';
 const base = import.meta.env.BASE_URL;
+// In this order they apply, so a later set overrides an earlier one. `modes` are the views
+// that use the set (see data-page.ts: network, overview, or legend for one text).
+const styles = [
+  { modes: 'network', css: networkStyle },
+  { modes: 'overview', css: overviewStyle },
+  { modes: 'overview', css: explorationStyle },
+  { modes: 'legend', css: legendStyle },
+  { modes: 'network overview legend', css: workspaceStyle },
+];
 const payload = JSON.stringify({ types, topics, metadataLabels, base }).replace(/</g, '\\u003c');
 ---
 
@@ -13,6 +33,23 @@ const payload = JSON.stringify({ types, topics, metadataLabels, base }).replace(
   active="data"
   description="Teiku krājuma pārskats un saistību tīkls: personas, vietas, tēmas un sējumi."
 >
+  <Fragment slot="styles">
+    {styles.map(({ modes, css }) => (
+      <style is:inline media="not all" data-data-modes={modes} set:html={css} />
+    ))}
+    <script is:inline>
+      // The first guess of the view, the same rule as in data-page.ts (which has the final say).
+      const search = new URLSearchParams(location.search);
+      const mode = search.has('legend')
+        ? 'legend'
+        : location.hash === '#overview'
+          ? 'overview'
+          : 'network';
+      document.querySelectorAll('style[data-data-modes]').forEach((style) => {
+        style.media = style.dataset.dataModes.split(' ').includes(mode) ? 'all' : 'not all';
+      });
+    </script>
+  </Fragment>
   <div class="ml-page ml-data-page shell" data-i18n-skip>
     <header class="ml-hero">
       <h1 class="sr-only" data-network-page-title>
@@ -21,11 +58,11 @@ const payload = JSON.stringify({ types, topics, metadataLabels, base }).replace(
     </header>
     <nav class="data-overview-tabs" aria-label="Datu skati">
       <a href={`${base}dati/#network`} data-data-view="network">
-        <i data-lucide="network"></i>
+        <Icon name="network" />
         <span data-network-tab>Tīkls</span>
       </a>
       <a href={`${base}dati/#overview`} data-data-view="overview">
-        <i data-lucide="chart-no-axes-column"></i>
+        <Icon name="chart-no-axes-column" />
         <span data-overview-tab>Pārskats</span>
       </a>
     </nav>
@@ -34,8 +71,8 @@ const payload = JSON.stringify({ types, topics, metadataLabels, base }).replace(
     </section>
     <div class="data-help-footer">
       <a class="context-help" href={`${base}par-projektu/#tikls`} target="_blank" rel="noopener">
-        <i data-lucide="info"></i>
-        <span data-network-guide>Palīdzība tīkla izpētei</span>
+        <Icon name="info" />
+        <span data-network-guide>Palīdzība datu izpētei</span>
       </a>
     </div>
     <noscript>
