@@ -204,6 +204,13 @@
   /* ---- Map page (karte/) on narrow screens: toolbar, mode buttons, layers menu ---- */
   :root .map-workspace,
   :root .map-workspace.filters-collapsed {
+    /*
+     * Makes the whole map one layer. Without it the map's own z-index values (the toolbar
+     * has 12) were compared with the header (z-index 10), which contains the open menu, so
+     * the mode buttons, "Iestatījumi" and the counter lay over the menu and its items
+     * could not be pressed. Inside the layer nothing changes.
+     */
+    isolation: isolate;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr) auto;
