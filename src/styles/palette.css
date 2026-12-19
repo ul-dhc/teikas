@@ -157,7 +157,6 @@
   --chart-slate: var(--palette-violet);
   --chart-rose: var(--palette-ochre);
   --chart-card: var(--raised);
-  --chart-grid: var(--line);
 }
 
 :root body .ml-data-page {

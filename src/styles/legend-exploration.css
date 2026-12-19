@@ -297,8 +297,7 @@
   cursor: pointer;
 }
 
-.legend-no-people,
-.legend-missing-person {
+.legend-no-people {
   position: relative;
   color: var(--muted);
   font-size: 0.85rem;
