@@ -1,0 +1,57 @@
+{
+  "longFunctions": {
+    "src/network/network.ts:createNetwork": 1269,
+    "src/map/main.ts:map.on('load')": 742,
+    "src/ml-index/dashboard.ts:createDashboard": 636,
+    "src/map/main.ts:applyTheme": 486,
+    "src/network/dashboard.ts:createDashboard": 452,
+    "src/network/network.ts:mount": 320,
+    "src/network/network.ts:attach": 251,
+    "src/scripts/legend-exploration.ts:renderLegendExploration": 185,
+    "src/map/main.ts:updatePointCenterSelection": 180,
+    "src/network/select-menu.ts:open": 161,
+    "src/map/main.ts:updatePointSources": 160,
+    "src/network/network.ts:handleClick": 147,
+    "src/map/main.ts:applyNetworkFocus": 142,
+    "src/ml-index/dashboard.ts:root.addEventListener('click')": 140,
+    "src/persons/browser.ts:root.addEventListener('click')": 138,
+    "src/map/main.ts:syncFilterInterface": 134,
+    "src/network/dashboard.ts:root.addEventListener('click')": 125,
+    "src/persons/browser.ts:render": 117,
+    "src/network/network.ts:draw": 116,
+    "src/map/uncertainty.ts:installUncertaintyStrokes": 115,
+    "src/map/networks.js:buildMetadataNetwork": 114,
+    "src/network/network.ts:read": 104
+  },
+  "longFiles": {
+    "src/styles/polish.css": 5839,
+    "src/map/main.ts": 4560,
+    "src/map/style.css": 2950,
+    "src/network/style.css": 2239,
+    "src/pages/teksti/index.astro": 1817,
+    "src/network/network.ts": 1317,
+    "src/ml-index/style.css": 1198,
+    "src/styles/global.css": 1178
+  },
+  "anyTypes": {
+    "src/map/main.ts": 47,
+    "src/network/network.ts": 47,
+    "src/map/uncertainty.ts": 9,
+    "src/scripts/data-page.ts": 9
+  },
+  "important": {
+    "src/network/style.css": 96,
+    "src/styles/polish.css": 35,
+    "src/map/style.css": 29,
+    "src/styles/interactions.css": 29,
+    "src/styles/data-workspace.css": 16
+  },
+  "repeatedSelectors": {
+    "src/styles/polish.css": 150,
+    "src/map/style.css": 28,
+    "src/network/style.css": 14,
+    "src/styles/exploration.css": 13,
+    "src/styles/global.css": 10,
+    "src/styles/mobile.css": 6
+  }
+}
