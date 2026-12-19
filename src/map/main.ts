@@ -29,6 +29,7 @@ import { encodeSelection, scopeRecordsToSelection } from '../lib/selection.js';
 import { createNetworkTrace } from './network-trace.js';
 import * as maplibregl from 'maplibre-gl';
 import { createElement, Maximize, Minimize, MapPin } from 'lucide';
+import { readUiDictionary, translateKey } from '../lib/ui-text';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-csp-worker.js?worker&url';
 maplibregl.setWorkerUrl(workerUrl);
 import {
@@ -102,8 +103,10 @@ const dataset = JSON.parse(
     document.querySelector('#corpus-map-data')!.textContent || '{}',
   ) as MapDataset,
   base = page.dataset.base || '/teikas/',
+  uiTexts = readUiDictionary(),
+  // Reads the texts itself, so that nothing waits for BaseLayout's script and no raw key shows.
   tr = (key: string, values: Record<string, string | number> = {}) =>
-    typeof (window as any).teikasT === 'function' ? (window as any).teikasT(key, values) : key,
+    translateKey(uiTexts, document.documentElement.dataset.uiLang || 'lv', key, values),
   formatter = () => new Intl.NumberFormat(document.documentElement.lang),
   params = new URLSearchParams(location.search);
 const subsection = sectionScope(params.get('section'));
