@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { translateKey } from '../src/lib/ui-text.ts';
+import { createTranslator, translateKey } from '../src/lib/ui-text.ts';
 
 // The map page showed raw keys such as "map.filterAll.theme" for a moment on load, because its
 // script asked window.teikasT, which BaseLayout defines a little later. The map script now looks
@@ -37,12 +37,30 @@ test('translateKey fills {name} from the values, and an absent value gives an em
   assert.equal(translateKey(dictionary, 'lv', 'map.undatedNote'), ' teikas (%)');
 });
 
-test('the map script reads the texts itself and does not wait for window.teikasT', () => {
-  const mapScript = readFileSync('src/map/main.ts', 'utf8');
-  assert.match(mapScript, /readUiDictionary\(\)/);
-  assert.match(mapScript, /translateKey\(uiTexts,/);
-  assert.ok(
-    !mapScript.includes('teikasT'),
-    'a key must never be shown while waiting for BaseLayout',
-  );
+test('createTranslator reads the dictionary from the page and the language at every call', () => {
+  const dataset = { uiLang: 'de' };
+  globalThis.document = {
+    querySelector: (selector) =>
+      selector === '#ui-translations' ? { textContent: JSON.stringify(dictionary) } : null,
+    documentElement: { dataset },
+  };
+  try {
+    const tr = createTranslator();
+    assert.equal(tr('map.filterAll.theme'), 'Alle');
+    dataset.uiLang = 'en';
+    assert.equal(tr('map.filterAll.theme'), 'All');
+    delete dataset.uiLang;
+    assert.equal(tr('map.filterAll.theme'), 'Visas');
+    assert.equal(tr('map.undatedNote', { count: 3, percent: 1 }), '3 teikas (1%)');
+  } finally {
+    delete globalThis.document;
+  }
+});
+
+test('the map and the text list read the texts themselves and do not wait for window.teikasT', () => {
+  for (const file of ['src/map/main.ts', 'src/pages/teksti/index.astro']) {
+    const source = readFileSync(file, 'utf8');
+    assert.match(source, /tr = createTranslator\(\)/, file);
+    assert.ok(!source.includes('teikasT'), `${file}: a key must never be shown while waiting`);
+  }
 });

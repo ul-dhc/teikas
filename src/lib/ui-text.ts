@@ -21,3 +21,12 @@ export function translateKey(
     String(values[name] ?? ''),
   );
 }
+
+// A function tr(key, values) for a page script. The dictionary is read once; the language is
+// read at every call, so after a language switch tr gives the new texts. A page script uses it
+// instead of window.teikasT, which BaseLayout defines later and which would show raw keys until then.
+export function createTranslator() {
+  const dictionary = readUiDictionary();
+  return (key: string, values: Record<string, string | number> = {}) =>
+    translateKey(dictionary, document.documentElement.dataset.uiLang || 'lv', key, values);
+}

@@ -474,6 +474,7 @@ const unknownPersonValue = '__unknown__';
     import { matchesLegendSearch } from '../../lib/search';
     import { decodeSelection, encodeSelection } from '../../lib/selection.js';
     import { getHomeTopic } from '../../lib/home-topics';
+    import { createTranslator } from '../../lib/ui-text';
     type R = {
       id: string;
       volume: string;
@@ -634,8 +635,7 @@ const unknownPersonValue = '__unknown__';
       selectedNarrators.add(initialNarrator);
       explicitSelections.add('narrator');
     }
-    const tr = (key: string, values: Record<string, string | number> = {}) =>
-      (window as any).teikasT?.(key, values) || key;
+    const tr = createTranslator();
     let filterCollapsePreference = localStorage.getItem('teikas-browse-filters-collapsed');
     const filterLayoutQuery = matchMedia('(min-width:851px)');
     function applyFilterCollapse(currentView = view) {
