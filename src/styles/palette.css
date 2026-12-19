@@ -150,6 +150,30 @@
   --point-fill: #aa9bea;
 }
 
+/* The light that follows the pointer over the dots of the home page map (see scripts/home-map.ts). The
+   light in the markup is cream, made for the dark page. On the white page it hardly shows (contrast with
+   white about 1.4:1) and only dulls the dots it touches. On the light theme the light is amber instead, so
+   the dots it passes over turn bright amber (2.9:1 against white). The dark theme keeps the cream. */
+:root:not([data-theme='dark']) #latvia-home-light stop[offset='0'] {
+  stop-color: #d98200;
+  stop-opacity: 1;
+}
+
+:root:not([data-theme='dark']) #latvia-home-light stop[offset='.35'] {
+  stop-color: #e09a1e;
+  stop-opacity: 0.85;
+}
+
+:root:not([data-theme='dark']) #latvia-home-light stop[offset='.7'] {
+  stop-color: #e0b04a;
+  stop-opacity: 0.3;
+}
+
+:root:not([data-theme='dark']) #latvia-home-light stop[offset='1'] {
+  stop-color: #e0b04a;
+  stop-opacity: 0;
+}
+
 /* Shared chart colours: volumes 13, 14 and 15 always use blue, violet, ochre. */
 :root body .ml-data-page .ml-research-dashboard,
 :root[data-theme='dark'] body .ml-data-page .ml-research-dashboard {
