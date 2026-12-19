@@ -9,7 +9,6 @@
   --butter: #f4e9b5;
   --mist: #e8f2f4;
   --chart-card: var(--raised);
-  --chart-grid: var(--line);
   --action-fill: var(--blue);
   --action-ink: #fff;
 }
@@ -127,7 +126,6 @@
   --accent: var(--blue);
   --focus: var(--blue);
   --data-hover-line: var(--accent);
-  --data-panel-line: var(--accent);
   --data-hover-ink: var(--ink);
 }
 

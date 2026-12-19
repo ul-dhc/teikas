@@ -181,8 +181,6 @@
   --chart-slate: #667c9d;
   --chart-rose: #a86681;
   --chart-card: var(--raised);
-  --chart-grid: color-mix(in srgb, var(--line), transparent 25%);
-  --chart-muted: var(--muted);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.3rem;

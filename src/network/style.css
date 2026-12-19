@@ -76,11 +76,8 @@
 
 .ml-research-dashboard {
   --chart-blue: var(--blue);
-  --chart-mint: var(--interaction-green, #43897d);
   --chart-rose: #7383a5;
   --chart-card: var(--raised);
-  --chart-grid: color-mix(in srgb, var(--line), transparent 25%);
-  --chart-muted: var(--muted);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.3rem;
@@ -89,7 +86,6 @@
 
 :root[data-theme='dark'] .ml-research-dashboard {
   --chart-blue: var(--blue);
-  --chart-mint: #80c9bc;
   --chart-rose: #d8a8b3;
   --chart-card: var(--raised);
 }
@@ -444,7 +440,6 @@
   --data-hover-line: #c6a548;
   --data-hover-ink: #765a0c;
   --data-hover-glow: #c6a54822;
-  --data-chart-light: #e4ce8433;
 }
 
 :root[data-theme='dark'] .ml-data-page {
@@ -452,7 +447,6 @@
   --data-hover-line: #eed792;
   --data-hover-ink: #f3e1a0;
   --data-hover-glow: #f3e1a026;
-  --data-chart-light: #b4d0ed12;
 }
 
 .ml-data-page
@@ -529,14 +523,6 @@
   }
 }
 
-/* Data panels rise gently into a warm outline. */
-.ml-data-page {
-  --data-panel-line: #d6b34c;
-}
-
-:root[data-theme='dark'] .ml-data-page {
-  --data-panel-line: var(--pin, #cfad57);
-}
 /* The Network / Overview switch above the graph */
 .ml-data-view-switch {
   display: flex;
