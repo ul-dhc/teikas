@@ -13,6 +13,19 @@ export const nodeRadius = (node, layout, sizeMode) => {
     ? Math.min(27, 6 + Math.sqrt(node.degree) * 2.2)
     : Math.min(15, 3.5 + Math.sqrt(node.degree) * 1.45);
 };
+// Settings of the force layout. A small graph has room to spread out: the fewer nodes, the wider
+// the gaps between them and the longer the links, so circles and names do not pile up in the
+// middle. From 300 nodes on `room` is 0 and the original values apply unchanged; below that
+// they loosen in a straight line, up to full room at 40 nodes.
+export function forceSettings(nodeCount) {
+  const room = Math.max(0, Math.min(1, (300 - nodeCount) / 260));
+  return {
+    gapScale: 1 + 1.2 * room,
+    linkLength: 148 + 112 * room,
+    linkStrength: 0.00165 - 0.00125 * room,
+    anchorStrength: 0.0025 + 0.0015 * room,
+  };
+}
 // Positions for the three layouts: two columns ('bipartite'), one row per field
 // ('hierarchical') or a force layout ('free').
 export function layoutNetwork(graph, layout, fields) {
@@ -44,6 +57,7 @@ export function layoutNetwork(graph, layout, fields) {
     });
     return nodes;
   }
+  const { gapScale, linkLength, linkStrength, anchorStrength } = forceSettings(nodes.length);
   const anchorFor = (field) => {
     const angle = -Math.PI / 2 + (types.indexOf(field) * Math.PI * 2) / Math.max(1, types.length);
     return types.length === 1
@@ -66,8 +80,8 @@ export function layoutNetwork(graph, layout, fields) {
     // Same NSRD repulsion, with a spatial index for the larger legend metadata set.
     const cells = new Map();
     nodes.forEach((node, i) => {
-      const cx = Math.floor(node.x / 51),
-        cy = Math.floor(node.y / 51);
+      const cx = Math.floor(node.x / (51 * gapScale)),
+        cy = Math.floor(node.y / (51 * gapScale));
       for (let x = cx - 1; x <= cx + 1; x++)
         for (let y = cy - 1; y <= cy + 1; y++)
           for (const j of cells.get(`${x},${y}`) || []) {
@@ -75,7 +89,7 @@ export function layoutNetwork(graph, layout, fields) {
               dx = node.x - other.x,
               dy = node.y - other.y,
               distance = Math.max(1, Math.hypot(dx, dy)),
-              minimum = 36 + Math.min(15, Math.sqrt(node.degree + other.degree));
+              minimum = (36 + Math.min(15, Math.sqrt(node.degree + other.degree))) * gapScale;
             if (distance < minimum) {
               const force = (minimum - distance) * 0.035;
               vx[j] -= (dx / distance) * force;
@@ -94,7 +108,7 @@ export function layoutNetwork(graph, layout, fields) {
         dx = nodes[j].x - nodes[i].x,
         dy = nodes[j].y - nodes[i].y,
         distance = Math.max(1, Math.hypot(dx, dy)),
-        force = (distance - 148) * 0.00165;
+        force = (distance - linkLength) * linkStrength;
       vx[i] += (dx / distance) * force;
       vy[i] += (dy / distance) * force;
       vx[j] -= (dx / distance) * force;
@@ -102,8 +116,8 @@ export function layoutNetwork(graph, layout, fields) {
     }
     nodes.forEach((node, index) => {
       const anchor = anchorFor(node.field);
-      vx[index] += (anchor.x - node.x) * 0.0025;
-      vy[index] += (anchor.y - node.y) * 0.0025;
+      vx[index] += (anchor.x - node.x) * anchorStrength;
+      vy[index] += (anchor.y - node.y) * anchorStrength;
       node.x = Math.max(34, Math.min(866, node.x + vx[index]));
       node.y = Math.max(32, Math.min(538, node.y + vy[index]));
       vx[index] *= 0.72;

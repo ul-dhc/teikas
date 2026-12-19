@@ -243,7 +243,8 @@ export function enhanceSelects(root: HTMLElement) {
     const icon = document.createElement('i');
     icon.dataset.lucide = 'chevron-down';
     trigger.append(value, icon);
-    if (select.hasAttribute('data-network-filter')) {
+    // The filter menus and the node limit show their name in front of the value.
+    if (select.hasAttribute('data-network-filter') || select.hasAttribute('data-select-caption')) {
       const caption = document.createElement('span');
       caption.className = 'ml-select-label';
       caption.textContent = trigger.getAttribute('aria-label');

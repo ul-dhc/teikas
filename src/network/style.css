@@ -659,10 +659,6 @@
   flex: 0 0 auto;
 }
 
-.ml-network-toolbar > label:first-of-type {
-  font-size: 0;
-}
-
 .ml-network-toolbar select {
   width: 118px;
   min-height: 38px;
@@ -670,13 +666,28 @@
 }
 
 .ml-network-toolbar > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-height: 38px !important;
   min-width: 38px !important;
-  padding: 6px !important;
+  padding: 6px 10px !important;
+  font-size: 12px;
+}
+
+/* The text next to the icon of a toolbar button. */
+.ml-tool-label {
+  white-space: nowrap;
+  font-size: 11px;
+}
+
+.ml-network-toolbar > button .ml-tool-label {
+  font-size: 12px;
 }
 
 .ml-network-tools {
   display: flex;
+  flex-wrap: wrap;
   min-height: 38px;
   align-items: center;
   gap: 3px;
@@ -698,7 +709,6 @@
   border-radius: 0 !important;
   background: transparent !important;
   color: var(--muted) !important;
-  font-size: 10px;
 }
 
 .ml-network-tools button:hover,
@@ -836,6 +846,42 @@
   color: var(--muted);
   line-height: 1.5;
   margin: 8px 0;
+}
+
+/* What the graph shows, and the button that adds the next step of nodes. */
+.ml-network-coverage-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ml-network-coverage-bar .ml-network-coverage {
+  flex: 1 1 320px;
+}
+
+.ml-network-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid var(--blue);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--blue), transparent 92%);
+  color: var(--blue);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ml-network-more:hover {
+  background: color-mix(in srgb, var(--blue), transparent 84%);
+}
+
+.ml-network-more svg {
+  width: 14px;
+  height: 14px;
 }
 
 .ml-network-stage {
@@ -1440,8 +1486,12 @@ body.ml-network-presented {
     grid-column: 1/-1;
   }
 
+  /* The menu name goes above its value so that the value is not cut off. */
   .ml-network-toolbar > label {
     flex-basis: auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
   }
 
   .ml-network-tools {

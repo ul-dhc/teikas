@@ -7,6 +7,7 @@ import {
   pinchCamera,
   echoDistances,
   scatterNetwork,
+  forceSettings,
 } from '../src/network/network-layout.js';
 import { relationshipSelection } from '../src/network/network-data.js';
 const graph = {
@@ -125,4 +126,21 @@ test('uniform radii are equal while connection sizes preserve differences in an 
     assert.equal(nodeRadius(small, layout, 'uniform'), nodeRadius(large, layout, 'uniform'));
     assert.ok(nodeRadius(small, layout, 'connections') < nodeRadius(large, layout, 'connections'));
   }
+});
+
+test('the force layout is loose for a small graph and unchanged from 300 nodes on', () => {
+  const original = { gapScale: 1, linkLength: 148, linkStrength: 0.00165, anchorStrength: 0.0025 };
+  assert.deepEqual(forceSettings(300), original);
+  assert.deepEqual(forceSettings(1474), original);
+  const small = forceSettings(40),
+    middle = forceSettings(170);
+  assert.equal(small.gapScale, 2.2);
+  assert.equal(small.linkLength, 260);
+  // Between 40 and 300 nodes each value moves steadily from the loose to the original setting.
+  assert.ok(middle.gapScale > original.gapScale && middle.gapScale < small.gapScale);
+  assert.ok(middle.linkLength > original.linkLength && middle.linkLength < small.linkLength);
+  assert.ok(
+    middle.linkStrength < original.linkStrength && middle.linkStrength > small.linkStrength,
+  );
+  assert.deepEqual(forceSettings(5), small);
 });

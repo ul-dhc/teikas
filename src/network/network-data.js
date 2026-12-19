@@ -3,7 +3,32 @@
 import { UNKNOWN } from './statistics.js';
 export const relationshipFields = ['county', 'collector', 'narrator', 'typeId', 'topic'];
 export const nodeId = (field, value) => JSON.stringify([field, value]);
-export function buildRelationships(rows, left = 'county', right = 'typeId', limit = 24) {
+// How many values of each category the graph shows: the most frequent ones. The first view
+// is small enough to read, and the user adds more step by step. 10000 stands for "all".
+export const nodeLimits = [12, 24, 48, 100, 10000];
+export const defaultNodeLimit = nodeLimits[0];
+export const allNodes = nodeLimits[nodeLimits.length - 1];
+// The ids of the nodes that a selection stands for. They stay in the graph even when they
+// are not among the most frequent ones, so that a selection never points at a hidden node.
+export function selectionNodeIds(selection) {
+  if (!selection) return new Set();
+  if (selection.kind === 'nodes')
+    return new Set(selection.nodes.map((node) => nodeId(node.field, node.value)));
+  if (selection.kind === 'node') return new Set([nodeId(selection.field, selection.value)]);
+  return new Set([
+    nodeId(selection.left, selection.leftValue),
+    nodeId(selection.right, selection.rightValue),
+  ]);
+}
+// Two columns: the `limit` most frequent values of the `left` and of the `right` category,
+// and the tales that connect a shown pair. Nodes in `keep` (ids) are shown in any case.
+export function buildRelationships(
+  rows,
+  left = 'county',
+  right = 'typeId',
+  limit = 24,
+  keep = new Set(),
+) {
   if (!freeFields.includes(left) || !freeFields.includes(right) || left === right)
     throw new Error('Choose two different metadata categories');
   const counts = (field) => {
@@ -18,8 +43,12 @@ export function buildRelationships(rows, left = 'county', right = 'typeId', limi
   };
   const leftCounts = counts(left),
     rightCounts = counts(right);
-  const shownLeft = leftCounts.slice(0, limit),
-    shownRight = rightCounts.slice(0, limit);
+  const isShown =
+    (field) =>
+    ([value], index) =>
+      index < limit || keep.has(nodeId(field, value));
+  const shownLeft = leftCounts.filter(isShown(left)),
+    shownRight = rightCounts.filter(isShown(right));
   const included = new Set([
     ...shownLeft.map(([value]) => nodeId(left, value)),
     ...shownRight.map(([value]) => nodeId(right, value)),
@@ -126,7 +155,16 @@ const metadataValue = (row, field) =>
     : String(row[field] || UNKNOWN);
 // Metadata nodes connect directly when they occur in the same legend record.
 // Keep exact record IDs behind each weighted connection for text inspection.
-export function buildFreeNetwork(rows, fields = defaultFreeFields) {
+// Of every field only the `limit` most frequent values become nodes (the ones that occur in
+// most tales; equal counts keep the order of the tales), plus the nodes in `keep` (ids).
+// `totalNodes` is the number of nodes without that limit; `represented` is the number of
+// tales that have at least one drawn connection (with one field: at least one shown node).
+export function buildFreeNetwork(
+  rows,
+  fields = defaultFreeFields,
+  limit = allNodes,
+  keep = new Set(),
+) {
   const enabled = [...new Set(fields.filter((field) => freeFields.includes(field)))],
     nodes = new Map(),
     edges = new Map();
@@ -147,10 +185,26 @@ export function buildFreeNetwork(rows, fields = defaultFreeFields) {
         edges.get(id).recordIds.push(row.id);
       }
   }
+  const shown = new Set();
+  for (const field of enabled)
+    [...nodes.values()]
+      .filter((node) => node.field === field)
+      .sort((a, b) => b.count - a.count)
+      .forEach((node, index) => {
+        if (index < limit || keep.has(node.id)) shown.add(node.id);
+      });
+  const shownNodes = [...nodes.values()].filter((node) => shown.has(node.id)),
+    shownEdges = [...edges.values()].filter(
+      (edge) => shown.has(edge.source) && shown.has(edge.target),
+    );
+  const represented =
+    enabled.length > 1
+      ? new Set(shownEdges.flatMap((edge) => edge.recordIds)).size
+      : shownNodes.reduce((sum, node) => sum + node.count, 0);
   return {
-    nodes: [...nodes.values()],
-    edges: [...edges.values()],
-    represented: enabled.length ? rows.length : 0,
+    nodes: shownNodes,
+    edges: shownEdges,
+    represented,
     totalNodes: nodes.size,
   };
 }

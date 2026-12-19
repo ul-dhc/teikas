@@ -297,8 +297,9 @@
     gap: 3px;
   }
 
+  /* Every tool button shows its name, so it is as wide as its text (44px is the touch minimum). */
   :root .ml-network-tools button {
-    width: 44px;
+    width: auto;
     height: 44px !important;
   }
 

@@ -8,7 +8,12 @@ import {
   relationshipSelection,
   nodeConnectionSizes,
   nodeId,
+  nodeLimits,
+  defaultNodeLimit,
+  defaultFreeFields,
+  selectionNodeIds,
 } from '../src/network/network-data.js';
+import { layoutNetwork, nodeRadius } from '../src/network/network-layout.js';
 const html = readFileSync(new URL('../build/dati/index.html', import.meta.url), 'utf8');
 const payload = JSON.parse(html.match(/<script[^>]*id="ml-data"[^>]*>([\s\S]*?)<\/script>/)[1]);
 const rows = flattenTypes(payload.types);
@@ -113,4 +118,115 @@ test('single-category sizes use distinct connections to hidden metadata, not vis
   assert.ok(a.connectionShare > b.connectionShare);
   const repeated = nodeConnectionSizes([...sample, { ...sample[0], id: '4' }]);
   assert.deepEqual(repeated.get(nodeId('collector', 'A')), a);
+});
+
+test('the network starts with a small set: the most frequent nodes of each category', () => {
+  assert.equal(defaultNodeLimit, nodeLimits[0]);
+  const all = buildFreeNetwork(rows),
+    start = buildFreeNetwork(rows, defaultFreeFields, defaultNodeLimit);
+  // Every category keeps at most `limit` nodes, and the kept ones are the most frequent.
+  for (const field of defaultFreeFields) {
+    const kept = start.nodes.filter((n) => n.field === field),
+      dropped = all.nodes.filter((n) => n.field === field && !kept.some((k) => k.id === n.id));
+    assert.ok(kept.length <= defaultNodeLimit, field);
+    for (const node of dropped)
+      assert.ok(
+        kept.every((k) => k.count >= node.count),
+        `${field}: ${node.id} is more frequent than a kept node`,
+      );
+  }
+  assert.equal(start.totalNodes, all.nodes.length);
+  assert.ok(start.nodes.length < start.totalNodes);
+  // Links join shown nodes only, and the coverage counts the tales on those links.
+  const shown = new Set(start.nodes.map((n) => n.id));
+  assert.ok(start.edges.length > 0);
+  assert.ok(start.edges.every((e) => shown.has(e.source) && shown.has(e.target)));
+  assert.equal(start.represented, new Set(start.edges.flatMap((e) => e.recordIds)).size);
+});
+
+test('every node limit step shows more, and the last one is the complete network', () => {
+  const sizes = nodeLimits.map((limit) => buildFreeNetwork(rows, defaultFreeFields, limit));
+  for (let i = 1; i < sizes.length; i++) {
+    assert.ok(sizes[i].nodes.length > sizes[i - 1].nodes.length, `step ${nodeLimits[i]}`);
+    const before = new Set(sizes[i - 1].nodes.map((n) => n.id));
+    assert.ok(
+      [...before].every((id) => sizes[i].nodes.some((n) => n.id === id)),
+      'a larger limit never drops a node',
+    );
+  }
+  const all = buildFreeNetwork(rows, defaultFreeFields);
+  const last = sizes.at(-1);
+  assert.equal(last.nodes.length, last.totalNodes);
+  assert.equal(last.nodes.length, all.nodes.length);
+  assert.equal(last.edges.length, all.edges.length);
+  assert.equal(last.represented, rows.length);
+});
+
+test('nodes of the selection stay on the screen when the node limit hides them', () => {
+  const all = buildFreeNetwork(rows),
+    start = buildFreeNetwork(rows, defaultFreeFields, defaultNodeLimit);
+  const rare = all.nodes
+    .filter((n) => n.field === 'collector' && !start.nodes.some((s) => s.id === n.id))
+    .at(-1);
+  assert.ok(rare, 'there is a collector below the limit');
+  const selection = { kind: 'node', field: rare.field, value: rare.value };
+  assert.deepEqual([...selectionNodeIds(selection)], [rare.id]);
+  const kept = buildFreeNetwork(
+    rows,
+    defaultFreeFields,
+    defaultNodeLimit,
+    selectionNodeIds(selection),
+  );
+  assert.ok(kept.nodes.some((n) => n.id === rare.id));
+  assert.equal(kept.nodes.length, start.nodes.length + 1);
+  assert.ok(kept.edges.some((e) => e.source === rare.id || e.target === rare.id));
+  const pair = selectionNodeIds({
+    kind: 'edge',
+    left: 'county',
+    leftValue: 'a',
+    right: 'typeId',
+    rightValue: 'b',
+  });
+  assert.deepEqual([...pair].sort(), [nodeId('county', 'a'), nodeId('typeId', 'b')].sort());
+  const several = selectionNodeIds({
+    kind: 'nodes',
+    nodes: [
+      { field: 'county', value: 'a' },
+      { field: 'collector', value: 'c' },
+    ],
+  });
+  assert.deepEqual([...several], [nodeId('county', 'a'), nodeId('collector', 'c')]);
+  assert.equal(selectionNodeIds(null).size, 0);
+  // The two-column layout pins the selection in the same way.
+  const columns = buildRelationships(rows, 'collector', 'typeId', 12, selectionNodeIds(selection));
+  assert.ok(columns.nodes.some((n) => n.id === rare.id));
+});
+
+test('a small network is spread out so that no two circles overlap', () => {
+  const graph = buildFreeNetwork(rows, defaultFreeFields, defaultNodeLimit),
+    nodes = layoutNetwork(graph, 'free', defaultFreeFields);
+  assert.equal(nodes.length, graph.nodes.length);
+  for (let i = 0; i < nodes.length; i++)
+    for (let j = i + 1; j < nodes.length; j++)
+      assert.ok(
+        Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y) >=
+          nodeRadius(nodes[i], 'free') + nodeRadius(nodes[j], 'free'),
+        `${nodes[i].id} overlaps ${nodes[j].id}`,
+      );
+});
+
+test('a crowded network keeps the original force layout', () => {
+  const graph = buildFreeNetwork(rows, defaultFreeFields),
+    nodes = layoutNetwork(graph, 'free', defaultFreeFields),
+    at = (index) => [
+      nodes[index].id,
+      ...[nodes[index].x, nodes[index].y].map((v) => +v.toFixed(2)),
+    ];
+  assert.deepEqual([0, 1, 2, 700, nodes.length - 1].map(at), [
+    [nodeId('county', 'place-0062'), 505.31, 79.67],
+    [nodeId('collector', 'collector-0803'), 758.18, 290.49],
+    [nodeId('typeId', 'chapter:13:Dievs'), 596.76, 226.45],
+    [nodeId('collector', 'collector-0812'), 773.4, 97.98],
+    [nodeId('county', 'place-0390'), 546.2, 55.89],
+  ]);
 });
