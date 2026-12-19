@@ -472,7 +472,7 @@ const unknownPersonValue = '__unknown__';
   <script>
     import { legendDataHref } from '../../lib/legend-context.js';
     import { matchesLegendSearch } from '../../lib/search';
-    import { decodeSelection } from '../../lib/selection.js';
+    import { decodeSelection, encodeSelection } from '../../lib/selection.js';
     import { getHomeTopic } from '../../lib/home-topics';
     type R = {
       id: string;
@@ -1284,13 +1284,13 @@ const unknownPersonValue = '__unknown__';
       render();
     });
     openPinsButton.addEventListener('click', () => {
-      const params = new URLSearchParams({ selection: [...pins].join(',') });
+      const params = new URLSearchParams({ selection: encodeSelection([...pins]) });
       window.open(`${location.pathname}?${params}`, '_blank', 'noopener');
     });
     const selectionUrl = () => {
       const url = new URL(location.pathname, location.origin),
         ids = selectionOnly ? [...sharedSelection] : [...pins];
-      url.searchParams.set('selection', ids.join(','));
+      url.searchParams.set('selection', encodeSelection(ids));
       return url.href;
     };
     copySelectionButton.addEventListener('click', async () => {

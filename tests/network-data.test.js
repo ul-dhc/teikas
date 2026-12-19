@@ -14,6 +14,7 @@ import {
   selectionNodeIds,
 } from '../src/network/network-data.js';
 import { layoutNetwork, nodeRadius } from '../src/network/network-layout.js';
+import { decodeSelection } from '../src/lib/selection.js';
 const html = readFileSync(new URL('../build/dati/index.html', import.meta.url), 'utf8');
 const payload = JSON.parse(html.match(/<script[^>]*id="ml-data"[^>]*>([\s\S]*?)<\/script>/)[1]);
 const rows = flattenTypes(payload.types);
@@ -90,15 +91,11 @@ test('node limit, source categories and explorer URLs preserve exact selection',
     legends.length * 15,
   );
   const selection = rows.filter((r) => r.county === 'place-0001');
-  assert.equal(
-    new URL(selectionLink('/teikas/', selection), 'http://localhost').pathname,
-    '/teikas/teksti/',
-  );
+  const link = new URL(selectionLink('/teikas/', selection), 'http://localhost');
+  assert.equal(link.pathname, '/teikas/teksti/');
   assert.deepEqual(
-    new URL(selectionLink('/teikas/', selection), 'http://localhost').searchParams
-      .get('selection')
-      .split(','),
-    selection.map((r) => r.id),
+    decodeSelection(link.searchParams.get('selection'), rows).sort(),
+    selection.map((r) => r.id).sort(),
   );
 });
 
