@@ -31,6 +31,7 @@
   position: relative;
   isolation: isolate;
   min-width: 0;
+  container-type: inline-size; /* lets .topic-totals react to the width of the tile, see @container below */
   overflow: hidden;
   padding: 1.15rem 1.2rem 1rem;
   border: 1px solid color-mix(in srgb, var(--blue) 40%, var(--paper));
@@ -136,6 +137,28 @@
   color: #b7c9df;
 }
 
+/* Three columns need 13.4rem: the longest label ("pierakstītāji", 4.09rem) three times plus two gaps.
+   In a narrower tile (narrow window, phone, larger text size via A+) the counts go one under another,
+   so that no word is ever broken in the middle. rem follows the A-/A+ buttons, so the limit scales with them.
+   If a number and its label do not fit side by side, the label wraps under the number. */
+@container (max-width: 14rem) {
+  .topic-totals {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+
+  .topic-totals > span {
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 0 0.5rem;
+  }
+
+  .topic-totals strong {
+    font-size: var(--text-md);
+    min-width: 2.1rem;
+  }
+}
+
 .topic-block:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 4px;
@@ -215,26 +238,6 @@
   .topic-block h3 {
     font-size: var(--text-lg);
   }
-
-  .topic-totals {
-    grid-template-columns: 1fr;
-    gap: 0.5rem;
-  }
-
-  .topic-totals > span {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 0.5rem;
-  }
-
-  .topic-totals strong {
-    font-size: var(--text-md);
-    min-width: 2.1rem;
-  }
-
-  .topic-totals span span {
-    font-size: var(--text-xs);
-  }
 }
 
 @media (max-width: 360px) {
@@ -275,8 +278,7 @@
   gap: 0.5rem;
 }
 
-.home-topics .topic-block h3,
-.home-topics .topic-totals span span {
+.home-topics .topic-block h3 {
   overflow-wrap: anywhere;
 }
 
