@@ -82,8 +82,25 @@ const base = import.meta.env.BASE_URL;
         d.dataset.contentMode = s.getItem('teikas-content-mode') || 'parallel';
         d.dataset.uiLang = s.getItem('teikas-ui-lang') || 'lv';
         d.style.setProperty('--font-scale', s.getItem('teikas-font-scale') || '1');
+        // Pages are built in Latvian and translated by the script at the end of this file. Until
+        // that has run, the content is hidden (see the style below), so that a reader of another
+        // language does not see Latvian for a moment on every page.
+        if (d.dataset.uiLang !== 'lv') d.classList.add('i18n-pending');
       } catch {}
     </script>
+    <style is:inline>
+      /* The page background is on body, so body itself stays; only its content is hidden. The
+         animation shows the content after 3 seconds even if the translating script never runs. */
+      html.i18n-pending body > * {
+        opacity: 0;
+        animation: i18n-pending-reveal 0s 3s forwards;
+      }
+      @keyframes i18n-pending-reveal {
+        to {
+          opacity: 1;
+        }
+      }
+    </style>
     <title>{pageTitle}</title>
     <link rel="canonical" href={canonical} />
     {import.meta.env.PROD && !Astro.url.pathname.startsWith(`${base}stats/`) && (
@@ -523,6 +540,7 @@ const base = import.meta.env.BASE_URL;
             }
           }
         });
+        doc.classList.remove('i18n-pending');
         window.dispatchEvent(new CustomEvent('ui-language-change', { detail: lang }));
       };
       (window as any).applyTeikasUiLanguage = applyTranslations;
