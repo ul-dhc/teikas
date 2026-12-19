@@ -1,26 +1,31 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { compactCss } from './compact.js';
 
 const css = ['global', 'polish', 'interactions', 'mobile']
-  .map(name => readFileSync(new URL(`../src/styles/${name}.css`, import.meta.url), 'utf8'))
-  .join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+  .map((name) => readFileSync(new URL(`../src/styles/${name}.css`, import.meta.url), 'utf8'))
+  .join('\n');
 
 const rules = [];
 let media = '';
-for (const [, query, selectors, body] of css.matchAll(/(@media[^{]*)\{|([^{}]+)\{([^{}]*)\}|\}/g)) {
+for (const [, query, selectors, body] of compactCss(css).matchAll(
+  /(@media[^{]*)\{|([^{}]+)\{([^{}]*)\}|\}/g,
+)) {
   if (query) media = query.trim();
-  else if (selectors) for (const selector of selectors.split(',')) rules.push({ media, selector: selector.trim(), body });
+  else if (selectors)
+    for (const selector of selectors.split(','))
+      rules.push({ media, selector: selector.trim(), body });
   else media = '';
 }
 // classes, attributes and pseudo-classes; these stylesheets use no ids on the cards
-const weight = selector => (selector.match(/\.[\w-]+|\[[^\]]*\]|:root/g) ?? []).length;
+const weight = (selector) => (selector.match(/\.[\w-]+|\[[^\]]*\]|:root/g) ?? []).length;
 
 const noSidebar = '@media(max-width:850px)';
 const tablet = '@media(min-width:601px) and (max-width:850px)';
 const find = (query, view, target) => {
   const selector = `:root .browser[data-view${view}] .result-card.is-expanded ${target}`;
-  const rule = rules.find(rule => rule.media === query && rule.selector === selector);
+  const rule = rules.find((rule) => rule.media === query && rule.selector === selector);
   assert.ok(rule, `${query} ${selector}`);
   return rule;
 };
@@ -42,8 +47,12 @@ test('between phone and desktop widths the list keeps links and text beside the 
 
 test('no desktop card rule outranks the placement of the read links', () => {
   const needed = weight(find(noSidebar, '', '.card-read-actions').selector);
-  const others = rules.filter(rule => /\.card-read-actions$/.test(rule.selector)
-    && /grid-(column|row)/.test(rule.body) && !rule.selector.startsWith(':root'));
+  const others = rules.filter(
+    (rule) =>
+      /\.card-read-actions$/.test(rule.selector) &&
+      /grid-(column|row)/.test(rule.body) &&
+      !rule.selector.startsWith(':root'),
+  );
   assert.ok(others.length > 0);
   for (const rule of others) assert.ok(weight(rule.selector) < needed, rule.selector);
 });

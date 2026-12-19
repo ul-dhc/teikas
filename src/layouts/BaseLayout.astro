@@ -1,4 +1,8 @@
 ---
+// The frame of every page: <head>, header with navigation and settings, footer and the
+// scripts that all pages need (icons, tooltips, theme, text size, interface language).
+//
+// The order of these stylesheets matters: a later file overrides an earlier one.
 import '../styles/global.css';
 import '../styles/polish.css';
 import '../styles/responsive-fix.css';
@@ -12,36 +16,85 @@ import '../styles/palette.css';
 import '../styles/mobile.css';
 import uiTranslations from '../i18n/ui.json';
 import Feedback from '../components/Feedback.astro';
-import {canonicalUrl, pageMetadata} from '../lib/seo.js';
+import Icon from '../components/Icon.astro';
+import { canonicalUrl, pageMetadata } from '../lib/seo.js';
 const defaults = pageMetadata(Astro.url.pathname);
-const { title = defaults.title, description = defaults.description, active = '', structuredData = null, noindex = false } = Astro.props;
+const {
+  title = defaults.title,
+  description = defaults.description,
+  active = '',
+  structuredData = null,
+  noindex = false,
+} = Astro.props;
 const canonical = canonicalUrl(Astro.url.pathname);
-const pageTitle = title === 'Teikas' ? 'Latviešu tautas teikas – Pētera Šmita krājums | LU' : `${title} – Teikas`;
+const pageTitle =
+  title === 'Teikas' ? 'Latviešu tautas teikas – Pētera Šmita krājums | LU' : `${title} – Teikas`;
 const siteUrl = 'https://dhc.lu.lv/teikas/';
 const schema = {
-  '@context':'https://schema.org',
-  '@graph':[
-    {'@type':'Organization','@id':`${siteUrl}#publisher`,name:'LU Digitālo humanitāro zinātņu centrs',url:'https://dhc.lu.lv/'},
-    {'@type':'WebSite','@id':`${siteUrl}#website`,url:siteUrl,name:'Teikas – Latviešu tautas teikas',inLanguage:['lv','de','en'],publisher:{'@id':`${siteUrl}#publisher`}},
-    {'@type':active === 'home' ? 'CollectionPage' : 'WebPage','@id':`${canonical}#webpage`,url:canonical,name:pageTitle,description,inLanguage:'lv',isPartOf:{'@id':`${siteUrl}#website`},publisher:{'@id':`${siteUrl}#publisher`}},
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': `${siteUrl}#publisher`,
+      name: 'LU Digitālo humanitāro zinātņu centrs',
+      url: 'https://dhc.lu.lv/',
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${siteUrl}#website`,
+      url: siteUrl,
+      name: 'Teikas – Latviešu tautas teikas',
+      inLanguage: ['lv', 'de', 'en'],
+      publisher: { '@id': `${siteUrl}#publisher` },
+    },
+    {
+      '@type': active === 'home' ? 'CollectionPage' : 'WebPage',
+      '@id': `${canonical}#webpage`,
+      url: canonical,
+      name: pageTitle,
+      description,
+      inLanguage: 'lv',
+      isPartOf: { '@id': `${siteUrl}#website` },
+      publisher: { '@id': `${siteUrl}#publisher` },
+    },
     ...(structuredData ? [structuredData] : []),
   ],
 };
 const base = import.meta.env.BASE_URL;
 ---
+
 <!doctype html>
 <html lang="lv" data-theme="light" data-content-mode="parallel">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
-    {active === 'home' && <meta name="google-site-verification" content="j_ybW8E7SRYyFQmh1t-WogmeX9sV0FyeDnIEHCdHCHw" />}
+    {active === 'home' && (
+      <meta name="google-site-verification" content="j_ybW8E7SRYyFQmh1t-WogmeX9sV0FyeDnIEHCdHCHw" />
+    )}
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex,nofollow" />}
     <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
-    <script is:inline>try{const d=document.documentElement,s=localStorage;d.dataset.theme=s.getItem('teikas-theme')||'light';d.dataset.contentMode=s.getItem('teikas-content-mode')||'parallel';d.dataset.uiLang=s.getItem('teikas-ui-lang')||'lv';d.style.setProperty('--font-scale',s.getItem('teikas-font-scale')||'1')}catch{}</script>
+    <script is:inline>
+      try {
+        const d = document.documentElement,
+          s = localStorage;
+        d.dataset.theme = s.getItem('teikas-theme') || 'light';
+        d.dataset.contentMode = s.getItem('teikas-content-mode') || 'parallel';
+        d.dataset.uiLang = s.getItem('teikas-ui-lang') || 'lv';
+        d.style.setProperty('--font-scale', s.getItem('teikas-font-scale') || '1');
+      } catch {}
+    </script>
     <title>{pageTitle}</title>
     <link rel="canonical" href={canonical} />
-    {import.meta.env.PROD && !Astro.url.pathname.startsWith(`${base}stats/`) && <script is:inline async src="https://gc.zgo.at/count.js" data-goatcounter="https://ludhc.goatcounter.com/count" data-goatcounter-settings={JSON.stringify({path:new URL(canonical).pathname})}></script>}
+    {import.meta.env.PROD && !Astro.url.pathname.startsWith(`${base}stats/`) && (
+      <script
+        is:inline
+        async
+        src="https://gc.zgo.at/count.js"
+        data-goatcounter="https://ludhc.goatcounter.com/count"
+        data-goatcounter-settings={JSON.stringify({ path: new URL(canonical).pathname })}
+      ></script>
+    )}
     <link rel="sitemap" type="application/xml" href={`${siteUrl}sitemap.xml`} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Teikas – Latviešu tautas teikas" />
@@ -50,83 +103,460 @@ const base = import.meta.env.BASE_URL;
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content="lv_LV" />
     <meta name="twitter:card" content="summary" />
-    <script type="application/ld+json" is:inline set:html={JSON.stringify(schema).replace(/</g,'\\u003c')} />
+    <script
+      type="application/ld+json"
+      is:inline
+      set:html={JSON.stringify(schema).replace(/</g, '\\u003c')}
+    />
   </head>
   <body>
-    <script type="application/json" id="ui-translations" is:inline set:html={JSON.stringify(uiTranslations).replace(/</g,'\u003c')} />
-    <a class="skip-link" href="#saturs">Pāriet uz saturu</a>
+    {/* Page-specific styles that must apply from the first frame. They come after the layout's
+        stylesheet, which Astro puts last in <head>, so they keep their place in the cascade. */}
+    <slot name="styles" />
+    <script
+      type="application/json"
+      id="ui-translations"
+      is:inline
+      set:html={JSON.stringify(uiTranslations).replace(/</g, '\u003c')}
+    />
+    <a class="skip-link" href="#saturs">
+      Pāriet uz saturu
+    </a>
     <header class="site-header">
-      {active === 'home' ? <span class="wordmark-placeholder" aria-hidden="true"></span> : <a class="wordmark" href={base} aria-label="Teikas – sākumlapa">Teikas</a>}
+      {active === 'home' ? (
+        <span class="wordmark-placeholder" aria-hidden="true"></span>
+      ) : (
+        <a class="wordmark" href={base} aria-label="Teikas – sākumlapa">
+          Teikas
+        </a>
+      )}
       <nav aria-label="Galvenā navigācija">
-        <a class:list={[{ active: active === 'home' }]} href={base} data-nav-key="home">Sākums</a>
-        <a class:list={[{ active: active === 'browse' }]} href={`${base}teksti/`} data-nav-key="texts">Teksti</a>
-        <a class:list={[{ active: active === 'themes' }]} href={`${base}temas/`} data-nav-key="themes" data-i18n="themes.title">Tēmas</a>
-        <a class:list={[{ active: active === 'map' }]} href={`${base}karte/`} data-nav-key="map">Karte</a>
-        <a class:list={[{ active: active === 'persons' }]} href={`${base}personas/`} data-nav-key="persons">Personas</a>
-        <a class:list={[{ active: active === 'data' }]} href={`${base}dati/#network`} data-nav-key="data">Dati</a>
-        <a class:list={[{ active: active === 'about' }]} href={`${base}par-projektu/`} data-nav-key="about">Par projektu</a>
+        <a class:list={[{ active: active === 'home' }]} href={base} data-nav-key="home">
+          Sākums
+        </a>
+        <a
+          class:list={[{ active: active === 'browse' }]}
+          href={`${base}teksti/`}
+          data-nav-key="texts"
+        >
+          Teksti
+        </a>
+        <a
+          class:list={[{ active: active === 'themes' }]}
+          href={`${base}temas/`}
+          data-nav-key="themes"
+          data-i18n="themes.title"
+        >
+          Tēmas
+        </a>
+        <a class:list={[{ active: active === 'map' }]} href={`${base}karte/`} data-nav-key="map">
+          Karte
+        </a>
+        <a
+          class:list={[{ active: active === 'persons' }]}
+          href={`${base}personas/`}
+          data-nav-key="persons"
+        >
+          Personas
+        </a>
+        <a
+          class:list={[{ active: active === 'data' }]}
+          href={`${base}dati/#network`}
+          data-nav-key="data"
+        >
+          Dati
+        </a>
+        <a
+          class:list={[{ active: active === 'about' }]}
+          href={`${base}par-projektu/`}
+          data-nav-key="about"
+        >
+          Par projektu
+        </a>
       </nav>
       <div class="header-tools">
-        <div class="mini-switch" aria-label="Saskarnes valoda"><button type="button" aria-pressed="true" data-ui-lang="lv">LV</button><button type="button" aria-pressed="false" data-ui-lang="de">DE</button><button type="button" aria-pressed="false" data-ui-lang="en">EN</button></div>
-        <div class="font-tools" aria-label="Teksta izmērs"><button type="button" data-font-down aria-label="Samazināt burtus"><span aria-hidden="true">A</span><i data-lucide="minus"></i></button><button type="button" data-font-up aria-label="Palielināt burtus"><span aria-hidden="true">A</span><i data-lucide="plus"></i></button></div>
-        <button class="icon-control theme-toggle" type="button" data-theme-toggle aria-label="Ieslēgt tumšo režīmu"><i data-theme-icon data-lucide="moon"></i></button>
-        <button class="icon-control" type="button" data-feedback-open aria-label="Ziņot par kļūdu vai ieteikt uzlabojumu" data-tooltip="Ziņot par kļūdu vai ieteikt uzlabojumu" aria-haspopup="dialog" aria-controls="feedback-dialog"><i data-lucide="circle-alert" aria-hidden="true"></i></button>
+        <div class="mini-switch" aria-label="Saskarnes valoda">
+          <button type="button" aria-pressed="true" data-ui-lang="lv">
+            LV
+          </button>
+          <button type="button" aria-pressed="false" data-ui-lang="de">
+            DE
+          </button>
+          <button type="button" aria-pressed="false" data-ui-lang="en">
+            EN
+          </button>
+        </div>
+        <div class="font-tools" aria-label="Teksta izmērs">
+          <button type="button" data-font-down aria-label="Samazināt burtus">
+            <span aria-hidden="true">A</span>
+            <Icon name="minus" />
+          </button>
+          <button type="button" data-font-up aria-label="Palielināt burtus">
+            <span aria-hidden="true">A</span>
+            <Icon name="plus" />
+          </button>
+        </div>
+        <button
+          class="icon-control theme-toggle"
+          type="button"
+          data-theme-toggle
+          aria-label="Ieslēgt tumšo režīmu"
+        >
+          <Icon name="moon" data-theme-icon="" />
+        </button>
+        <button
+          class="icon-control"
+          type="button"
+          data-feedback-open
+          aria-label="Ziņot par kļūdu vai ieteikt uzlabojumu"
+          data-tooltip="Ziņot par kļūdu vai ieteikt uzlabojumu"
+          aria-haspopup="dialog"
+          aria-controls="feedback-dialog"
+        >
+          <Icon name="circle-alert" />
+        </button>
       </div>
-      <button class="mobile-menu-toggle" type="button" aria-controls="mobile-menu" aria-expanded="false" aria-label="Galvenā navigācija"><i data-lucide="menu" aria-hidden="true"></i></button>
+      <button
+        class="mobile-menu-toggle"
+        type="button"
+        aria-controls="mobile-menu"
+        aria-expanded="false"
+        aria-label="Galvenā navigācija"
+      >
+        <Icon name="menu" />
+      </button>
       <div id="mobile-menu" class="mobile-menu" hidden></div>
     </header>
-    <main id="saturs"><slot /></main>
+    <main id="saturs">
+      <slot />
+    </main>
     <Feedback />
-    <footer class="site-footer"><div class="institution-credit"><a href="https://ul-dhc.github.io/" target="_blank" rel="noopener noreferrer">LU Digitālo humanitāro zinātņu centrs</a><span>, 2026</span></div></footer>
+    <footer class="site-footer">
+      <div class="institution-credit">
+        <a href="https://ul-dhc.github.io/" target="_blank" rel="noopener noreferrer">
+          LU Digitālo humanitāro zinātņu centrs
+        </a>
+        <span>, 2026</span>
+      </div>
+    </footer>
     <script>
-      import {registerPopover,dismissOtherPopovers} from '../scripts/popovers';
-      import {attachPlatformTooltips} from '../scripts/tooltips';
+      import { registerPopover, dismissOtherPopovers } from '../scripts/popovers';
+      import { attachPlatformTooltips } from '../scripts/tooltips';
       attachPlatformTooltips();
-      import { createIcons, BookOpen, Mic, Menu, ChartScatter, Pause, Play, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, CalendarDays, ChartNoAxesColumn, CircleAlert, LocateFixed, MapPinOff, Circle, Eye, EyeOff, ListFilter, Maximize2, Minimize2, Scan, Type, ZoomIn, ZoomOut, Check, ChevronDown, ChevronLeft, ChevronRight, Copy, ContactRound, Download, ExternalLink, FileStack, GitCompareArrows, Info, Layers, LayoutGrid, Link, List, MapPin, Minus, Moon, Network, NotebookPen, Pin, PinOff, Plus, Quote, RotateCcw, Settings2, SlidersHorizontal, Sun, UsersRound, X } from 'lucide';
-      const iconSet={BookOpen,Mic,Menu,ChartScatter,Pause,Play,ArrowDown,ArrowLeft,ArrowRight,ArrowUp,ArrowUpDown,CalendarDays,ChartNoAxesColumn,CircleAlert,LocateFixed,MapPinOff,Circle,Eye,EyeOff,ListFilter,Maximize2,Minimize2,Scan,Type,ZoomIn,ZoomOut,Check,ChevronDown,ChevronLeft,ChevronRight,Copy,ContactRound,Download,ExternalLink,FileStack,GitCompareArrows,Info,Layers,LayoutGrid,Link,List,MapPin,Minus,Moon,Network,NotebookPen,Pin,PinOff,Plus,Quote,RotateCcw,Settings2,SlidersHorizontal,Sun,UsersRound,X};
-      const syncAuthorityEvidence=()=>{const lang=document.documentElement.dataset.uiLang||'lv';document.querySelectorAll<HTMLElement>('[data-authority-evidence]').forEach(node=>{node.textContent=node.dataset[lang]||node.dataset.lv||''})};window.addEventListener('ui-language-change',syncAuthorityEvidence);syncAuthorityEvidence();
-      const renderIcons=()=>createIcons({icons:iconSet,attrs:{'aria-hidden':'true','stroke-width':'1.8'}});(window as any).renderLucideIcons=renderIcons;window.addEventListener('lucide-refresh',renderIcons);renderIcons();
-      const doc=document.documentElement, store=localStorage;
-      const header=document.querySelector<HTMLElement>('.site-header')!;
-      const menuButton=header.querySelector<HTMLButtonElement>('.mobile-menu-toggle')!;
-      const menu=header.querySelector<HTMLElement>('#mobile-menu')!;
-      const nav=header.querySelector<HTMLElement>('nav')!;
-      const fontTools=header.querySelector<HTMLElement>('.font-tools')!;
-      const appearance=header.querySelector<HTMLElement>('.theme-toggle')!;
-      const movable=[nav,fontTools,appearance].map(element=>{
-        const marker=document.createComment('desktop header position');
-        element.before(marker); return {element,marker};
+      import {
+        createIcons,
+        BookOpen,
+        Mic,
+        Menu,
+        ChartScatter,
+        Pause,
+        Play,
+        ArrowDown,
+        ArrowLeft,
+        ArrowRight,
+        ArrowUp,
+        ArrowUpDown,
+        CalendarDays,
+        ChartNoAxesColumn,
+        CircleAlert,
+        LocateFixed,
+        MapPinOff,
+        Circle,
+        Eye,
+        EyeOff,
+        ListFilter,
+        Maximize2,
+        Minimize2,
+        Scan,
+        Type,
+        ZoomIn,
+        ZoomOut,
+        Check,
+        ChevronDown,
+        ChevronLeft,
+        ChevronRight,
+        Copy,
+        ContactRound,
+        Download,
+        ExternalLink,
+        FileStack,
+        GitCompareArrows,
+        Info,
+        Layers,
+        LayoutGrid,
+        Link,
+        List,
+        MapPin,
+        Minus,
+        Moon,
+        Network,
+        NotebookPen,
+        Pin,
+        PinOff,
+        Plus,
+        Quote,
+        RotateCcw,
+        Settings2,
+        SlidersHorizontal,
+        Sun,
+        UsersRound,
+        X,
+      } from 'lucide';
+      const iconSet = {
+        BookOpen,
+        Mic,
+        Menu,
+        ChartScatter,
+        Pause,
+        Play,
+        ArrowDown,
+        ArrowLeft,
+        ArrowRight,
+        ArrowUp,
+        ArrowUpDown,
+        CalendarDays,
+        ChartNoAxesColumn,
+        CircleAlert,
+        LocateFixed,
+        MapPinOff,
+        Circle,
+        Eye,
+        EyeOff,
+        ListFilter,
+        Maximize2,
+        Minimize2,
+        Scan,
+        Type,
+        ZoomIn,
+        ZoomOut,
+        Check,
+        ChevronDown,
+        ChevronLeft,
+        ChevronRight,
+        Copy,
+        ContactRound,
+        Download,
+        ExternalLink,
+        FileStack,
+        GitCompareArrows,
+        Info,
+        Layers,
+        LayoutGrid,
+        Link,
+        List,
+        MapPin,
+        Minus,
+        Moon,
+        Network,
+        NotebookPen,
+        Pin,
+        PinOff,
+        Plus,
+        Quote,
+        RotateCcw,
+        Settings2,
+        SlidersHorizontal,
+        Sun,
+        UsersRound,
+        X,
+      };
+      const syncAuthorityEvidence = () => {
+        const lang = document.documentElement.dataset.uiLang || 'lv';
+        document.querySelectorAll<HTMLElement>('[data-authority-evidence]').forEach((node) => {
+          node.textContent = node.dataset[lang] || node.dataset.lv || '';
+        });
+      };
+      window.addEventListener('ui-language-change', syncAuthorityEvidence);
+      syncAuthorityEvidence();
+      const renderIcons = () =>
+        createIcons({ icons: iconSet, attrs: { 'aria-hidden': 'true', 'stroke-width': '1.8' } });
+      (window as any).renderLucideIcons = renderIcons;
+      window.addEventListener('lucide-refresh', renderIcons);
+      renderIcons();
+      const doc = document.documentElement,
+        store = localStorage;
+      const header = document.querySelector<HTMLElement>('.site-header')!;
+      const menuButton = header.querySelector<HTMLButtonElement>('.mobile-menu-toggle')!;
+      const menu = header.querySelector<HTMLElement>('#mobile-menu')!;
+      const nav = header.querySelector<HTMLElement>('nav')!;
+      const fontTools = header.querySelector<HTMLElement>('.font-tools')!;
+      const appearance = header.querySelector<HTMLElement>('.theme-toggle')!;
+      // Narrow screens: the navigation and the settings move into the menu; the comment
+      // markers remember where to put them back.
+      const movable = [nav, fontTools, appearance].map((element) => {
+        const marker = document.createComment('desktop header position');
+        element.before(marker);
+        return { element, marker };
       });
-      const compact=matchMedia('(max-width: 850px)');
-      const closeMenu=(restoreFocus=false)=>{
-        menu.hidden=true; menuButton.setAttribute('aria-expanded','false');
-        if(restoreFocus)menuButton.focus({preventScroll:true});
+      const compact = matchMedia('(max-width: 850px)');
+      const closeMenu = (restoreFocus = false) => {
+        menu.hidden = true;
+        menuButton.setAttribute('aria-expanded', 'false');
+        if (restoreFocus) menuButton.focus({ preventScroll: true });
       };
-      const syncHeader=()=>{
-        const focusInMenu=menu.contains(document.activeElement);
+      const syncHeader = () => {
+        const focusInMenu = menu.contains(document.activeElement);
         closeMenu();
-        movable.forEach(({element,marker})=>compact.matches?menu.append(element):marker.after(element));
-        if(focusInMenu&&compact.matches)menuButton.focus({preventScroll:true});
+        movable.forEach(({ element, marker }) =>
+          compact.matches ? menu.append(element) : marker.after(element),
+        );
+        if (focusInMenu && compact.matches) menuButton.focus({ preventScroll: true });
       };
-      registerPopover(()=>menu.hidden?null:{content:menu,trigger:menuButton,close:()=>closeMenu()});
-      menuButton.addEventListener('click',()=>{const open=menu.hidden;if(open)dismissOtherPopovers(menu);menu.hidden=!open;menuButton.setAttribute('aria-expanded',String(open));});
-      header.addEventListener('focusout',()=>{requestAnimationFrame(()=>{if(!header.contains(document.activeElement))closeMenu();});});
-      menu.addEventListener('click',event=>{if((event.target as Element).closest('a'))closeMenu();});
-      compact.addEventListener('change',syncHeader);syncHeader();
+      registerPopover(() =>
+        menu.hidden ? null : { content: menu, trigger: menuButton, close: () => closeMenu() },
+      );
+      menuButton.addEventListener('click', () => {
+        const open = menu.hidden;
+        if (open) dismissOtherPopovers(menu);
+        menu.hidden = !open;
+        menuButton.setAttribute('aria-expanded', String(open));
+      });
+      header.addEventListener('focusout', () => {
+        requestAnimationFrame(() => {
+          if (!header.contains(document.activeElement)) closeMenu();
+        });
+      });
+      menu.addEventListener('click', (event) => {
+        if ((event.target as Element).closest('a')) closeMenu();
+      });
+      compact.addEventListener('change', syncHeader);
+      syncHeader();
 
-      const themeButton=document.querySelector<HTMLButtonElement>('[data-theme-toggle]')!;
-      const applyTheme=(theme:string)=>{doc.dataset.theme=theme;store.setItem('teikas-theme',theme);themeButton.setAttribute('aria-label',theme==='dark'?'Ieslēgt gaišo režīmu':'Ieslēgt tumšo režīmu');themeButton.querySelector<HTMLElement>('[data-theme-icon]')!.dataset.lucide=theme==='dark'?'sun':'moon';renderIcons()};
-      applyTheme(doc.dataset.theme||'light');themeButton.addEventListener('click',()=>applyTheme(doc.dataset.theme==='dark'?'light':'dark'));
-      let scale=Number(store.getItem('teikas-font-scale')||1);const applyScale=(value:number)=>{scale=Math.max(.9,Math.min(1.2,value));doc.style.setProperty('--font-scale',String(scale));store.setItem('teikas-font-scale',String(scale))};document.querySelector('[data-font-down]')?.addEventListener('click',()=>applyScale(scale-.1));document.querySelector('[data-font-up]')?.addEventListener('click',()=>applyScale(scale+.1));
-      type UiLang='lv'|'de'|'en';type Entry={lv:string;de:string;en:string};const ui=JSON.parse(document.querySelector('#ui-translations')!.textContent||'{}') as Record<string,Entry>,byAny=new Map<string,string>();Object.entries(ui).forEach(([key,value])=>(['lv','de','en'] as UiLang[]).forEach(lang=>byAny.set(value[lang],key)));(window as any).teikasT=(key:string,values:Record<string,string|number>={})=>{const lang=(doc.dataset.uiLang||'lv') as UiLang;return (ui[key]?.[lang]||ui[key]?.lv||key).replace(/\{(\w+)\}/g,(_,name)=>String(values[name]??''))};
-      const skipTranslation=(node:Node)=>{const el=node.parentElement;return !el||!!el.closest('script,style,.wordmark,[data-i18n-skip],.legend-text,[data-title-lang],.result-card h2,.result-excerpt,.meta-value,.source-list')};
+      const themeButton = document.querySelector<HTMLButtonElement>('[data-theme-toggle]')!;
+      // Light / dark theme.
+      const applyTheme = (theme: string) => {
+        doc.dataset.theme = theme;
+        store.setItem('teikas-theme', theme);
+        themeButton.setAttribute(
+          'aria-label',
+          theme === 'dark' ? 'Ieslēgt gaišo režīmu' : 'Ieslēgt tumšo režīmu',
+        );
+        themeButton.querySelector<HTMLElement>('[data-theme-icon]')!.dataset.lucide =
+          theme === 'dark' ? 'sun' : 'moon';
+        renderIcons();
+      };
+      applyTheme(doc.dataset.theme || 'light');
+      themeButton.addEventListener('click', () =>
+        applyTheme(doc.dataset.theme === 'dark' ? 'light' : 'dark'),
+      );
+      // A- / A+ text size, between 90% and 120%.
+      let scale = Number(store.getItem('teikas-font-scale') || 1);
+      const applyScale = (value: number) => {
+        scale = Math.max(0.9, Math.min(1.2, value));
+        doc.style.setProperty('--font-scale', String(scale));
+        store.setItem('teikas-font-scale', String(scale));
+      };
+      document
+        .querySelector('[data-font-down]')
+        ?.addEventListener('click', () => applyScale(scale - 0.1));
+      document
+        .querySelector('[data-font-up]')
+        ?.addEventListener('click', () => applyScale(scale + 0.1));
+      // Interface language. All texts are in i18n/ui.json. Pages are built in Latvian; on a
+      // language switch every text node and label is looked up and replaced. Elements inside
+      // [data-i18n-skip] (the tales themselves) are never translated.
+      type UiLang = 'lv' | 'de' | 'en';
+      type Entry = { lv: string; de: string; en: string };
+      const ui = JSON.parse(
+          document.querySelector('#ui-translations')!.textContent || '{}',
+        ) as Record<string, Entry>,
+        byAny = new Map<string, string>();
+      Object.entries(ui).forEach(([key, value]) =>
+        (['lv', 'de', 'en'] as UiLang[]).forEach((lang) => byAny.set(value[lang], key)),
+      );
+      // window.teikasT(key, values): the translation for scripts that build text themselves.
+      (window as any).teikasT = (key: string, values: Record<string, string | number> = {}) => {
+        const lang = (doc.dataset.uiLang || 'lv') as UiLang;
+        return (ui[key]?.[lang] || ui[key]?.lv || key).replace(/\{(\w+)\}/g, (_, name) =>
+          String(values[name] ?? ''),
+        );
+      };
+      const skipTranslation = (node: Node) => {
+        const el = node.parentElement;
+        return (
+          !el ||
+          !!el.closest(
+            'script,style,.wordmark,[data-i18n-skip],.legend-text,[data-title-lang],.result-card h2,.result-excerpt,.meta-value,.source-list',
+          )
+        );
+      };
       // The key found for a piece of text is remembered: a translated word is often shared by several keys
       // (German "Erzähler" is both one narrator and many), so looking it up again could pick another one.
-      const resolved=new WeakMap<Node,Record<string,{key:string;text:string}>>();
-      const keyFor=(node:Node,slot:string,text:string)=>{const last=resolved.get(node)?.[slot];return last?.text===text?last.key:byAny.get(text)};
-      const remember=(node:Node,slot:string,key:string,text:string)=>resolved.set(node,{...resolved.get(node),[slot]:{key,text:text.trim()}});
-      const applyTranslations=(lang:UiLang)=>{doc.dataset.uiLang=lang;doc.lang=lang;store.setItem('teikas-ui-lang',lang);document.querySelectorAll<HTMLButtonElement>('button[data-ui-lang]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.uiLang===lang)));const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let node:Node|null;while(node=walker.nextNode()){if(skipTranslation(node))continue;const raw=node.textContent||'',trimmed=raw.trim();if(!trimmed)continue;const key=node.parentElement?.dataset.i18n||keyFor(node,'',trimmed);if(!key||!ui[key])continue;node.textContent=raw.replace(trimmed,ui[key][lang]);remember(node,'',key,ui[key][lang])}document.querySelectorAll<HTMLElement>('*').forEach(el=>{for(const attr of ['placeholder','aria-label','title','data-tooltip'] as const){const value=el.getAttribute(attr),key=value&&(el.dataset[`i18n${attr.replace(/(^|-)([a-z])/g,(_,separator,c)=>c.toUpperCase())}`]||keyFor(el,attr,value.trim()));if(key&&ui[key]){el.setAttribute(attr,ui[key][lang]);remember(el,attr,key,ui[key][lang])}}});window.dispatchEvent(new CustomEvent('ui-language-change',{detail:lang}))};(window as any).applyTeikasUiLanguage=applyTranslations;document.querySelectorAll<HTMLButtonElement>('button[data-ui-lang]').forEach(button=>button.addEventListener('click',()=>applyTranslations(button.dataset.uiLang as UiLang)));applyTranslations((doc.dataset.uiLang as UiLang)||'lv');
-      const translatePageLabel=()=>{const label=document.querySelector<HTMLElement>('[data-page-label]');if(!label)return;const numbers=label.textContent?.match(/\d+/g);if(!numbers||numbers.length<2)return;const translated=(window as any).teikasT('browser.page',{page:numbers[0],total:numbers[1]});if(label.textContent!==translated)label.textContent=translated};window.addEventListener('ui-language-change',translatePageLabel);const pageLabel=document.querySelector('[data-page-label]');if(pageLabel)new MutationObserver(translatePageLabel).observe(pageLabel,{childList:true,characterData:true,subtree:true});translatePageLabel();
+      const resolved = new WeakMap<Node, Record<string, { key: string; text: string }>>();
+      const keyFor = (node: Node, slot: string, text: string) => {
+        const last = resolved.get(node)?.[slot];
+        return last?.text === text ? last.key : byAny.get(text);
+      };
+      const remember = (node: Node, slot: string, key: string, text: string) =>
+        resolved.set(node, { ...resolved.get(node), [slot]: { key, text: text.trim() } });
+      // Ends by firing "ui-language-change", which scripts listen to in order to redraw.
+      const applyTranslations = (lang: UiLang) => {
+        doc.dataset.uiLang = lang;
+        doc.lang = lang;
+        store.setItem('teikas-ui-lang', lang);
+        document
+          .querySelectorAll<HTMLButtonElement>('button[data-ui-lang]')
+          .forEach((item) =>
+            item.setAttribute('aria-pressed', String(item.dataset.uiLang === lang)),
+          );
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        let node: Node | null;
+        while ((node = walker.nextNode())) {
+          if (skipTranslation(node)) continue;
+          const raw = node.textContent || '',
+            trimmed = raw.trim();
+          if (!trimmed) continue;
+          const key = node.parentElement?.dataset.i18n || keyFor(node, '', trimmed);
+          if (!key || !ui[key]) continue;
+          node.textContent = raw.replace(trimmed, ui[key][lang]);
+          remember(node, '', key, ui[key][lang]);
+        }
+        document.querySelectorAll<HTMLElement>('*').forEach((el) => {
+          for (const attr of ['placeholder', 'aria-label', 'title', 'data-tooltip'] as const) {
+            const value = el.getAttribute(attr),
+              key =
+                value &&
+                (el.dataset[
+                  `i18n${attr.replace(/(^|-)([a-z])/g, (_, _separator, c) => c.toUpperCase())}`
+                ] ||
+                  keyFor(el, attr, value.trim()));
+            if (key && ui[key]) {
+              el.setAttribute(attr, ui[key][lang]);
+              remember(el, attr, key, ui[key][lang]);
+            }
+          }
+        });
+        window.dispatchEvent(new CustomEvent('ui-language-change', { detail: lang }));
+      };
+      (window as any).applyTeikasUiLanguage = applyTranslations;
+      document
+        .querySelectorAll<HTMLButtonElement>('button[data-ui-lang]')
+        .forEach((button) =>
+          button.addEventListener('click', () =>
+            applyTranslations(button.dataset.uiLang as UiLang),
+          ),
+        );
+      applyTranslations((doc.dataset.uiLang as UiLang) || 'lv');
+      const translatePageLabel = () => {
+        const label = document.querySelector<HTMLElement>('[data-page-label]');
+        if (!label) return;
+        const numbers = label.textContent?.match(/\d+/g);
+        if (!numbers || numbers.length < 2) return;
+        const translated = (window as any).teikasT('browser.page', {
+          page: numbers[0],
+          total: numbers[1],
+        });
+        if (label.textContent !== translated) label.textContent = translated;
+      };
+      window.addEventListener('ui-language-change', translatePageLabel);
+      const pageLabel = document.querySelector('[data-page-label]');
+      if (pageLabel)
+        new MutationObserver(translatePageLabel).observe(pageLabel, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+        });
+      translatePageLabel();
     </script>
   </body>
 </html>

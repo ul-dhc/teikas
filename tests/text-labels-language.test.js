@@ -2,23 +2,42 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import ts from 'typescript';
+import { compactCode } from './compact.js';
 
-const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const page = read('../src/pages/teksti/index.astro');
 const layout = read('../src/layouts/BaseLayout.astro');
 const ui = JSON.parse(read('../src/i18n/ui.json'));
-const markup = page.slice(page.indexOf('<BaseLayout'), page.indexOf('<script', page.indexOf('<BaseLayout')));
+const markup = page.slice(
+  page.indexOf('<BaseLayout'),
+  page.indexOf('<script', page.indexOf('<BaseLayout')),
+);
 
 test('text browser filter headings, column headers and sort choices have their own translation keys', () => {
   const expected = {
-    'filters.themes': 1, 'filters.narrators': 1, 'filters.collectors': 1, 'filters.places': 1, 'filters.volumes': 1,
-    'persons.narrator': 1, 'persons.collector': 1, 'browser.titleColumn': 1, 'meta.place': 1, 'meta.year': 1,
+    'filters.themes': 1,
+    'filters.narrators': 1,
+    'filters.collectors': 1,
+    'filters.places': 1,
+    'filters.volumes': 1,
+    'persons.narrator': 1,
+    'persons.collector': 1,
+    'browser.titleColumn': 1,
+    'meta.place': 1,
+    'meta.year': 1,
     // once in the <select> and once in the custom sort menu
-    'browser.random': 2, 'browser.byTitle': 2, 'browser.byId': 2, 'browser.byPlace': 2,
-    'browser.byCollector': 2, 'browser.byNarrator': 2, 'browser.byYear': 2
+    'browser.random': 2,
+    'browser.byTitle': 2,
+    'browser.byId': 2,
+    'browser.byPlace': 2,
+    'browser.byCollector': 2,
+    'browser.byNarrator': 2,
+    'browser.byYear': 2,
   };
   for (const [key, count] of Object.entries(expected)) {
-    const labels = [...markup.matchAll(new RegExp(`data-i18n="${key}">([^<]*)<`, 'g'))].map(match => match[1].trim());
+    const labels = [...markup.matchAll(new RegExp(`data-i18n="${key}">([^<]*)<`, 'g'))].map(
+      (match) => match[1].trim(),
+    );
     assert.deepEqual(labels, Array(count).fill(ui[key].lv), key);
   }
   // the summary shows whichever sort is chosen, so it must not be tied to one key
@@ -29,26 +48,51 @@ test('text browser filter headings, column headers and sort choices have their o
 test('switching languages keeps the key even when a translated word is shared by several keys', () => {
   const dictionary = {
     plural: { lv: 'Teicēji', de: 'Erzähler', en: 'Narrators' },
-    singular: { lv: 'Teicējs', de: 'Erzähler', en: 'Narrator' }
+    singular: { lv: 'Teicējs', de: 'Erzähler', en: 'Narrator' },
   };
-  const start = layout.indexOf("type UiLang=");
+  const start = layout.search(/type UiLang\s*=/);
   const end = layout.indexOf('const translatePageLabel');
   assert.ok(start > 0 && end > start);
-  const script = ts.transpileModule(layout.slice(start, end), { compilerOptions: { target: ts.ScriptTarget.ESNext } }).outputText;
+  const script = ts.transpileModule(layout.slice(start, end), {
+    compilerOptions: { target: ts.ScriptTarget.ESNext },
+  }).outputText;
 
-  const textNode = { textContent: ' Teicēji ', parentElement: { dataset: {}, closest: () => null } };
+  const textNode = {
+    textContent: ' Teicēji ',
+    parentElement: { dataset: {}, closest: () => null },
+  };
   const attributes = { title: 'Teicēji' };
-  const element = { dataset: {}, getAttribute: name => attributes[name] ?? null, setAttribute: (name, value) => { attributes[name] = value; } };
-  const button = lang => ({ dataset: { uiLang: lang }, setAttribute() {}, addEventListener() {} });
+  const element = {
+    dataset: {},
+    getAttribute: (name) => attributes[name] ?? null,
+    setAttribute: (name, value) => {
+      attributes[name] = value;
+    },
+  };
+  const button = (lang) => ({
+    dataset: { uiLang: lang },
+    setAttribute() {},
+    addEventListener() {},
+  });
   const document = {
-    body: {}, documentElement: { dataset: {} },
+    body: {},
+    documentElement: { dataset: {} },
     querySelector: () => ({ textContent: JSON.stringify(dictionary) }),
-    querySelectorAll: selector => selector === '*' ? [element] : ['lv', 'de', 'en'].map(button),
-    createTreeWalker: () => { let done = false; return { nextNode: () => done ? null : (done = true, textNode) }; }
+    querySelectorAll: (selector) => (selector === '*' ? [element] : ['lv', 'de', 'en'].map(button)),
+    createTreeWalker: () => {
+      let done = false;
+      return { nextNode: () => (done ? null : ((done = true), textNode)) };
+    },
   };
   const window = { dispatchEvent() {} };
   new Function('document', 'window', 'doc', 'store', 'NodeFilter', 'CustomEvent', script)(
-    document, window, document.documentElement, { getItem: () => null, setItem() {} }, { SHOW_TEXT: 4 }, class {});
+    document,
+    window,
+    document.documentElement,
+    { getItem: () => null, setItem() {} },
+    { SHOW_TEXT: 4 },
+    class {},
+  );
 
   for (const lang of ['de', 'lv', 'de', 'en', 'lv']) {
     window.applyTeikasUiLanguage(lang);
@@ -58,16 +102,20 @@ test('switching languages keeps the key even when a translated word is shared by
 });
 
 test('filter values and active filter chips written by the page script are translated', () => {
-  const script = page.slice(page.indexOf('<script', page.indexOf('<BaseLayout')));
+  const script = compactCode(page.slice(page.indexOf('<script', page.indexOf('<BaseLayout'))));
   for (const literal of ["'Visas'", "'Visi'", '} atlasīti`', "'Bez nezināmajām vietām'"]) {
-    assert.ok(!script.includes(literal), literal);
+    assert.ok(!script.includes(compactCode(literal)), literal);
   }
-  for (const [key, lv] of [['filters.allF', 'Visas'], ['filters.allM', 'Visi'],
-    ['filters.selected', '{count} atlasīti'], ['map.withoutUnknownPlaces', 'Bez nezināmajām vietām']]) {
+  for (const [key, lv] of [
+    ['filters.allF', 'Visas'],
+    ['filters.allM', 'Visi'],
+    ['filters.selected', '{count} atlasīti'],
+    ['map.withoutUnknownPlaces', 'Bez nezināmajām vietām'],
+  ]) {
     assert.ok(script.includes(`'${key}'`), key);
     assert.equal(ui[key].lv, lv);
     assert.ok(ui[key].de && ui[key].en, key);
   }
   // theme names come from the data, which has German names only
-  assert.match(script, /data\.find\(r=>r\.chapterLv===value\)\?\.chapterDe/);
+  assert.match(script, /data\.find\(\(?r\)?=>r\.chapterLv===value\)\?\.chapterDe/);
 });

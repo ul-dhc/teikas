@@ -13,7 +13,9 @@
     "map:generate": "node scripts/generate-map-data.mjs",
     "test:data": ".venv/bin/python scripts/XLSXtoJSON-test/run_tests.py",
     "data:generate": ".venv/bin/python scripts/XLSXtoJSON.py latvian_legends_master_data.xlsx teikas_json",
-    "test:exploration": "astro build && node --test tests/exploration.test.js"
+    "test:exploration": "astro build && node --test tests/exploration.test.js",
+    "format": "prettier --write \"src/**/*.{astro,ts,js,css}\" \"scripts/**/*.{mjs,js,gs}\" \"tests/**/*.js\" astro.config.mjs",
+    "format:check": "prettier --check \"src/**/*.{astro,ts,js,css}\" \"scripts/**/*.{mjs,js,gs}\" \"tests/**/*.js\" astro.config.mjs"
   },
   "keywords": [],
   "author": "",
@@ -25,5 +27,9 @@
     "lucide": "^1.31.0",
     "maplibre-gl": "^5.24.0",
     "typescript": "^6.0.3"
+  },
+  "devDependencies": {
+    "prettier": "3.10.2",
+    "prettier-plugin-astro": "1.1.2"
   }
 }

@@ -1,5 +1,5 @@
-// Adapted from the Norwegian homepage: one softly drifting light over the
-// existing Latvian point geometry, without changing coordinates or counts.
+// Home page: a soft light that follows the pointer over the small map of Latvia.
+// Only with a mouse, on wide screens and without "reduced motion".
 const map = document.querySelector<HTMLElement>('.home-map');
 const ambientMotion = matchMedia(
   '(min-width:1100px) and (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)',
@@ -25,7 +25,7 @@ if (map) {
     currentX += (targetX - currentX) * ease;
     currentY += (targetY - currentY) * ease;
     paintLight();
-    if (Math.hypot(targetX - currentX, targetY - currentY) > .15) {
+    if (Math.hypot(targetX - currentX, targetY - currentY) > 0.15) {
       frame = requestAnimationFrame(drift);
     } else {
       frame = 0;
@@ -40,18 +40,22 @@ if (map) {
     targetY = point.y;
     return true;
   };
-  map.addEventListener('pointerenter', event => {
+  map.addEventListener('pointerenter', (event) => {
     if (!ambientMotion.matches || !locate(event)) return;
     currentX = targetX;
     currentY = targetY;
     paintLight();
     map.classList.add('is-lit');
   });
-  map.addEventListener('pointermove', event => {
-    if (!ambientMotion.matches || !locate(event)) return;
-    map.classList.add('is-lit');
-    if (!frame) frame = requestAnimationFrame(drift);
-  }, {passive:true});
+  map.addEventListener(
+    'pointermove',
+    (event) => {
+      if (!ambientMotion.matches || !locate(event)) return;
+      map.classList.add('is-lit');
+      if (!frame) frame = requestAnimationFrame(drift);
+    },
+    { passive: true },
+  );
   const settle = () => {
     map.classList.remove('is-lit');
     cancelAnimationFrame(frame);

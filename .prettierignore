@@ -1,0 +1,8 @@
+# Generated output and data files are not formatted.
+build/
+.astro/
+node_modules/
+public/
+teikas_json/
+src/data/
+src/i18n/ui.json

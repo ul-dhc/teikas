@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync, readdirSync} from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const legends = JSON.parse(readFileSync('teikas_json/legends.json', 'utf8'));
 const assertRedirect = (file, destination) => {
@@ -14,11 +14,18 @@ const assertRedirect = (file, destination) => {
 
 test('every former legend address and the former browser forward to the text pages', () => {
   assertRedirect('teikas/index.html', '/teikas/teksti/');
-  for (const {id} of legends) assertRedirect(`teikas/${id}/index.html`, `/teikas/teksti/${id}/`);
+  for (const { id } of legends) assertRedirect(`teikas/${id}/index.html`, `/teikas/teksti/${id}/`);
 });
 
 test('no source file links to the former addresses', () => {
-  const files = readdirSync('src', {recursive: true}).filter(file => /\.(astro|ts|js)$/.test(file));
+  const files = readdirSync('src', { recursive: true }).filter((file) =>
+    /\.(astro|ts|js)$/.test(file),
+  );
   assert.ok(files.length > 20);
-  for (const file of files) assert.doesNotMatch(readFileSync(`src/${file}`, 'utf8'), /(\}|BASE_URL\}?|\/teikas\/)teikas\//, file);
+  for (const file of files)
+    assert.doesNotMatch(
+      readFileSync(`src/${file}`, 'utf8'),
+      /(\}|BASE_URL\}?|\/teikas\/)teikas\//,
+      file,
+    );
 });

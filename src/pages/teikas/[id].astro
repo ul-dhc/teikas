@@ -1,11 +1,13 @@
 ---
+// Old address teikas/<id>/: forwards to teksti/<id>/.
 import LegacyRedirect from '../../components/LegacyRedirect.astro';
-import {legends} from '../../lib/data';
+import { legends } from '../../lib/data';
 
 export function getStaticPaths() {
-  return legends.map(({id}) => ({params: {id}}));
+  return legends.map(({ id }) => ({ params: { id } }));
 }
 
 const destination = `${import.meta.env.BASE_URL}teksti/${Astro.params.id}/`;
 ---
+
 <LegacyRedirect destination={destination} label="Atvērt teiku" />
