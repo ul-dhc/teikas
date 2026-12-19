@@ -100,6 +100,11 @@ const base = import.meta.env.BASE_URL;
           opacity: 1;
         }
       }
+      /* The buttons are built with LV pressed. While the page waits, the pressed state may move to
+         the real language without the 0.18 s fade, or the old LV ring would be seen fading out. */
+      html.i18n-pending .mini-switch button {
+        transition: none;
+      }
     </style>
     <title>{pageTitle}</title>
     <link rel="canonical" href={canonical} />
@@ -540,6 +545,8 @@ const base = import.meta.env.BASE_URL;
             }
           }
         });
+        // Let the browser apply the pressed state now, while transitions are still off (see the style in the head).
+        document.querySelector('.mini-switch')?.getBoundingClientRect();
         doc.classList.remove('i18n-pending');
         window.dispatchEvent(new CustomEvent('ui-language-change', { detail: lang }));
       };

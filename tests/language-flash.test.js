@@ -30,8 +30,26 @@ test('translating the page removes the mark', () => {
   assert.match(apply, /doc\.classList\.remove\('i18n-pending'\)/);
 });
 
+test('the pressed state of the language buttons moves to the real language without a fade', () => {
+  // The buttons are built with LV pressed and have a 0.18 s transition, so the old LV ring was
+  // seen fading out on the first painted frames. Transitions are off while the page waits, and
+  // the browser must apply the new state before the mark is removed (reading a size forces that).
+  const rule = layout.match(/html\.i18n-pending \.mini-switch button \{([^}]*)\}/);
+  assert.ok(rule, 'the style for the buttons while the page waits must exist');
+  assert.match(rule[1], /transition:\s*none/);
+  const apply = layout.slice(layout.indexOf('const applyTranslations'));
+  const flush = apply.indexOf(".querySelector('.mini-switch')?.getBoundingClientRect()");
+  const remove = apply.indexOf("doc.classList.remove('i18n-pending')");
+  assert.ok(flush > 0 && remove > flush, 'flush the style before the mark is removed');
+  assert.ok(
+    apply.indexOf("setAttribute('aria-pressed'") < flush,
+    'and after the pressed state is set',
+  );
+});
+
 test('the built pages carry the mark logic, so it also reaches the real site', () => {
   const home = readFileSync('build/index.html', 'utf8');
   assert.ok(home.includes("classList.add('i18n-pending')"));
   assert.ok(home.includes('html.i18n-pending body > *'));
+  assert.ok(home.includes('html.i18n-pending .mini-switch button'));
 });
