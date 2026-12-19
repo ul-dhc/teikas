@@ -242,6 +242,7 @@ const base = import.meta.env.BASE_URL;
     <script>
       import { registerPopover, dismissOtherPopovers } from '../scripts/popovers';
       import { attachPlatformTooltips } from '../scripts/tooltips';
+      import { translateKey } from '../lib/ui-text';
       attachPlatformTooltips();
       import {
         createIcons,
@@ -465,12 +466,8 @@ const base = import.meta.env.BASE_URL;
         (['lv', 'de', 'en'] as UiLang[]).forEach((lang) => byAny.set(value[lang], key)),
       );
       // window.teikasT(key, values): the translation for scripts that build text themselves.
-      (window as any).teikasT = (key: string, values: Record<string, string | number> = {}) => {
-        const lang = (doc.dataset.uiLang || 'lv') as UiLang;
-        return (ui[key]?.[lang] || ui[key]?.lv || key).replace(/\{(\w+)\}/g, (_, name) =>
-          String(values[name] ?? ''),
-        );
-      };
+      (window as any).teikasT = (key: string, values: Record<string, string | number> = {}) =>
+        translateKey(ui, doc.dataset.uiLang || 'lv', key, values);
       const skipTranslation = (node: Node) => {
         const el = node.parentElement;
         return (
