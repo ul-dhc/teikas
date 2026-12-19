@@ -39,6 +39,7 @@ import {
   visibleNetworkEdges,
 } from './networks.js';
 import { installUncertaintyStrokes } from './uncertainty';
+import { addSourcesControl } from './sources-control';
 import { placeProfileMarkup, placeProfileSelection, pointCoordinateKey } from './place-profile';
 import type {
   LegendProperties,
@@ -586,12 +587,7 @@ requestAnimationFrame(() => {
   centerMapButton.setAttribute('aria-label', label);
   centerMapButton.dataset.tooltip = label;
 });
-map.addControl(
-  new maplibregl.AttributionControl({
-    compact: true,
-  }),
-  'bottom-right',
-);
+addSourcesControl(map, page);
 /* ---- 3. Address, counter and filter panel ---- */
 const visible = (name: string) =>
   page.querySelector<HTMLInputElement>(`[data-layer="${name}"]`)?.checked ? 'visible' : 'none';

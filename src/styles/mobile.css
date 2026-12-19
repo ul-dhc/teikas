@@ -349,6 +349,15 @@
     min-height: 44px !important;
   }
 
+  /*
+   * The "i" button that opens the map's sources is 24px high and draws its icon once.
+   * The 44px minimum for every button and summary above would stretch it, and the icon
+   * would be repeated (two "i" one above the other).
+   */
+  :root .map-stage .maplibregl-ctrl-attrib-button {
+    min-height: 0;
+  }
+
   :root .map-stage .maplibregl-ctrl-top-right {
     top: 56px;
     right: 0;
