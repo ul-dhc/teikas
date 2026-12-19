@@ -5551,7 +5551,7 @@ body {
   }
 
   .browser-layout.browser.filters-collapsed {
-    grid-template-columns: 136px minmax(0, 1fr);
+    grid-template-columns: max-content minmax(0, 1fr); /* as wide as the button, see below */
     gap: 1rem;
   }
 
@@ -5572,10 +5572,10 @@ body {
   }
 
   .browser-layout.browser.filters-collapsed .browse-filter-collapse {
-    top: 0;
-    right: auto;
-    left: 4px;
-    width: 128px;
+    position: relative; /* in the flow, so that the column grows with the button */
+    inset: auto;
+    margin: 0 4px;
+    width: max-content; /* its text depends on the language and on A- / A+; a fixed width cut it */
     height: 40px;
     padding: 0 0.7rem;
     background: var(--raised) !important;
