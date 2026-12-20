@@ -24,7 +24,7 @@
     "src/network/network.ts:read": 104
   },
   "longFiles": {
-    "src/styles/polish.css": 5839,
+    "src/styles/polish.css": 5833,
     "src/map/main.ts": 4566,
     "src/map/style.css": 2950,
     "src/network/style.css": 2289,
@@ -47,7 +47,7 @@
     "src/styles/data-workspace.css": 16
   },
   "repeatedSelectors": {
-    "src/styles/polish.css": 150,
+    "src/styles/polish.css": 149,
     "src/map/style.css": 28,
     "src/network/style.css": 14,
     "src/styles/exploration.css": 13,

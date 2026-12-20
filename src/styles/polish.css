@@ -3945,12 +3945,6 @@ body {
 }
 
 @media (max-width: 600px) {
-  .stats .stat {
-    min-height: 104px;
-    padding: 1rem;
-    grid-template-columns: 38px 1fr;
-  }
-
   .stats .stat strong {
     font-size: 1.9rem;
   }
