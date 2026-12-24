@@ -224,7 +224,8 @@ const base = import.meta.env.BASE_URL;
           data-theme-toggle
           aria-label="Ieslēgt tumšo režīmu"
         >
-          <Icon name="moon" data-theme-icon="" />
+          <Icon name="moon" data-theme-icon="moon" />
+          <Icon name="sun" data-theme-icon="sun" />
         </button>
         <button
           class="icon-control"
@@ -454,9 +455,6 @@ const base = import.meta.env.BASE_URL;
           'aria-label',
           theme === 'dark' ? 'Ieslēgt gaišo režīmu' : 'Ieslēgt tumšo režīmu',
         );
-        themeButton.querySelector<HTMLElement>('[data-theme-icon]')!.dataset.lucide =
-          theme === 'dark' ? 'sun' : 'moon';
-        renderIcons();
       };
       applyTheme(doc.dataset.theme || 'light');
       themeButton.addEventListener('click', () =>
