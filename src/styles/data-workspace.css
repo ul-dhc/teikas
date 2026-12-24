@@ -7,7 +7,7 @@
 }
 
 .ml-data-page .ml-hero h1 {
-  font-size: 1.75rem !important;
+  font-size: var(--text-3xl) !important;
   line-height: 1.15;
   margin: 0 !important;
 }
@@ -33,7 +33,7 @@
   min-width: 120px;
   padding: 0.5rem 1rem;
   gap: 0.5rem;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   font-weight: 600;
   line-height: 1.25;
   color: var(--blue);
@@ -59,7 +59,7 @@
 }
 
 .ml-data-page .ml-research-heading p {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   line-height: 1.5;
   margin: 0;
   max-width: 680px;
@@ -79,7 +79,7 @@
 }
 
 .ml-data-page .data-help-footer .context-help {
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   color: var(--muted);
 }
 

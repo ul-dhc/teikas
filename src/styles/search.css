@@ -12,7 +12,7 @@
   border-radius: 999px;
   background: color-mix(in srgb, var(--raised), transparent 5%);
   color: var(--ink);
-  font: 400 1rem var(--sans);
+  font: 400 var(--text-md) var(--sans);
   line-height: normal;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
@@ -23,7 +23,7 @@
 }
 
 :root body input[type='search']::placeholder {
-  font-size: 0.86rem;
+  font-size: var(--text-sm);
   font-weight: 400;
   color: color-mix(in srgb, var(--muted), transparent 24%);
   opacity: 1;

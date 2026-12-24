@@ -6,7 +6,7 @@
 }
 
 .home-topics h2 {
-  font: 400 clamp(2rem, 3.5vw, 2.7rem)/1.2 var(--serif);
+  font: 400 var(--display-section)/1.2 var(--serif);
   letter-spacing: -0.025em;
   color: #a67b12;
 }
@@ -25,19 +25,22 @@
 .topic-block {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr);
-  grid-template-rows: minmax(3rem, auto) auto;
+  grid-template-rows: minmax(3rem, auto) 1fr;
   column-gap: 0.85rem;
   align-items: start;
   position: relative;
   isolation: isolate;
   min-width: 0;
+  container-type: inline-size; /* lets .topic-totals react to the width of the tile, see @container below */
   overflow: hidden;
   padding: 1.15rem 1.2rem 1rem;
-  border: 1px solid color-mix(in srgb, var(--blue), transparent 91%);
+  border: 1px solid color-mix(in srgb, var(--blue) 40%, var(--paper));
   border-radius: 18px;
   text-decoration: none;
   color: var(--ink);
-  background: color-mix(in srgb, var(--mist), var(--paper) 91%);
+  /* --mist is not defined on the home page, which made the old fill invalid, i.e. transparent. */
+  background: var(--raised);
+  box-shadow: 0 1px 3px #24324a14;
   transition:
     transform 0.65s cubic-bezier(0.2, 0.65, 0.3, 1),
     border-color 0.65s ease,
@@ -74,7 +77,7 @@
 }
 
 .topic-block h3 {
-  font: 400 1.2rem/1.3 var(--serif);
+  font: 400 var(--text-xl)/1.3 var(--serif);
   letter-spacing: -0.02em;
   margin: 0;
   color: var(--ink);
@@ -87,13 +90,7 @@
   gap: 0.55rem;
   margin-top: 0.55rem;
   padding-top: 0.3rem;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(4px);
-  transition:
-    opacity 0.35s ease,
-    transform 0.45s ease,
-    visibility 0.35s;
+  align-self: end; /* the figures of cards in one row line up, whatever the length of the titles */
 }
 
 .topic-totals > span {
@@ -104,12 +101,12 @@
 }
 
 .topic-totals strong {
-  font: 400 1.1rem/1.2 var(--serif);
+  font: 400 var(--text-lg)/1.2 var(--serif);
   color: var(--ink);
 }
 
 .topic-totals span span {
-  font-size: 0.63rem;
+  font-size: var(--text-xs);
   line-height: 1.5;
   color: var(--muted);
 }
@@ -140,23 +137,31 @@
   color: #b7c9df;
 }
 
+/* Three columns need 13.4rem: the longest label ("pierakstītāji", 4.09rem) three times plus two gaps.
+   In a narrower tile (narrow window, phone, larger text size via A+) the counts go one under another,
+   so that no word is ever broken in the middle. rem follows the A-/A+ buttons, so the limit scales with them.
+   If a number and its label do not fit side by side, the label wraps under the number. */
+@container (max-width: 14rem) {
+  .topic-totals {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+
+  .topic-totals > span {
+    flex-flow: row wrap;
+    align-items: baseline;
+    gap: 0 0.5rem;
+  }
+
+  .topic-totals strong {
+    font-size: var(--text-md);
+    min-width: 2.1rem;
+  }
+}
+
 .topic-block:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 4px;
-}
-
-.topic-block:focus-visible .topic-totals {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-}
-
-@media (hover: none), (pointer: coarse) {
-  .topic-totals {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-  }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -170,12 +175,6 @@
 
   .topic-block:hover::before {
     opacity: 1;
-  }
-
-  .topic-block:hover .topic-totals {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
   }
 
   .topic-block:hover .topic-symbol {
@@ -237,27 +236,7 @@
   }
 
   .topic-block h3 {
-    font-size: 1.1rem;
-  }
-
-  .topic-totals {
-    grid-template-columns: 1fr;
-    gap: 0.5rem;
-  }
-
-  .topic-totals > span {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 0.5rem;
-  }
-
-  .topic-totals strong {
-    font-size: 1.05rem;
-    min-width: 2.1rem;
-  }
-
-  .topic-totals span span {
-    font-size: 0.69rem;
+    font-size: var(--text-lg);
   }
 }
 
@@ -270,8 +249,7 @@
 @media (prefers-reduced-motion: reduce) {
   .topic-block,
   .topic-block::before,
-  .topic-block .topic-symbol,
-  .topic-totals {
+  .topic-block .topic-symbol {
     transition: none;
   }
 
@@ -300,17 +278,8 @@
   gap: 0.5rem;
 }
 
-.home-topics .topic-block h3,
-.home-topics .topic-totals span span {
+.home-topics .topic-block h3 {
   overflow-wrap: anywhere;
-}
-
-@media (max-width: 850px) {
-  .home-topics .topic-totals {
-    opacity: 1;
-    visibility: visible;
-    transform: none;
-  }
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {

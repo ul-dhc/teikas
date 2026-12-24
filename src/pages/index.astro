@@ -161,11 +161,16 @@ const dailyShareText = [
     </a>
   </section>
   <section class="section shell daily-section">
-    <div class="daily-icon" aria-label={`Šodien, ${today}`}>
+    <div class="daily-icon" data-day="today" aria-label={`Šodien, ${today}`}>
       <span class="calendar-mark">
         <i data-lucide="calendar-days"></i>
       </span>
-      <span class="calendar-label">Šodien</span>
+      <span class="calendar-label calendar-label--today" data-i18n="daily.today">
+        Šodien
+      </span>
+      <span class="calendar-label calendar-label--other" data-i18n="daily.legend">
+        Dienas teika
+      </span>
       <time datetime={todayIso}>{today}</time>
       <input
         class="daily-date-input"
@@ -278,7 +283,6 @@ const dailyShareText = [
       text: document.querySelector('.daily-excerpt'),
       attribution: document.querySelector('.daily-attribution'),
       date: document.querySelector('.daily-icon time'),
-      label: document.querySelector('.daily-icon .calendar-label'),
       icon: document.querySelector('.daily-icon'),
       picker: document.querySelector('[data-daily-date]'),
       previous: document.querySelector('[data-daily-prev]'),
@@ -316,16 +320,14 @@ const dailyShareText = [
           : dailyState.excerptLv || 'Teksts nav norādīts.';
       if (elements.attribution) elements.attribution.textContent = attributionText();
       if (elements.date) elements.date.textContent = dailyState.date + (lang === 'lv' ? '.' : '');
-      if (elements.label) {
-        const key = isToday ? 'daily.today' : 'daily.legend';
-        elements.label.dataset.i18n = key;
-        elements.label.textContent = translate(key, isToday ? 'Šodien' : 'Dienas teika');
-      }
-      if (elements.icon)
+      if (elements.icon) {
+        // Both labels of the card are always in it (the card is as wide as the longer one); CSS shows one.
+        elements.icon.dataset.day = isToday ? 'today' : 'other';
         elements.icon.setAttribute(
           'aria-label',
           isToday ? `${translate('daily.today', 'Šodien')}, ${dailyState.date}` : dailyState.date,
         );
+      }
     };
     const rigaToday = () => {
       const parts = new Intl.DateTimeFormat('en-CA', {

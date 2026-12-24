@@ -15,13 +15,13 @@
   background: var(--raised);
   color: var(--ink);
   box-shadow: 0 4px 14px color-mix(in srgb, var(--navy), transparent 86%);
-  font: 400 0.75rem/1.4 var(--sans);
+  font: 400 var(--text-xs)/1.4 var(--sans);
   overflow-wrap: anywhere;
   pointer-events: none;
 }
 
 .platform-tooltip strong {
-  font: 600 0.75rem/1.4 var(--sans);
+  font: 600 var(--text-xs)/1.4 var(--sans);
 }
 
 .platform-tooltip strong ~ span {
