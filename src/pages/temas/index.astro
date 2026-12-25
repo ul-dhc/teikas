@@ -56,19 +56,20 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
         </span>
       </p>
     </header>
+    <label class="themes-search-label" for="theme-search" data-i18n="themes.searchNamesLabel">
+      Meklēt nodaļu un apakšnodaļu nosaukumos
+    </label>
     <div class="themes-controls">
-      <label class="field themes-search">
-        <span class="themes-search-label" data-i18n="themes.searchNamesLabel">
-          Meklēt nodaļu un apakšnodaļu nosaukumos
-        </span>
+      <div class="field themes-search">
         <input
+          id="theme-search"
           type="search"
           data-theme-search
           placeholder="Meklēt nosaukumos…"
           data-i18n-placeholder="themes.searchNamesPlaceholder"
           autocomplete="off"
         />
-      </label>
+      </div>
       <label class="themes-sort">
         <span class="sr-only" data-i18n="themes.order">
           Secība
@@ -384,7 +385,7 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
       font-size: var(--text-sm);
       line-height: 1.5;
       color: var(--muted);
-      margin-bottom: 0.45rem;
+      margin-bottom: 0.8rem;
     }
 
     .themes-text-search {
@@ -410,14 +411,38 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
       border-radius: 999px;
     }
 
+    .themes-sort {
+      position: relative;
+      color: color-mix(in srgb, var(--muted), var(--ink) 30%);
+    }
+
     .themes-sort select {
-      padding: 0.65rem 0.9rem;
+      display: block;
+      appearance: none;
+      max-width: 100%;
+      height: 40px; /* as high as the search field */
+      padding: 0 2.2rem 0 0.9rem; /* the right side leaves room for the arrow */
       border: 1px solid var(--line);
       border-radius: 999px;
       background: transparent;
       color: var(--ink);
       font: inherit;
       font-size: var(--text-sm);
+    }
+
+    /* The arrow of the list, drawn like the chevrons of the sort menu on the texts page: the
+       native arrow sits against the rounded border, and the browsers do not let it move. */
+    .themes-sort::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      right: 0.85rem;
+      width: 16px;
+      height: 16px;
+      margin-top: -8px;
+      background: currentColor;
+      mask: url('../../styles/chevron-down.svg') center/contain no-repeat;
+      pointer-events: none;
     }
 
     .themes-expand {
@@ -651,10 +676,6 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
         grid-column: 1/-1;
         justify-content: flex-end;
         padding: 0 0 0.3rem;
-      }
-
-      .themes-sort select {
-        max-width: 10rem;
       }
 
       .themes-stats {
