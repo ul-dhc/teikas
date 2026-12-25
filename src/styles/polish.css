@@ -4819,13 +4819,13 @@ body {
 
 .sort-menu {
   position: relative;
-  width: 210px;
+  width: 13.125rem; /* rem, not px: the text and the paddings grow with A+, so the box must too */
 }
 
 .sort-menu > summary {
   list-style: none;
   height: 40px;
-  padding: 0 3.6rem 0 0.85rem;
+  padding: 0 2.6rem 0 0.85rem; /* right: the chevron plus 0.75rem, the rest is for the text */
   display: flex;
   align-items: center;
   justify-content: space-between;
