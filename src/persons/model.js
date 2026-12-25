@@ -60,6 +60,16 @@ export function matchingRecords(profile, byId, theme = '', place = '') {
     );
 }
 
+// People per page of the list.
+export const personPageSize = 20;
+
+// The count above the list, e.g. "1306 personu ieraksti". `people` is the plural noun in the
+// interface language; Latvian has its own singular for counts that end in 1 (but not in 11).
+export function resultStatusText(count, language, people) {
+  const singular = language === 'lv' && count % 10 === 1 && count % 100 !== 11;
+  return `${count.toLocaleString(language)} ${singular ? 'personas ieraksts' : people}`;
+}
+
 // Places describe the person's legend records, rather than their residence.
 export function matchPerson(profile, byId, query = '', theme = '', place = '') {
   const normalize = (value) =>

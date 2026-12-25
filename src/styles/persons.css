@@ -213,3 +213,61 @@
 .people-workspace [data-saved-only-filter][hidden] {
   display: none !important;
 }
+
+/* First frame. In the default state (the script at the top of the page sets data-people-default
+   on <html>) the texts that the page script writes later are shown from their data-first-frame
+   attribute for as long as the element is empty, and a placeholder stands in for the list. */
+html[data-people-default] .people-workspace [data-first-frame]:empty::before {
+  content: attr(data-first-frame);
+}
+
+.person-placeholder {
+  display: none;
+}
+
+html[data-people-default] .person-placeholder {
+  display: block;
+}
+
+/* The placeholder cards are about as tall as the real ones, with grey bars, so that the page
+   keeps its length when the list is drawn. */
+.people-workspace.browser[data-view='list'] .person-placeholder-row {
+  min-height: 10.9rem;
+}
+
+.person-placeholder-row span {
+  display: block;
+  height: 0.9rem;
+  margin: 0.7rem 0;
+  border-radius: 0.45rem;
+  background: color-mix(in srgb, var(--line), transparent 35%);
+}
+
+.person-placeholder-row span:nth-child(1) {
+  width: 30%;
+  height: 1.4rem;
+}
+
+.person-placeholder-row span:nth-child(2) {
+  width: 18%;
+}
+
+.person-placeholder-row span:nth-child(3) {
+  width: 64%;
+}
+
+.person-placeholder-row span:nth-child(4) {
+  width: 40%;
+}
+
+@media (max-width: 850px) {
+  .people-workspace.browser[data-view='list'] .person-placeholder-row {
+    min-height: 18rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .people-workspace.browser[data-view='list'] .person-placeholder-row {
+    min-height: 21rem;
+  }
+}

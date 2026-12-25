@@ -17,7 +17,7 @@
     "src/persons/browser.ts:root.addEventListener('click')": 138,
     "src/map/main.ts:syncFilterInterface": 134,
     "src/network/dashboard.ts:root.addEventListener('click')": 125,
-    "src/persons/browser.ts:render": 117,
+    "src/persons/browser.ts:render": 116,
     "src/network/network.ts:draw": 116,
     "src/map/uncertainty.ts:installUncertaintyStrokes": 115,
     "src/map/networks.js:buildMetadataNetwork": 114,
