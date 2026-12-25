@@ -3,9 +3,16 @@
 // embedded as JSON; persons/browser.ts draws the table.
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { browsePersons, browseRecords } from '../../lib/data';
-import { buildProfiles } from '../../persons/model.js';
+import {
+  buildProfiles,
+  matchPerson,
+  personPageSize,
+  resultStatusText,
+} from '../../persons/model.js';
 import '../../styles/persons.css';
 import { personAuthorityLinks } from '../../lib/garamantas';
+import uiTranslations from '../../i18n/ui.json';
+import { translateKey } from '../../lib/ui-text';
 const base = import.meta.env.BASE_URL;
 const profiles = buildProfiles(browsePersons, browseRecords).map(
   (profile: { id: string; ids: string[] }) => ({
@@ -20,6 +27,22 @@ const records = browseRecords.map(({ id, chapterLv, chapterDe, placeId, place })
   placeId,
   place,
 }));
+// What the first frame shows in its final form (see data-first-frame in the markup). The list is
+// drawn by the page script in a random order, so a placeholder stands in for it.
+const lv = (key: string) => translateKey(uiTranslations, 'lv', key);
+const recordsById = new Map(records.map((record) => [record.id, record]));
+const firstFrame = {
+  status: resultStatusText(
+    profiles.filter(
+      (profile: { id: string; ids: string[] }) =>
+        matchPerson(profile, recordsById).records.length > 0,
+    ).length,
+    'lv',
+    lv('persons.people'),
+  ),
+  sort: lv('persons.randomOrder'),
+  filters: { theme: lv('filters.allF'), place: lv('filters.allF'), gender: lv('persons.all') },
+};
 const sortCriteria = [
   ['random', 'randomOrder'],
   ['name', 'sortName'],
@@ -41,6 +64,13 @@ const sortOptions = [
 ---
 
 <BaseLayout title="Teicēji un pierakstītāji" active="persons">
+  <script is:inline>
+    // Marks the default state of the page: no address parameters, Latvian. Only then the first
+    // frame shows the texts and the placeholder that the styles of this page switch on. In any
+    // other state nothing is shown until the page script draws what that state needs.
+    if (!location.search && document.documentElement.dataset.uiLang === 'lv')
+      document.documentElement.dataset.peopleDefault = '';
+  </script>
   <div class="people-page" data-people data-i18n-skip>
     <header class="browse-hero compact">
       <div class="shell">
@@ -94,7 +124,10 @@ const sortOptions = [
             <details class="multi-select" data-person-filter="theme">
               <summary>
                 <span data-copy="theme">Tēma</span>
-                <small data-person-filter-label="theme"></small>
+                <small
+                  data-person-filter-label="theme"
+                  data-first-frame={firstFrame.filters.theme}
+                ></small>
                 <i data-lucide="chevron-down" aria-hidden="true"></i>
               </summary>
               <div class="multi-panel">
@@ -109,7 +142,10 @@ const sortOptions = [
             <details class="multi-select" data-person-filter="place">
               <summary>
                 <span data-copy="place">Vietas</span>
-                <small data-person-filter-label="place"></small>
+                <small
+                  data-person-filter-label="place"
+                  data-first-frame={firstFrame.filters.place}
+                ></small>
                 <i data-lucide="chevron-down" aria-hidden="true"></i>
               </summary>
               <div class="multi-panel">
@@ -124,7 +160,10 @@ const sortOptions = [
             <details class="multi-select" data-person-filter="gender">
               <summary>
                 <span data-copy="gender">Dzimums</span>
-                <small data-person-filter-label="gender"></small>
+                <small
+                  data-person-filter-label="gender"
+                  data-first-frame={firstFrame.filters.gender}
+                ></small>
                 <i data-lucide="chevron-down" aria-hidden="true"></i>
               </summary>
               <div class="multi-panel">
@@ -206,7 +245,13 @@ const sortOptions = [
             <span class="sr-only" data-copy="searchPersonOrPlace">
               Meklēt personu vai vietu
             </span>
-            <input type="search" name="q" data-query autocomplete="off" />
+            <input
+              type="search"
+              name="q"
+              data-query
+              autocomplete="off"
+              placeholder={`${lv('persons.searchPersonOrPlace')}…`}
+            />
           </label>
           <div class="view-switch people-roles" role="group" data-copy-aria="role">
             <button type="button" data-role="" aria-pressed="true" data-copy="all">
@@ -222,7 +267,12 @@ const sortOptions = [
         </div>
         <div class="browser-toolbar">
           <div class="result-summary">
-            <span data-result-status role="status" aria-live="polite"></span>
+            <span
+              data-result-status
+              role="status"
+              aria-live="polite"
+              data-first-frame={firstFrame.status}
+            ></span>
             <button
               class="clear-pins"
               type="button"
@@ -240,19 +290,21 @@ const sortOptions = [
               <span data-copy="sort">Kārtot</span>
               <select class="sr-only" tabindex="-1" aria-hidden="true" data-sort>
                 {sortOptions.map(([value, key]) => (
-                  <option value={value} data-copy={key}></option>
+                  <option value={value} data-copy={key}>
+                    {lv(`persons.${key}`)}
+                  </option>
                 ))}
               </select>
               <details class="sort-menu" data-person-sort-menu>
                 <summary>
-                  <span data-person-sort-label></span>
+                  <span data-person-sort-label data-first-frame={firstFrame.sort}></span>
                   <i data-lucide="chevron-down" aria-hidden="true"></i>
                 </summary>
                 <div class="sort-menu-options">
                   {sortCriteria.map(([value, key]) => (
                     <button type="button" data-person-sort={value} aria-pressed="false">
                       <i data-lucide="check" aria-hidden="true"></i>
-                      <span data-copy={key}></span>
+                      <span data-copy={key}>{lv(`persons.${key}`)}</span>
                     </button>
                   ))}
                 </div>
@@ -274,7 +326,24 @@ const sortOptions = [
           </div>
         </div>
         <p class="search-help" data-feedback role="status"></p>
-        <div data-person-results></div>
+        <div data-person-results>
+          <ol
+            class="results-list people-results person-placeholder"
+            data-person-placeholder
+            aria-hidden="true"
+          >
+            {Array.from({ length: personPageSize }, () => (
+              <li class="result-card person-row person-placeholder-row">
+                <div>
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
         <div class="pagination-row">
           <span class="page-label" data-person-page-label></span>
           <nav class="pagination" data-person-pages aria-label="Rezultātu lapas"></nav>
@@ -295,4 +364,11 @@ const sortOptions = [
   <script>
     import '../../persons/browser';
   </script>
+  <style is:global>
+    /* The page is short while the list is empty and long once it is drawn. Reserving the
+       scrollbar's place keeps the content from moving sideways when the scrollbar appears. */
+    html {
+      scrollbar-gutter: stable;
+    }
+  </style>
 </BaseLayout>

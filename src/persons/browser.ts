@@ -7,6 +7,8 @@ import {
   explorationHrefs,
   sharedPersonSelectionUrl,
   createDiscoveryOrder,
+  personPageSize,
+  resultStatusText,
 } from './model.js';
 import { decodeSelection } from '../lib/selection.js';
 type Lang = 'lv' | 'de' | 'en';
@@ -87,7 +89,7 @@ try {
   );
 } catch {}
 const expanded = new Set<string>(focusId ? [focusId] : []),
-  size = 20;
+  size = personPageSize;
 query.value = params.get('q') || '';
 sort.value = [...sort.options].some((option) => option.value === params.get('sort'))
   ? params.get('sort')!
@@ -387,6 +389,7 @@ function table(rows: Profile[]) {
     )
     .join('')}</tbody></table></div>`;
 }
+const resultStatus = () => resultStatusText(filtered.length, language(), t().people);
 const mobileCards = matchMedia('(max-width:850px)');
 mobileCards.addEventListener('change', () => render());
 // Redraws the list from the current filters.
@@ -440,8 +443,7 @@ function render() {
   const totalPages = Math.max(1, Math.ceil(filtered.length / size));
   page = Math.min(page, totalPages);
   const rows = filtered.slice((page - 1) * size, page * size);
-  el('[data-result-status]').textContent =
-    `${filtered.length.toLocaleString(language())} ${language() === 'lv' && filtered.length % 10 === 1 && filtered.length % 100 !== 11 ? 'personas ieraksts' : t().people}`;
+  el('[data-result-status]').textContent = resultStatus();
   el('[data-person-results]').innerHTML = rows.length
     ? effectiveView === 'table'
       ? table(rows)
