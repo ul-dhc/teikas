@@ -84,9 +84,11 @@ test('every file in src/ is imported or referenced by another file', () => {
   }
   // Python scripts name the files they read by their path from the project folder.
   const pythonText = listFiles('scripts', /\.py$/).map(read).join('\n');
-  // Pages are reached through their address, not through an import.
+  // Pages are reached through their address, not through an import, and Astro loads the
+  // middleware by its name.
+  const byConvention = (file) => file.startsWith('src/pages/') || file === 'src/middleware.ts';
   const unused = listFiles('src', /^(?!.*\.d\.ts$).*$/).filter(
-    (file) => !file.startsWith('src/pages/') && !referenced.has(file) && !pythonText.includes(file),
+    (file) => !byConvention(file) && !referenced.has(file) && !pythonText.includes(file),
   );
   assert.deepEqual(unused, [], 'Nothing imports or links to these files. Delete them or use them.');
 });

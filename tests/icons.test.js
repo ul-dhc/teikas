@@ -1,4 +1,4 @@
-// Icons are drawn in the browser by lucide's createIcons (see BaseLayout.astro), which only knows
+// Icons are drawn in the browser by lucide's createIcons (see scripts/icons.ts), which only knows
 // the icons listed there. An icon that is used but not listed leaves an empty space on the page
 // and logs "icon name was not found" in the console on every load.
 //
@@ -9,17 +9,17 @@ import assert from 'node:assert/strict';
 import { icons } from 'lucide';
 import { codeFiles, read } from './source-files.js';
 
-const layout = read('src/layouts/BaseLayout.astro');
+const iconModule = read('src/scripts/icons.ts');
 
-// The names in a list "A, B, C" as written in BaseLayout.astro.
+// The names in a list "A, B, C" as written in scripts/icons.ts.
 const names = (list) =>
   list
     .split(',')
     .map((name) => name.trim())
     .filter(Boolean);
 
-const imported = names(layout.match(/import \{\s*createIcons,([^}]*)\} from 'lucide'/)[1]);
-const registered = names(layout.match(/const iconSet = \{([^}]*)\}/)[1]);
+const imported = names(iconModule.match(/import \{\s*createIcons,([^}]*)\} from 'lucide'/)[1]);
+const registered = names(iconModule.match(/const iconSet = \{([^}]*)\}/)[1]);
 
 // lucide looks an icon up by "circle-plus" -> "CirclePlus" and "settings-2" -> "Settings2".
 const pascal = (name) =>
@@ -76,7 +76,7 @@ test('every icon the pages and scripts use is registered', () => {
   const missing = [...used()]
     .filter(([name]) => !registered.includes(pascal(name)))
     .map(([name, files]) => `${name} (${[...new Set(files)].join(', ')})`);
-  assert.deepEqual(missing, [], 'add these to the import and to iconSet in BaseLayout.astro');
+  assert.deepEqual(missing, [], 'add these to the import and to iconSet in scripts/icons.ts');
 });
 
 test('the scan finds the icons it is meant to find', () => {
