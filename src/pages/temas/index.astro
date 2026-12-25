@@ -2,7 +2,8 @@
 // Themes page (temas/): the tree of chapters and subsections with links to their texts,
 // map, network and overview. Search, sorting and open chapters are remembered for the visit.
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { themes, subsectionCount } from '../../lib/themes';
+import ThemeActions from '../../components/ThemeActions.astro';
+import { themes, subsectionCount, hasSingleSubsection } from '../../lib/themes';
 import { legends } from '../../lib/data';
 const base = import.meta.env.BASE_URL;
 const textHref = (id: string) => `${base}teksti/?${new URLSearchParams({ section: id })}`;
@@ -99,83 +100,91 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
       </a>
     </p>
     <div class="themes-toc" data-theme-list>
-      {themes.map((theme) => (
-        <details
-          class="theme-chapter"
-          data-theme-id={theme.id}
-          data-volume={theme.volume}
-          data-title-lv={theme.title.lv || ''}
-          data-title-de={theme.title.de || theme.title.lv || ''}
-        >
-          <summary>
-            <i data-lucide="chevron-down"></i>
-            <span class="theme-name" data-i18n-skip data-theme-name>
-              {theme.title.lv}
-            </span>
-            <span class="theme-meta">
-              <span class="theme-volume" data-volume-label></span>
-              <span class="theme-count">
-                {theme.count.toLocaleString('lv-LV')} <span data-i18n="themes.records">teikas</span>
+      {themes.map((theme) =>
+        hasSingleSubsection(theme) ? (
+          <div
+            class="theme-chapter"
+            data-theme-id={theme.id}
+            data-volume={theme.volume}
+            data-title-lv={theme.title.lv || ''}
+            data-title-de={theme.title.de || theme.title.lv || ''}
+          >
+            <div class="theme-head">
+              <a class="theme-name" href={textHref(theme.id)} data-i18n-skip data-theme-name>
+                {theme.title.lv}
+              </a>
+              <span class="theme-meta">
+                <span class="theme-volume" data-volume-label></span>
+                <span class="theme-count">
+                  {theme.count.toLocaleString('lv-LV')}{' '}
+                  <span data-i18n="themes.records">teikas</span>
+                </span>
               </span>
-            </span>
-          </summary>
-          <div class="theme-body">
-            <nav
-              class="theme-actions exploration-actions"
-              aria-label="Skatīt tēmu"
-              data-i18n-ariaLabel="themes.viewTheme"
-            >
-              {actions(theme).map((action) => (
-                <a
-                  href={action.href}
-                  aria-label={action.label}
-                  data-tooltip={action.label}
-                  data-i18n-ariaLabel={action.key}
-                  data-i18n-dataTooltip={action.key}
-                >
-                  <i data-lucide={action.icon} aria-hidden="true"></i>
-                </a>
-              ))}
-            </nav>
-            <ul class="theme-sections">
-              {theme.sections.map((section) => (
-                <li
-                  data-theme-section
-                  data-title-lv={section.title.lv || ''}
-                  data-title-de={section.title.de || section.title.lv || ''}
-                >
-                  <a
-                    class="section-name"
-                    href={textHref(section.id)}
-                    data-i18n-skip
-                    data-section-name
-                  >
-                    {section.title.lv}
-                  </a>
-                  <span class="section-count">{section.count.toLocaleString('lv-LV')}</span>
-                  <nav
-                    class="theme-actions exploration-actions section-actions"
-                    aria-label={section.title.lv}
-                    data-section-actions
-                  >
-                    {actions(theme, section.id).map((action) => (
-                      <a
-                        href={action.href}
-                        aria-label={action.label}
-                        data-tooltip={action.label}
-                        data-i18n-ariaLabel={action.key}
-                        data-i18n-dataTooltip={action.key}
-                      >
-                        <i data-lucide={action.icon} aria-hidden="true"></i>
-                      </a>
-                    ))}
-                  </nav>
-                </li>
-              ))}
-            </ul>
+              <ThemeActions
+                class="theme-actions exploration-actions"
+                aria-label={theme.title.lv}
+                data-theme-actions=""
+                actions={actions(theme)}
+              />
+            </div>
           </div>
-        </details>
-      ))}
+        ) : (
+          <details
+            class="theme-chapter"
+            data-theme-id={theme.id}
+            data-volume={theme.volume}
+            data-title-lv={theme.title.lv || ''}
+            data-title-de={theme.title.de || theme.title.lv || ''}
+          >
+            <summary>
+              <i data-lucide="chevron-down"></i>
+              <span class="theme-name" data-i18n-skip data-theme-name>
+                {theme.title.lv}
+              </span>
+              <span class="theme-meta">
+                <span class="theme-volume" data-volume-label></span>
+                <span class="theme-count">
+                  {theme.count.toLocaleString('lv-LV')}{' '}
+                  <span data-i18n="themes.records">teikas</span>
+                </span>
+              </span>
+            </summary>
+            <div class="theme-body">
+              <ThemeActions
+                class="theme-actions exploration-actions"
+                aria-label="Skatīt tēmu"
+                data-i18n-ariaLabel="themes.viewTheme"
+                actions={actions(theme)}
+              />
+              <ul class="theme-sections">
+                {theme.sections.map((section) => (
+                  <li
+                    data-theme-section
+                    data-title-lv={section.title.lv || ''}
+                    data-title-de={section.title.de || section.title.lv || ''}
+                  >
+                    <a
+                      class="section-name"
+                      href={textHref(section.id)}
+                      data-i18n-skip
+                      data-section-name
+                    >
+                      {section.title.lv}
+                    </a>
+                    <span class="section-count">{section.count.toLocaleString('lv-LV')}</span>
+                    <ThemeActions
+                      class="theme-actions exploration-actions section-actions"
+                      aria-label={section.title.lv}
+                      data-section-actions=""
+                      actions={actions(theme, section.id)}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </details>
+        ),
+      )}
     </div>
     <p class="themes-empty" data-theme-empty hidden role="status" data-i18n="themes.empty">
       Neviena tēma nav atrasta. Maini meklējamo vārdu.
@@ -187,7 +196,11 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
   <script>
     import ui from '../../i18n/ui.json';
     const list = document.querySelector<HTMLElement>('[data-theme-list]')!;
-    const chapters = [...list.querySelectorAll<HTMLDetailsElement>('[data-theme-id]')];
+    // A theme with one subsection is a plain card: it has nothing to expand.
+    const chapters = [...list.querySelectorAll<HTMLElement>('[data-theme-id]')];
+    const expandable = chapters.filter(
+      (chapter): chapter is HTMLDetailsElement => chapter instanceof HTMLDetailsElement,
+    );
     const search = document.querySelector<HTMLInputElement>('[data-theme-search]')!;
     const fullTextSearch = document.querySelector<HTMLAnchorElement>('[data-full-text-search]')!;
     const textBrowserUrl = fullTextSearch.href;
@@ -272,8 +285,9 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
       for (const chapter of ordered) {
         const parentMatches =
           !term || fold(`${chapter.dataset.titleLv} ${chapter.dataset.titleDe}`).includes(term);
-        let matches = 0;
-        for (const row of chapter.querySelectorAll<HTMLElement>('[data-theme-section]')) {
+        const rows = chapter.querySelectorAll<HTMLElement>('[data-theme-section]');
+        let matches = rows.length ? 0 : Number(parentMatches);
+        for (const row of rows) {
           row.hidden =
             !parentMatches && !fold(`${row.dataset.titleLv} ${row.dataset.titleDe}`).includes(term);
           if (!row.hidden) matches++;
@@ -281,9 +295,12 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
           row.querySelector('nav')?.setAttribute('aria-label', label(row));
         }
         chapter.hidden = !matches;
-        const shouldOpen =
-          (!!term && searchExpanded && !chapter.hidden) || opened.has(chapter.dataset.themeId!);
-        if (chapter.open !== shouldOpen) chapter.open = shouldOpen;
+        if (chapter instanceof HTMLDetailsElement) {
+          const shouldOpen =
+            (!!term && searchExpanded && !chapter.hidden) || opened.has(chapter.dataset.themeId!);
+          if (chapter.open !== shouldOpen) chapter.open = shouldOpen;
+        }
+        chapter.querySelector('[data-theme-actions]')?.setAttribute('aria-label', label(chapter));
         highlight(chapter.querySelector<HTMLElement>('[data-theme-name]')!, label(chapter), term);
         chapter.querySelector<HTMLElement>('[data-volume-label]')!.textContent = tr(
           'themes.volume',
@@ -294,7 +311,7 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
       empty.hidden = chapters.some((chapter) => !chapter.hidden);
       rendering = false;
     }
-    chapters.forEach((chapter) =>
+    expandable.forEach((chapter) =>
       chapter.addEventListener('toggle', () => {
         if (rendering || search.value.trim()) return;
         chapter.open
@@ -313,7 +330,7 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
       save();
     });
     document.querySelector('[data-expand-all]')!.addEventListener('click', () => {
-      chapters
+      expandable
         .filter((chapter) => !chapter.hidden)
         .forEach((chapter) => {
           opened.add(chapter.dataset.themeId!);
@@ -548,6 +565,30 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
       font-variant-numeric: tabular-nums;
     }
 
+    /* A theme with one subsection: its name, counts and links in one line, aligned with the
+       names of the cards that expand. */
+    .theme-head {
+      display: flex;
+      gap: 0.85rem;
+      align-items: center;
+      min-height: 64px;
+      padding: 0.8rem 1.1rem 0.8rem 2.95rem;
+    }
+
+    .theme-head .theme-name {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .theme-head .theme-name:is(:hover, :focus-visible) {
+      color: var(--pin);
+      text-decoration: none;
+    }
+
+    .theme-head .theme-actions {
+      padding: 0;
+    }
+
     .theme-body {
       padding: 0 1.15rem 0.8rem 2.95rem;
     }
@@ -658,6 +699,17 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
         font-size: var(--text-xs);
       }
 
+      .theme-head {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.45rem 0.65rem;
+        padding: 0.85rem 0.85rem 0.5rem 2.5rem;
+      }
+
+      .theme-head .theme-meta {
+        grid-column: 1;
+      }
+
       .theme-body {
         padding: 0 0.85rem 0.65rem 2.5rem;
       }
@@ -685,8 +737,7 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
 
     @media (prefers-reduced-motion: reduce) {
       .theme-chapter,
-      .theme-name,
-      .theme-actions a {
+      .theme-name {
         transition: none;
       }
     }
