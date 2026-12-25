@@ -50,16 +50,30 @@
   box-shadow: none;
 }
 
+/*
+ * A menu of the network panel shows its name, the chosen value and the arrow in one line of a box
+ * with a fixed width. When they do not fit (a long name in German, A+), the name is cut with "…":
+ * the value stays whole up to a share of the box, and the arrow never leaves the box. The spaces
+ * between the three are margins (not the gap of the box) so that the one before the value can be
+ * smaller than the one before the arrow when the line is tight.
+ */
+:root body .platform-filter-panel .ml-select-trigger {
+  gap: 0;
+}
+
 .platform-filter-panel .ml-select-label {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-right: 8px;
 }
 
 .platform-filter-panel .ml-select-value {
-  margin-left: auto;
+  flex: 0 0 auto;
+  max-width: 55%;
+  margin: 0 12px 0 auto;
   color: var(--muted);
   font-size: var(--text-xs);
   text-align: right;
-  min-width: 0;
 }
 
 .platform-filter-panel .ml-select-trigger > svg {
