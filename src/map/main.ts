@@ -332,18 +332,6 @@ let pointStyle = legendContext ? 'rays' : params.get('pointStyle') === 'rays' ? 
 page.querySelector<HTMLInputElement>(
   `[data-point-style-choice] input[value="${pointStyle}"]`,
 )!.checked = true;
-const syncPointStyleText = () => {
-  const pointText = page.querySelector<HTMLElement>('.point-key span:last-child')!,
-    noteText = page.querySelector<HTMLElement>('.overlap-key')!,
-    pointKey = pointStyle === 'rays' ? 'map.rayLegend' : 'map.bubbleLegend',
-    noteKey = pointStyle === 'rays' ? 'map.rayExplanation' : 'map.bubbleExplanation';
-  page.dataset.pointStyle = pointStyle;
-  pointText.dataset.i18n = pointKey;
-  noteText.dataset.i18n = noteKey;
-  pointText.textContent = tr(pointKey);
-  noteText.textContent = tr(noteKey);
-};
-syncPointStyleText();
 const syncBasemapMenu = () => {
   const options = page.querySelectorAll<HTMLButtonElement>('[data-basemap-option]');
   options.forEach((option) =>
@@ -2333,7 +2321,6 @@ const syncPointStyleLayers = () => {
     .forEach((input) => {
       input.checked = input.value === pointStyle;
     });
-  page.dataset.pointStyle = pointStyle;
   const pointModeActive = legendMapActive(),
     detailActive = clusterDetailActive(),
     pointLayersVisible = pointModeActive || detailActive;
@@ -2435,7 +2422,6 @@ const setMapMode = (mode: string, save = true) => {
     .forEach((control) => (control.hidden = !legendMapActive()));
   heatKey.hidden = mode !== 'heatmap';
   networkToolbar.hidden = mode !== 'network';
-  page.querySelector<HTMLElement>('[data-map-legend]')!.dataset.mode = mode;
   if (
     (legendMapActive() || clusterDetailActive()) &&
     Math.abs(map.getZoom() - pointSpreadZoom) >= 0.2
@@ -4233,7 +4219,6 @@ page
     input.addEventListener('change', () => {
       if (!input.checked) return;
       pointStyle = input.value;
-      syncPointStyleText();
       pointSpreadZoom = -1;
       updatePointSources();
       syncPointStyleLayers();
@@ -4501,7 +4486,6 @@ const translate = () => {
       const value = label.querySelector<HTMLInputElement>('input')!.value;
       label.querySelector('span')!.textContent = tr(`map.translation.${value}`);
     });
-  syncPointStyleText();
   updateCount();
   syncControls();
   syncFilterInterface();

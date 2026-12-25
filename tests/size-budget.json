@@ -25,8 +25,8 @@
   },
   "longFiles": {
     "src/styles/polish.css": 5833,
-    "src/map/main.ts": 4566,
-    "src/map/style.css": 2950,
+    "src/map/main.ts": 4550,
+    "src/map/style.css": 2827,
     "src/network/style.css": 2289,
     "src/pages/teksti/index.astro": 1809,
     "src/network/network.ts": 1330,
@@ -48,7 +48,7 @@
   },
   "repeatedSelectors": {
     "src/styles/polish.css": 149,
-    "src/map/style.css": 28,
+    "src/map/style.css": 25,
     "src/network/style.css": 14,
     "src/styles/exploration.css": 13,
     "src/styles/global.css": 10,
