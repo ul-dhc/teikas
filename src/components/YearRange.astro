@@ -16,7 +16,7 @@ const mark = (suffix: string) => ({ [`data-${name}-${suffix}`]: '' });
   <span>–</span>
   <output {...mark('to')}>{max}</output>
 </div>
-<div class="dual-range">
+<div class="dual-range" style="--range-left:0%;--range-right:0%">
   <span class="range-track" aria-hidden="true"></span>
   <input
     type="range"
