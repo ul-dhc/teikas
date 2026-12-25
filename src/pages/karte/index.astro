@@ -3,6 +3,8 @@
 // map/main.ts; the map data is embedded in the page as JSON.
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { mapData } from '../../map/data';
+import uiTranslations from '../../i18n/ui.json';
+import { translateKey } from '../../lib/ui-text';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import '../../map/style.css';
 import '../../styles/exploration.css';
@@ -280,7 +282,12 @@ const mapUndatedPercent = Math.round(
             <label class="undated-toggle">
               <input type="checkbox" data-map-undated checked />
               <span data-i18n="map.includeUndated">Iekļaut nedatētās teikas</span>
-              <small data-map-undated-note></small>
+              <small data-map-undated-note>
+                {translateKey(uiTranslations, 'lv', 'map.undatedNote', {
+                  count: mapUndatedCount,
+                  percent: mapUndatedPercent,
+                })}
+              </small>
             </label>
           </fieldset>
         </form>
