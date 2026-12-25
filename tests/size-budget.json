@@ -6,7 +6,7 @@
     "src/map/main.ts:applyTheme": 486,
     "src/network/dashboard.ts:createDashboard": 452,
     "src/network/network.ts:mount": 320,
-    "src/network/network.ts:attach": 251,
+    "src/network/network.ts:attach": 246,
     "src/scripts/legend-exploration.ts:renderLegendExploration": 185,
     "src/map/main.ts:updatePointCenterSelection": 180,
     "src/network/select-menu.ts:open": 161,
