@@ -73,7 +73,7 @@ export function createNetwork({
     labelChoice: LabelChoice = 'auto',
     nodeSize = 1,
     textSize = 1,
-    filtersOpen = !matchMedia('(max-width:700px)').matches;
+    filtersOpen = !matchMedia('(max-width:850px)').matches; // a closed drawer up to 850px
   let palette = 'troll',
     threadBrightness = 1,
     sizeMode = 'connections';

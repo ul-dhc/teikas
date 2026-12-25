@@ -2,6 +2,7 @@
 // Map page (karte/): the frame with filters, toolbar and legend. The map itself is run by
 // map/main.ts; the map data is embedded in the page as JSON.
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import YearRange from '../../components/YearRange.astro';
 import { mapData } from '../../map/data';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import '../../map/style.css';
@@ -251,32 +252,7 @@ const mapUndatedPercent = Math.round(
           </details>
           <fieldset class="timeline">
             <legend data-i18n="map.timeRange">Ieraksta vai avota gads</legend>
-            <div class="timeline-values">
-              <output data-map-year-from>{mapMinYear}</output>
-              <span>–</span>
-              <output data-map-year-to>{mapMaxYear}</output>
-            </div>
-            <div class="dual-range">
-              <span class="range-track" aria-hidden="true"></span>
-              <input
-                type="range"
-                min={mapMinYear}
-                max={mapMaxYear}
-                value={mapMinYear}
-                data-map-year-from-input
-                aria-label="No gada"
-                data-i18n-aria-label="map.yearFrom"
-              />
-              <input
-                type="range"
-                min={mapMinYear}
-                max={mapMaxYear}
-                value={mapMaxYear}
-                data-map-year-to-input
-                aria-label="Līdz gadam"
-                data-i18n-aria-label="map.yearTo"
-              />
-            </div>
+            <YearRange name="map-year" min={mapMinYear} max={mapMaxYear} />
             <label class="undated-toggle">
               <input type="checkbox" data-map-undated checked />
               <span data-i18n="map.includeUndated">Iekļaut nedatētās teikas</span>
