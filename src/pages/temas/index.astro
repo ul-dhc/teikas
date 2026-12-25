@@ -560,8 +560,12 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
       text-decoration: none;
     }
 
+    /* The links are 44px high, taller than the text of the row. Their negative margin takes
+       half of that off on each side, so they do not make the card taller than a card that
+       expands (its height comes from the text and the minimum height above). */
     .theme-head .theme-actions {
       padding: 0;
+      margin-block: -22px;
     }
 
     .theme-body {
@@ -683,6 +687,10 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
 
       .theme-head .theme-meta {
         grid-column: 1;
+      }
+
+      .theme-head .theme-actions {
+        margin-block: 0;
       }
 
       .theme-body {
