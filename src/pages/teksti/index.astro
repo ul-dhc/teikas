@@ -10,6 +10,9 @@ import uiTranslations from '../../i18n/ui.json';
 import { defaultPageSize, resultCard } from '../../lib/result-card';
 import { translateKey } from '../../lib/ui-text';
 const base = import.meta.env.BASE_URL;
+// A text of the interface in Latvian, the language the page is built in.
+const lvText = (key: string, values?: Record<string, string | number>) =>
+  translateKey(uiTranslations, 'lv', key, values);
 // The first rows of the list, written into the page (see "First frame" in the markup). The page
 // starts with the texts in this order, 20 to a page, for a reader of Latvian: for each language
 // of the texts there is one set, and the one that fits is chosen when the page is read.
@@ -26,7 +29,7 @@ const firstRows = Object.fromEntries(
           record,
           {
             base,
-            tr: (key, values) => translateKey(uiTranslations, 'lv', key, values),
+            tr: lvText,
             mode,
             view: 'list',
             terms: [],
@@ -303,6 +306,41 @@ const unknownPersonValue = '__unknown__';
           </label>
         </fieldset>
       </form>
+      {/* The download menu and its hint, as the script leaves them before the first search:
+          closed and disabled, because nothing is selected yet. The script fills in the
+          texts again when the language changes. */}
+      <details class="download-menu" data-has-selection="false" data-disabled="true">
+        <summary aria-label={lvText('browser.download')} aria-disabled="true">
+          <i data-lucide="download"></i>
+          <span>{lvText('browser.download')}</span>
+          <i data-lucide="chevron-down"></i>
+        </summary>
+        <div class="download-options">
+          <fieldset class="download-citation" hidden>
+            <legend>{lvText('browser.citation')}</legend>
+            <label>
+              <input type="radio" name="download-citation" value="clarin" checked />
+              <span>CLARIN-LV</span>
+            </label>
+            <label>
+              <input type="radio" name="download-citation" value="site" />
+              <span>Teikas</span>
+            </label>
+          </fieldset>
+          <div class="download-formats">
+            <button type="button" data-download-format="csv" disabled>
+              CSV
+            </button>
+            <button type="button" data-download-format="txt" disabled>
+              TXT
+            </button>
+            <button type="button" data-download-format="json" disabled>
+              JSON
+            </button>
+          </div>
+        </div>
+      </details>
+      <p class="download-hint">{lvText('browser.downloadHint')}</p>
     </aside>
     <div class="browser-main">
       <a class="back-link icon-link themes-return" href={`${base}temas/`} data-themes-return hidden>
@@ -588,14 +626,8 @@ const unknownPersonValue = '__unknown__';
     copySelectionButton.className = 'clear-pins copy-selection-link';
     copySelectionButton.innerHTML = '<i data-lucide="link"></i><span></span>';
     openPinsButton.insertAdjacentElement('afterend', copySelectionButton);
-    const downloadMenu = document.createElement('details');
-    downloadMenu.className = 'download-menu';
-    downloadMenu.innerHTML =
-      '<summary><i data-lucide="download"></i><span></span><i data-lucide="chevron-down"></i></summary><div class="download-options"><fieldset class="download-citation"><legend></legend><label><input type="radio" name="download-citation" value="clarin" checked><span>CLARIN-LV</span></label><label><input type="radio" name="download-citation" value="site"><span>Teikas</span></label></fieldset><div class="download-formats"><button type="button" data-download-format="csv">CSV</button><button type="button" data-download-format="txt">TXT</button><button type="button" data-download-format="json">JSON</button></div></div>';
-    filterSidebar.append(downloadMenu);
-    const downloadHint = document.createElement('p');
-    downloadHint.className = 'download-hint';
-    downloadMenu.insertAdjacentElement('afterend', downloadHint);
+    const downloadMenu = filterSidebar.querySelector<HTMLDetailsElement>('.download-menu')!,
+      downloadHint = filterSidebar.querySelector<HTMLElement>('.download-hint')!;
     // ---- State: chosen filters, pins, view ----
     type MultiType = 'theme' | 'narrator' | 'collector' | 'place' | 'volume';
     const unknownPerson = '__unknown__',
