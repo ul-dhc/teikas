@@ -176,9 +176,13 @@
   line-height: 1.5;
   color: var(--muted);
 }
-/* Network filters and visualization are separate cards, as on the map. */
+/*
+ * Network filters and visualization are separate cards, as on the map. The column of the filters
+ * grows with A+, as the names of its menus do, and is never narrower than at the normal text size
+ * (248px): the borders, spaces and arrows inside the menus do not shrink with A−.
+ */
 .ml-data-page .ml-network-workspace {
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: max(15.5rem, 248px) minmax(0, 1fr);
   gap: 1rem;
   border: 0;
   border-radius: 0;
