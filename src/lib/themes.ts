@@ -1,5 +1,6 @@
 // Builds the theme tree of the themes page (temas/) from the text ids.
 import { legends, type Localized } from './data';
+import { normalizeSearch } from './search';
 
 type Section = { id: string; title: Localized; count: number };
 type Theme = {
@@ -47,3 +48,16 @@ for (const legend of legends) {
 export const themes = [...grouped.values()].sort((a, b) => a.id.localeCompare(b.id));
 for (const theme of themes) theme.sections.sort((a, b) => a.id.localeCompare(b.id));
 export const subsectionCount = sections.size;
+
+// A theme whose only subsection is the theme itself: same title (ignoring case and diacritics,
+// so "Vaŗavīksne" = "Varavīksne") and therefore the same texts. Its card has nothing to expand.
+export const hasSingleSubsection = (theme: Theme) => {
+  const [only] = theme.sections;
+  const same = (a?: string | null, b?: string | null) =>
+    normalizeSearch(a || '') === normalizeSearch(b || '');
+  return (
+    theme.sections.length === 1 &&
+    same(only.title.lv, theme.title.lv) &&
+    same(only.title.de || only.title.lv, theme.title.de || theme.title.lv)
+  );
+};

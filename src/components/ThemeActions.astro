@@ -1,0 +1,25 @@
+---
+// The icon links that open a theme or one of its subsections as texts, map, network and data
+// overview: one place for the markup of the themes page (temas/).
+import type { HTMLAttributes } from 'astro/types';
+
+type Action = { href: string; icon: string; label: string; key: string };
+interface Props extends HTMLAttributes<'nav'> {
+  actions: Action[];
+}
+const { actions, ...attrs } = Astro.props;
+---
+
+<nav {...attrs}>
+  {actions.map((action) => (
+    <a
+      href={action.href}
+      aria-label={action.label}
+      data-tooltip={action.label}
+      data-i18n-ariaLabel={action.key}
+      data-i18n-dataTooltip={action.key}
+    >
+      <i data-lucide={action.icon} aria-hidden="true"></i>
+    </a>
+  ))}
+</nav>
