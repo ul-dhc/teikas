@@ -2,9 +2,15 @@
 // Themes page (temas/): the tree of chapters and subsections with links to their texts,
 // map, network and overview. Search, sorting and open chapters are remembered for the visit.
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import uiTranslations from '../../i18n/ui.json';
+import { translateKey } from '../../lib/ui-text';
 import { themes, subsectionCount } from '../../lib/themes';
 import { legends } from '../../lib/data';
 const base = import.meta.env.BASE_URL;
+// The page is built in Latvian, so the volume is in the HTML already; the script writes the
+// same text again, in the language of the reader (without it the badge was empty at first).
+const volumeLabel = (volume: string) =>
+  translateKey(uiTranslations, 'lv', 'themes.volume', { value: volume });
 const textHref = (id: string) => `${base}teksti/?${new URLSearchParams({ section: id })}`;
 const mapHref = (theme: (typeof themes)[number], section?: string) =>
   `${base}karte/?${new URLSearchParams({ theme: theme.title.lv || '', volume: theme.volume, ...(section ? { section } : {}) })}`;
@@ -113,7 +119,9 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
               {theme.title.lv}
             </span>
             <span class="theme-meta">
-              <span class="theme-volume" data-volume-label></span>
+              <span class="theme-volume" data-volume-label>
+                {volumeLabel(theme.volume)}
+              </span>
               <span class="theme-count">
                 {theme.count.toLocaleString('lv-LV')} <span data-i18n="themes.records">teikas</span>
               </span>
