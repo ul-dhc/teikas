@@ -194,7 +194,8 @@
   }
 }
 
-@media (max-width: 700px) {
+/* Up to 850px the network filters are a drawer over the graph (data-workspace.css), so it is opaque. */
+@media (max-width: 850px) {
   .ml-data-page .ml-network-workspace {
     grid-template-columns: minmax(0, 1fr);
   }

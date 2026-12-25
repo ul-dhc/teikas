@@ -4,6 +4,7 @@
 // Other pages link here with filters in the address (?theme=, ?selection=, ?q= ...).
 import { comparePersonNames } from '../../lib/person-name-order.js';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import YearRange from '../../components/YearRange.astro';
 import { browseRecords, volumes } from '../../lib/data';
 const base = import.meta.env.BASE_URL;
 const people = [...new Set(browseRecords.map((r) => r.narrator).filter(Boolean))].sort(
@@ -261,16 +262,7 @@ const unknownPersonValue = '__unknown__';
         </details>
         <fieldset class="timeline">
           <legend>Laika nogrieznis</legend>
-          <div class="timeline-values">
-            <output data-year-from>{minYear}</output>
-            <span>–</span>
-            <output data-year-to>{maxYear}</output>
-          </div>
-          <div class="dual-range">
-            <span class="range-track" aria-hidden="true"></span>
-            <input id="year-from" type="range" min={minYear} max={maxYear} value={minYear} />
-            <input id="year-to" type="range" min={minYear} max={maxYear} value={maxYear} />
-          </div>
+          <YearRange name="year" min={minYear} max={maxYear} />
           <label class="undated-toggle">
             <input id="include-undated" type="checkbox" checked />
             <span>Iekļaut nedatētos tekstus</span>
@@ -498,8 +490,8 @@ const unknownPersonValue = '__unknown__';
       data = JSON.parse(document.querySelector('#browse-data')!.textContent || '[]') as R[];
     const q = root.querySelector<HTMLInputElement>('#q')!,
       searchHelp = root.querySelector<HTMLElement>('#search-help')!,
-      yearFrom = root.querySelector<HTMLInputElement>('#year-from')!,
-      yearTo = root.querySelector<HTMLInputElement>('#year-to')!,
+      yearFrom = root.querySelector<HTMLInputElement>('[data-year-from-input]')!,
+      yearTo = root.querySelector<HTMLInputElement>('[data-year-to-input]')!,
       includeUndated = root.querySelector<HTMLInputElement>('#include-undated')!,
       includeUnknownPlace = root.querySelector<HTMLInputElement>('#include-unknown-place')!,
       timeline = yearFrom.closest<HTMLElement>('.timeline')!;

@@ -40,6 +40,7 @@ import {
   visibleNetworkEdges,
 } from './networks.js';
 import { installUncertaintyStrokes } from './uncertainty';
+import { latviaBounds } from './latvia-view';
 import { addSourcesControl } from './sources-control';
 import { placeProfileMarkup, placeProfileSelection, pointCoordinateKey } from './place-profile';
 import type {
@@ -498,13 +499,12 @@ centerMapButton.setAttribute('aria-label', tr('map.resetExtent'));
 centerMapButton.dataset.tooltip = tr('map.resetExtent');
 centerMapButton.innerHTML = '<i data-lucide="locate-fixed"></i>';
 (window as any).renderLucideIcons?.();
-// Zooms so that all places are in view.
-const resetExtent = () => {
-  const bounds = new maplibregl.LngLatBounds();
-  dataset.legends.features.forEach((feature) => bounds.extend(feature.geometry.coordinates));
-  if (!bounds.isEmpty())
-    map.fitBounds(bounds, { padding: { top: 80, right: 45, bottom: 70, left: 45 }, duration: 0 });
-};
+// Zooms to Latvia: the view the map opens with.
+const resetExtent = () =>
+  map.fitBounds(latviaBounds, {
+    padding: { top: 80, right: 45, bottom: 70, left: 45 },
+    duration: 0,
+  });
 centerMapButton.addEventListener('click', resetExtent);
 navigationGroup?.append(centerMapButton);
 const uncertaintyButton = document.createElement('button');

@@ -73,7 +73,8 @@ export function createNetwork({
     labelChoice: LabelChoice = 'auto',
     nodeSize = 1,
     textSize = 1,
-    filtersOpen = !matchMedia('(max-width:700px)').matches;
+    filtersDrawer = matchMedia('(max-width:850px)').matches, // up to 850px: a drawer over the graph
+    filtersOpen = !filtersDrawer;
   let palette = 'troll',
     threadBrightness = 1,
     sizeMode = 'connections';
@@ -425,6 +426,10 @@ export function createNetwork({
   // HTML of the whole workspace: toolbar, filter column and the drawing.
   function render(rows: any[], filterHtml: string, textsOpen = false, downloadHtml = '') {
     cancelAnimationFrame(frame);
+    if (matchMedia('(max-width:850px)').matches !== filtersDrawer) {
+      filtersDrawer = !filtersDrawer;
+      filtersOpen = !filtersDrawer; // the window crossed the breakpoint: the filters start over
+    }
     const selectedNodes = selectionNodeIds(selection);
     graph =
       layout === 'bipartite'
@@ -877,12 +882,7 @@ export function createNetwork({
           items[0]?.focus();
         }
       }
-      if (
-        presentation &&
-        filtersOpen &&
-        matchMedia('(max-width:850px)').matches &&
-        event.key === 'Escape'
-      ) {
+      if (presentation && filtersOpen && filtersDrawer && event.key === 'Escape') {
         event.preventDefault();
         filtersOpen = false;
         commit();
