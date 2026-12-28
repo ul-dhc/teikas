@@ -909,26 +909,6 @@
     "de": "Blasen",
     "en": "Bubbles"
   },
-  "map.rayLegend": {
-    "lv": "Viens stars = viena teika",
-    "de": "Ein Strahl = eine Sage",
-    "en": "One ray = one legend"
-  },
-  "map.rayExplanation": {
-    "lv": "Centra punkts = vieta; katrs stars ved uz vienu teiku.",
-    "de": "Mittelpunkt = Ort; jeder Strahl führt zu einer Sage.",
-    "en": "Center point = place; each ray leads to one legend."
-  },
-  "map.bubbleLegend": {
-    "lv": "Viens burbulis = viena teika",
-    "de": "Eine Blase = eine Sage",
-    "en": "One bubble = one legend"
-  },
-  "map.bubbleExplanation": {
-    "lv": "Centra burbulis = vieta; mazais burbulis un stars = teika.",
-    "de": "Zentrale Blase = Ort; kleine Blase und Strahl = Sage.",
-    "en": "Center bubble = place; small bubble and ray = legend."
-  },
   "map.geography": {
     "lv": "Ģeogrāfiskais fons",
     "de": "Geografischer Hintergrund",
@@ -1079,11 +1059,6 @@
     "de": "Sagenpunkte",
     "en": "Legend points"
   },
-  "map.oneLegendPoint": {
-    "lv": "Viens punkts = viena teika",
-    "de": "Ein Punkt = eine Sage",
-    "en": "One point = one legend"
-  },
   "map.intensity": {
     "lv": "Intensitāte",
     "de": "Intensität",
@@ -1163,11 +1138,6 @@
     "lv": "Aptvērums",
     "de": "Radius",
     "en": "Radius"
-  },
-  "map.overlapNote": {
-    "lv": "Ārējais aplis = vieta; gredzens = teika; līnija piesaista teiku vietas koordinātai.",
-    "de": "Äußerer Kreis = Ort; Ring = Sage; die Linie verbindet die Sage mit der Ortskoordinate.",
-    "en": "Outer circle = place; ring = legend; a line ties the legend to the place coordinate."
   },
   "map.pointPlaceCollection": {
     "lv": "Teiku kopa",
@@ -1608,11 +1578,6 @@
     "lv": "Intensitātes apvidus",
     "de": "Dichtegebiet",
     "en": "Density area"
-  },
-  "map.legendTitle": {
-    "lv": "Apzīmējumi",
-    "de": "Legende",
-    "en": "Legend"
   },
   "map.basemapStandard": {
     "lv": "Teikas Standard",

@@ -1,0 +1,39 @@
+---
+// The year range of a filter panel: the two years above, and the two sliders over one track.
+// Scripts find the parts by `data-<name>-from` and `data-<name>-to` (the years) and by
+// `data-<name>-from-input` and `data-<name>-to-input` (the sliders).
+interface Props {
+  name: string;
+  min: number;
+  max: number;
+}
+const { name, min, max } = Astro.props;
+const mark = (suffix: string) => ({ [`data-${name}-${suffix}`]: '' });
+---
+
+<div class="timeline-values">
+  <output {...mark('from')}>{min}</output>
+  <span>–</span>
+  <output {...mark('to')}>{max}</output>
+</div>
+<div class="dual-range" style="--range-left:0%;--range-right:0%">
+  <span class="range-track" aria-hidden="true"></span>
+  <input
+    type="range"
+    min={min}
+    max={max}
+    value={min}
+    aria-label="No gada"
+    data-i18n-aria-label="map.yearFrom"
+    {...mark('from-input')}
+  />
+  <input
+    type="range"
+    min={min}
+    max={max}
+    value={max}
+    aria-label="Līdz gadam"
+    data-i18n-aria-label="map.yearTo"
+    {...mark('to-input')}
+  />
+</div>

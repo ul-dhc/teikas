@@ -40,6 +40,7 @@ import {
   visibleNetworkEdges,
 } from './networks.js';
 import { installUncertaintyStrokes } from './uncertainty';
+import { latviaBounds } from './latvia-view';
 import { addSourcesControl } from './sources-control';
 import { placeProfileMarkup, placeProfileSelection, pointCoordinateKey } from './place-profile';
 import type {
@@ -331,18 +332,6 @@ let pointStyle = legendContext ? 'rays' : params.get('pointStyle') === 'rays' ? 
 page.querySelector<HTMLInputElement>(
   `[data-point-style-choice] input[value="${pointStyle}"]`,
 )!.checked = true;
-const syncPointStyleText = () => {
-  const pointText = page.querySelector<HTMLElement>('.point-key span:last-child')!,
-    noteText = page.querySelector<HTMLElement>('.overlap-key')!,
-    pointKey = pointStyle === 'rays' ? 'map.rayLegend' : 'map.bubbleLegend',
-    noteKey = pointStyle === 'rays' ? 'map.rayExplanation' : 'map.bubbleExplanation';
-  page.dataset.pointStyle = pointStyle;
-  pointText.dataset.i18n = pointKey;
-  noteText.dataset.i18n = noteKey;
-  pointText.textContent = tr(pointKey);
-  noteText.textContent = tr(noteKey);
-};
-syncPointStyleText();
 const syncBasemapMenu = () => {
   const options = page.querySelectorAll<HTMLButtonElement>('[data-basemap-option]');
   options.forEach((option) =>
@@ -498,13 +487,12 @@ centerMapButton.setAttribute('aria-label', tr('map.resetExtent'));
 centerMapButton.dataset.tooltip = tr('map.resetExtent');
 centerMapButton.innerHTML = '<i data-lucide="locate-fixed"></i>';
 (window as any).renderLucideIcons?.();
-// Zooms so that all places are in view.
-const resetExtent = () => {
-  const bounds = new maplibregl.LngLatBounds();
-  dataset.legends.features.forEach((feature) => bounds.extend(feature.geometry.coordinates));
-  if (!bounds.isEmpty())
-    map.fitBounds(bounds, { padding: { top: 80, right: 45, bottom: 70, left: 45 }, duration: 0 });
-};
+// Zooms to Latvia: the view the map opens with.
+const resetExtent = () =>
+  map.fitBounds(latviaBounds, {
+    padding: { top: 80, right: 45, bottom: 70, left: 45 },
+    duration: 0,
+  });
 centerMapButton.addEventListener('click', resetExtent);
 navigationGroup?.append(centerMapButton);
 const uncertaintyButton = document.createElement('button');
@@ -2333,7 +2321,6 @@ const syncPointStyleLayers = () => {
     .forEach((input) => {
       input.checked = input.value === pointStyle;
     });
-  page.dataset.pointStyle = pointStyle;
   const pointModeActive = legendMapActive(),
     detailActive = clusterDetailActive(),
     pointLayersVisible = pointModeActive || detailActive;
@@ -2435,7 +2422,6 @@ const setMapMode = (mode: string, save = true) => {
     .forEach((control) => (control.hidden = !legendMapActive()));
   heatKey.hidden = mode !== 'heatmap';
   networkToolbar.hidden = mode !== 'network';
-  page.querySelector<HTMLElement>('[data-map-legend]')!.dataset.mode = mode;
   if (
     (legendMapActive() || clusterDetailActive()) &&
     Math.abs(map.getZoom() - pointSpreadZoom) >= 0.2
@@ -4233,7 +4219,6 @@ page
     input.addEventListener('change', () => {
       if (!input.checked) return;
       pointStyle = input.value;
-      syncPointStyleText();
       pointSpreadZoom = -1;
       updatePointSources();
       syncPointStyleLayers();
@@ -4501,7 +4486,6 @@ const translate = () => {
       const value = label.querySelector<HTMLInputElement>('input')!.value;
       label.querySelector('span')!.textContent = tr(`map.translation.${value}`);
     });
-  syncPointStyleText();
   updateCount();
   syncControls();
   syncFilterInterface();

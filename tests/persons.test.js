@@ -1,7 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { buildProfiles, matchingRecords, matchPerson, textsHref } from '../src/persons/model.js';
+import {
+  buildProfiles,
+  matchingRecords,
+  matchPerson,
+  personPageSize,
+  resultStatusText,
+  textsHref,
+} from '../src/persons/model.js';
 import { decodeSelection } from '../src/lib/selection.js';
 const read = (name) => JSON.parse(readFileSync(`teikas_json/${name}.json`, 'utf8'));
 const legends = read('legends'),
@@ -228,4 +235,17 @@ test('place search and active filters must apply to the same legend records', ()
     matchPerson(searchPerson, searchRecords, '').records.map((r) => r.id),
     searchPerson.ids,
   );
+});
+
+test('the count above the list has the Latvian singular only for counts ending in 1 but not 11', () => {
+  const text = (count) => resultStatusText(count, 'lv', 'personu ieraksti');
+  assert.equal(text(1), '1 personas ieraksts');
+  assert.equal(text(21), '21 personas ieraksts');
+  assert.equal(text(101), '101 personas ieraksts');
+  for (const count of [0, 2, 10, 11, 111, 1306]) assert.match(text(count), /personu ieraksti$/);
+  assert.equal(text(1306), '1306 personu ieraksti');
+  assert.equal(resultStatusText(1, 'de', 'Personeneinträge'), '1 Personeneinträge');
+  assert.equal(resultStatusText(1306, 'de', 'Personeneinträge'), '1.306 Personeneinträge');
+  assert.equal(resultStatusText(1306, 'en', 'person records'), '1,306 person records');
+  assert.equal(personPageSize, 20);
 });

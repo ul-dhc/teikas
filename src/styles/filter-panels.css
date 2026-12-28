@@ -50,16 +50,30 @@
   box-shadow: none;
 }
 
+/*
+ * A menu of the network panel shows its name, the chosen value and the arrow in one line of a box
+ * with a fixed width. When they do not fit (a long name in German, A+), the name is cut with "…":
+ * the value stays whole up to a share of the box, and the arrow never leaves the box. The spaces
+ * between the three are margins (not the gap of the box) so that the one before the value can be
+ * smaller than the one before the arrow when the line is tight.
+ */
+:root body .platform-filter-panel .ml-select-trigger {
+  gap: 0;
+}
+
 .platform-filter-panel .ml-select-label {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-right: 8px;
 }
 
 .platform-filter-panel .ml-select-value {
-  margin-left: auto;
+  flex: 0 0 auto;
+  max-width: 55%;
+  margin: 0 12px 0 auto;
   color: var(--muted);
   font-size: var(--text-xs);
   text-align: right;
-  min-width: 0;
 }
 
 .platform-filter-panel .ml-select-trigger > svg {
@@ -162,9 +176,13 @@
   line-height: 1.5;
   color: var(--muted);
 }
-/* Network filters and visualization are separate cards, as on the map. */
+/*
+ * Network filters and visualization are separate cards, as on the map. The column of the filters
+ * grows with A+, as the names of its menus do, and is never narrower than at the normal text size
+ * (248px): the borders, spaces and arrows inside the menus do not shrink with A−.
+ */
 .ml-data-page .ml-network-workspace {
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: max(15.5rem, 248px) minmax(0, 1fr);
   gap: 1rem;
   border: 0;
   border-radius: 0;
@@ -194,7 +212,8 @@
   }
 }
 
-@media (max-width: 700px) {
+/* Up to 850px the network filters are a drawer over the graph (data-workspace.css), so it is opaque. */
+@media (max-width: 850px) {
   .ml-data-page .ml-network-workspace {
     grid-template-columns: minmax(0, 1fr);
   }
