@@ -753,6 +753,15 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
       }
     }
 
+    /* On a phone the names of the sections, which a reader taps, get the size of body text, and the
+       sort list gets 16 px like every field (iOS zooms into a field with smaller text). */
+    @media (max-width: 600px) {
+      .section-name,
+      .themes-sort select {
+        font-size: var(--text-md);
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .theme-chapter,
       .theme-name {

@@ -621,3 +621,37 @@
     max-height: var(--map-panel-space, 200px);
   }
 }
+
+/*
+ * Text sizes on a phone (up to 600px). Apple and Google put body text at 16-17 px and the
+ * smallest captions at 12-13 px, and the type scale already gives the captions 13 px here. The
+ * list view of the texts page kept its titles at 14 px and its excerpts at 12 px, which on a phone
+ * made the text people read smaller than a caption should be. iOS also zooms the page when a field
+ * whose text is under 16 px gets focus, so every field is 16 px; the :root in front lets this beat
+ * the sizes that single fields were given.
+ */
+@media (max-width: 600px) {
+  :root
+    :is(
+      input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='hidden']),
+      select,
+      textarea
+    ) {
+    font-size: var(--text-md);
+  }
+
+  .browser[data-view='list'] .result-card h2 {
+    font-size: var(--text-md);
+  }
+
+  .browser[data-view='list'] .result-excerpt {
+    font-size: var(--text-sm);
+  }
+
+  /* A filter of the data page shows its caption and its value side by side in a button of a fixed
+     width. The larger captions need 8-10 px that the narrowest phones do not have, so the parts
+     sit closer, and the value (12, Alle) is not cut off. */
+  :root .ml-page .ml-select-trigger {
+    gap: 6px;
+  }
+}
