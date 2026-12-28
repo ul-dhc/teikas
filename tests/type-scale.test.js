@@ -13,8 +13,14 @@ const walk = (dir) =>
   });
 const sources = walk('src').filter((file) => /\.(css|astro)$/.test(file));
 const scale = readFileSync('src/styles/type-scale.css', 'utf8');
+// The scale is the part before the first @media; what is inside the media block is the phone override,
+// which has its own test below.
+const phoneStart = scale.indexOf('@media');
 const tokens = Object.fromEntries(
-  [...scale.matchAll(/--((?:text|display)-[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]),
+  [...scale.slice(0, phoneStart).matchAll(/--((?:text|display)-[\w-]+):\s*([^;]+);/g)].map((m) => [
+    m[1],
+    m[2].trim(),
+  ]),
 );
 
 // Fluid sizes that are deliberately their own: the hero of the home page, the logo, big figures,
@@ -62,6 +68,17 @@ test('the scale starts at 12 px and only grows, in rem so that A-/A+ scales it',
     'steps are in growing order',
   );
   assert.equal(new Set(sizes).size, sizes.length, 'no two steps are equal');
+});
+
+test('on a phone only the smallest step grows, to 13 px, and it stays below the next step', () => {
+  const phone = scale.slice(phoneStart).match(/^@media \(max-width: 600px\) \{([^}]*\}[^}]*)\}/);
+  assert.ok(phone, 'the phone override is a block for up to 600px');
+  assert.deepEqual(
+    [...phone[1].matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]),
+    [['--text-xs', '0.8125rem']],
+    'no step but --text-xs changes on a phone',
+  );
+  assert.ok(0.8125 < parseFloat(tokens['text-sm']), 'the phone step stays below --text-sm');
 });
 
 test('every font size in the stylesheets is a step of the scale', () => {
