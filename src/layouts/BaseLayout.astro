@@ -86,6 +86,12 @@ const base = import.meta.env.BASE_URL;
         // that has run, the content is hidden (see the style below), so that a reader of another
         // language does not see Latvian for a moment on every page.
         if (d.dataset.uiLang !== 'lv') d.classList.add('i18n-pending');
+        // On a narrow screen the navigation and the settings move from the header into the menu
+        // when the script at the end of the page has run. Until then the style below keeps them
+        // out of the header, so that it does not change when they leave. A script that fails
+        // must not leave a phone without navigation, so the mark also goes after 3 seconds.
+        d.classList.add('header-pending');
+        setTimeout(() => d.classList.remove('header-pending'), 3000);
       } catch {}
     </script>
     <style is:inline>
@@ -104,6 +110,14 @@ const base = import.meta.env.BASE_URL;
          the real language without the 0.18 s fade, or the old LV ring would be seen fading out. */
       html.i18n-pending .mini-switch button {
         transition: none;
+      }
+      /* The same three things that the script moves into the menu (see `movable` below). The
+         menu opens from the button, so in the first frames the header is what it will stay. */
+      @media (max-width: 850px) {
+        html.header-pending .site-header > nav,
+        html.header-pending .site-header > .header-tools > :is(.font-tools, .theme-toggle) {
+          display: none;
+        }
       }
     </style>
     <title>{pageTitle}</title>
@@ -328,6 +342,7 @@ const base = import.meta.env.BASE_URL;
       });
       compact.addEventListener('change', syncHeader);
       syncHeader();
+      doc.classList.remove('header-pending');
 
       const themeButton = document.querySelector<HTMLButtonElement>('[data-theme-toggle]')!;
       // Light / dark theme.
