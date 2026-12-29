@@ -49,7 +49,7 @@ def read_sheet(workbook, sheet_name: str) -> list[dict]:
         if not any(value is not None and str(value).strip() for value in row):
             continue
         record = {
-            key: None if value is None or (isinstance(value, str) and not value.strip()) else value
+            key: converter.clean(value)
             for key, value in zip(headers, row)
         }
         record["__row__"] = row_number

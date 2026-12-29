@@ -25,7 +25,6 @@ function doPost(e) {
       !FEEDBACK_TYPES.includes(p.kind) ||
       description.length < 5 ||
       description.length > 5000 ||
-      String(p.pageUrl).length > 20000 ||
       !/^[a-f0-9-]{36}$/i.test(result.requestId)
     )
       throw new Error('Invalid submission');
@@ -49,11 +48,12 @@ function doPost(e) {
         const labels = { error: 'Kļūda', suggestion: 'Ieteikums', data: 'Datu precizējums' };
         // User text is stored as literal text, never as a spreadsheet formula.
         const literal = (value) => (/^[=+@\-\t\r]/.test(value) ? "'" + value : value);
+        // A cell holds at most 50,000 characters. Cut a long address rather than lose the report.
         sheet.appendRow([
           new Date(),
           labels[p.kind],
           literal(description),
-          literal(String(p.pageUrl)),
+          literal(String(p.pageUrl).slice(0, 20000)),
           'Jauns',
           result.requestId,
         ]);

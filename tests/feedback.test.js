@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { reportAddress } from '../src/lib/report-address.js';
 const code = readFileSync('scripts/feedback/Code.gs', 'utf8');
 function receiver() {
   const rows = [],
@@ -94,4 +95,41 @@ test('feedback caps anonymous write volume and releases the write lock on failur
     );
   assert.equal(r.rows.length, 30);
   assert.equal(r.locked(), false);
+});
+test('a report from a page with a very long address is accepted', () => {
+  const names = Array.from({ length: 823 }, (_, i) => `Vārds Uzvārds ${i}`).join('|'),
+    map = new URL('https://dhc.lu.lv/teikas/karte/?volume=13&zoom=7');
+  map.searchParams.set('collector', names);
+  map.searchParams.set('place', names.slice(0, 9000));
+  assert.ok(map.href.length > 20000);
+  const address = reportAddress(map.href),
+    kept = new URL(address);
+  assert.ok(address.length <= 20000);
+  assert.equal(kept.searchParams.get('volume'), '13');
+  assert.equal(kept.searchParams.get('zoom'), '7');
+  assert.equal(kept.searchParams.has('collector'), false);
+  assert.equal(kept.searchParams.get('omitted').split(',')[0], 'collector');
+  const r = receiver();
+  assert.equal(r.send({ ...submission, pageUrl: address }).ok, true);
+  assert.equal(r.rows[0][3], address);
+  // A page from before this change still sends the whole address.
+  const old = receiver();
+  assert.equal(old.send({ ...submission, pageUrl: map.href }).ok, true);
+  assert.equal(old.rows[0][3], map.href.slice(0, 20000));
+});
+test('only the longest filters are left out of a report address', () => {
+  const long = '1'.repeat(30000);
+  assert.equal(reportAddress(submission.pageUrl), submission.pageUrl);
+  assert.equal(
+    reportAddress(`https://dhc.lu.lv/teikas/dati/?type=13.01#network&selection=${long}`),
+    'https://dhc.lu.lv/teikas/dati/?type=13.01&omitted=selection#network',
+  );
+  assert.equal(
+    reportAddress(
+      'https://dhc.lu.lv/teikas/teksti/?q=Dievs&' +
+        Array.from({ length: 3000 }, (_, i) => `theme=${i}`).join('&'),
+    ),
+    'https://dhc.lu.lv/teikas/teksti/?q=Dievs&omitted=theme',
+  );
+  assert.equal(reportAddress('https://dhc.lu.lv/teikas/#' + long), 'https://dhc.lu.lv/teikas/');
 });

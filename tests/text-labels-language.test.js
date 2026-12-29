@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import ts from 'typescript';
+import { createTranslator } from '../src/lib/translate.js';
+import { translateKey } from '../src/lib/ui-text.ts';
+import { writeStored } from '../src/lib/storage.js';
 import { compactCode } from './compact.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -85,13 +88,26 @@ test('switching languages keeps the key even when a translated word is shared by
     },
   };
   const window = { dispatchEvent() {} };
-  new Function('document', 'window', 'doc', 'store', 'NodeFilter', 'CustomEvent', script)(
+  // The modules the layout imports are the real ones; only the page is missing.
+  new Function(
+    'document',
+    'window',
+    'doc',
+    'NodeFilter',
+    'CustomEvent',
+    'createTranslator',
+    'translateKey',
+    'writeStored',
+    script,
+  )(
     document,
     window,
     document.documentElement,
-    { getItem: () => null, setItem() {} },
     { SHOW_TEXT: 4 },
     class {},
+    createTranslator,
+    translateKey,
+    writeStored,
   );
 
   for (const lang of ['de', 'lv', 'de', 'en', 'lv']) {

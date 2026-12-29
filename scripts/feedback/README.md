@@ -21,9 +21,25 @@ Submission uses a normal POST into a hidden iframe. The receiver acknowledges
 with `postMessage` after a successful sheet write. The client validates the
 Google response origin and the random request ID. Failed/timed-out submissions
 retain the draft; an identical retry reuses the ID and the receiver deduplicates
-it. The receiver validates fields, stores user input as literal text, applies
+it. The page leaves out the longest filters from addresses above 20,000
+characters and names them in `omitted`; the receiver cuts anything longer. The
+receiver validates fields, stores user input as literal text, applies
 a honeypot and a 30-report global per-minute cap, and serializes writes.
 These basic controls do not replace stronger spam protection if volume grows.
+
+## Private statistics
+
+`Stats.gs` serves `/teikas/stats/`. The page asks for reports and visits in
+separate requests, so reports appear even when GoatCounter is slow. Pages and
+the script can be deployed in either order.
+
+GoatCounter allows 500 requests an hour. Reading one period takes about one
+request per 40 visited pages, so results are cached for 2 minutes, and for one
+second per visited page once there are more than 120.
+`STATS_SINCE` is the first day of the all-time period; move it back if TEIKAS
+visits were counted earlier.
+
+## Deployment
 
 The site is static. Any change to the endpoint build variable requires a new
 build. Google deployment changes require a new deployed script version.

@@ -1,6 +1,8 @@
 // Start of the Network tab (dati/#network). Reads the data embedded in the page, creates
 // the dashboard and keeps the address and the screen in step (also on Back and Forward).
-import { sectionScope } from '../lib/section-scope';
+import { createUrlHistory } from '../lib/url-history.js';
+import { placeSelection, readSelection } from '../lib/selection.js';
+import { findOrUnresolved } from '../lib/link-filter';
 import { createDashboard } from './dashboard';
 import type { types as collection, topics as topicData } from './data';
 type Type = (typeof collection)[number];
@@ -11,7 +13,6 @@ const payload = JSON.parse(document.getElementById('ml-data')!.textContent!) as 
   base: string;
   metadataLabels: Record<string, Record<string, string>>;
 };
-const subsection = sectionScope(new URLSearchParams(location.search).get('section'));
 const { topics, base, metadataLabels } = payload;
 const types = payload.types;
 const lang = () => {
@@ -22,8 +23,10 @@ let selectedTopic: Topic | undefined,
   selectedType: Type | undefined,
   currentRoute = location.href;
 const key = (type: Type) => type.code.replace(/\s/g, '');
+const urlHistory = createUrlHistory(window, () => {
+  currentRoute = location.href;
+});
 const dashboard = createDashboard({
-  section: subsection,
   types,
   topics,
   base,
@@ -35,35 +38,39 @@ const dashboard = createDashboard({
     sync(true);
     render();
   },
-  stateChange: () => sync(true),
+  stateChange: (push = true) => sync(push),
 });
 function read() {
   const params = new URLSearchParams(location.search);
-  selectedType = types.find(
-    (type) =>
-      key(type).toLowerCase() === (params.get('type') || '').replace(/\s/g, '').toLowerCase(),
+  const selection = readSelection(location);
+  if (selection !== null) params.set('selection', selection);
+  const code = (params.get('type') || '').replace(/\s/g, '');
+  selectedType = findOrUnresolved(
+    types,
+    code,
+    (type) => key(type).toLowerCase() === code.toLowerCase(),
   );
-  selectedTopic = topics.find((topic) => topic.id === (selectedType?.topic || params.get('topic')));
+  const volume = selectedType?.topic || params.get('topic');
+  selectedTopic = findOrUnresolved(topics, volume, (topic) => topic.id === volume);
   dashboard.read(params);
 }
 function sync(push = false) {
   const params = new URLSearchParams();
-  if (subsection) params.set('section', subsection);
   dashboard.write(params);
   if (selectedTopic) params.set('topic', selectedTopic.id);
   if (selectedType) params.set('type', key(selectedType));
-  history[push ? 'pushState' : 'replaceState'](
-    {},
-    '',
-    location.pathname + (params.size ? '?' + params : '') + '#network',
+  const selection = params.get('selection');
+  params.delete('selection');
+  urlHistory[push ? 'push' : 'replace'](
+    placeSelection(location.pathname + (params.size ? '?' + params : '') + '#network', selection),
   );
-  currentRoute = location.href;
 }
 function render() {
   dashboard.render({ topic: selectedTopic, type: selectedType });
 }
 function routeChanged() {
   if (location.href === currentRoute) return;
+  urlHistory.cancel();
   currentRoute = location.href;
   read();
   render();

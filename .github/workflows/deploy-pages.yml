@@ -34,6 +34,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Report known vulnerabilities (does not block)
+        run: npm audit --audit-level=high
+        continue-on-error: true
+
       - name: Download interface translations from Google Sheets
         run: npm run i18n:fetch
 
@@ -45,6 +49,9 @@ jobs:
 
       - name: Build website
         run: npm run build
+
+      - name: Run tests
+        run: npm test
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3

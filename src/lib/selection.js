@@ -116,6 +116,54 @@ function decodePlain(value, records) {
   return [...selected];
 }
 
+// Servers commonly reject addresses above about 8,000 characters. A long selection therefore goes after the "#",
+// which the browser never sends; the limit leaves room for the other parameters. Short selections stay in the query.
+const longestInQuery = 4000;
+/** @param {string} url @param {string|null} value an encoded selection @returns {string} */
+export function placeSelection(url, value) {
+  if (value === null) return url;
+  const [address, fragment = ''] = url.split('#'),
+    part = `selection=${encodeURIComponent(value)}`;
+  if (part.length > longestInQuery) return `${address}#${fragment ? fragment + '&' : ''}${part}`;
+  return `${address}${address.includes('?') ? '&' : '?'}${part}${fragment ? '#' + fragment : ''}`;
+}
+/** @param {string} url @param {Iterable<string>} ids @returns {string} */
+export const selectionHref = (url, ids) => placeSelection(url, encodeSelection(ids));
+/** @param {{search:string,hash:string}} location @returns {string|null} */
+export const readSelection = (location) =>
+  new URLSearchParams(location.search).get('selection') ??
+  new URLSearchParams(location.hash.slice(1)).get('selection');
+// The data page keeps its open tab first in the fragment: #network&selection=…
+/** @param {string} hash @returns {string} */
+export const fragmentView = (hash) => hash.slice(1).split('&')[0];
+// Changing only the fragment does not load the page again, and the skip link would replace the fragment.
+export function watchSelection(changed = () => {}, win = window) {
+  let current = readSelection(win.location);
+  win.addEventListener('hashchange', () => {
+    if (readSelection(win.location) !== current) changed();
+  });
+  win.document.querySelector('.skip-link')?.addEventListener('click', (event) => {
+    const target = win.document.getElementById('saturs');
+    if (!target || !new URLSearchParams(win.location.hash.slice(1)).has('selection')) return;
+    event.preventDefault();
+    target.tabIndex = -1;
+    target.focus();
+  });
+  // Removes scope parameters from the address once the visitor has cleared them on the page.
+  return (/** @type {string[]} */ ...names) => {
+    const url = new URL(win.location.href);
+    names.forEach((name) => url.searchParams.delete(name));
+    if (names.includes('selection'))
+      url.hash = url.hash
+        .slice(1)
+        .split('&')
+        .filter((part) => !part.startsWith('selection='))
+        .join('&');
+    win.history.replaceState(win.history.state, '', url);
+    current = readSelection(win.location);
+  };
+}
+
 // A missing selection means the full dataset; an explicit empty/invalid one stays empty.
 /**
  * @template {{id:string}} T

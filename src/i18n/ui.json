@@ -219,6 +219,11 @@
     "de": "Personenbrowser",
     "en": "Person browser"
   },
+  "browser.introPersons": {
+    "lv": "Meklējiet, salīdziniet un piespraudiet personas, pie kurām vēlaties atgriezties.",
+    "de": "Suchen, vergleichen und merken Sie Personen, zu denen Sie zurückkehren möchten.",
+    "en": "Search, compare and pin persons you would like to revisit."
+  },
   "browser.personThemeCount": {
     "lv": "Tēmas",
     "de": "Themen",
@@ -664,6 +669,16 @@
     "de": "Ohne undatierte Texte",
     "en": "Without undated texts"
   },
+  "browser.selectionTag": {
+    "lv": "Teiku atlase ({count})",
+    "de": "Sagenauswahl ({count})",
+    "en": "Selected legends ({count})"
+  },
+  "browser.countTag": {
+    "lv": "{label}: {count} no {total}",
+    "de": "{label}: {count} von {total}",
+    "en": "{label}: {count} of {total}"
+  },
   "browser.expand": {
     "lv": "Izvērst teiku: {value}",
     "de": "Sage erweitern: {value}",
@@ -733,6 +748,16 @@
     "lv": "Nākamā teika",
     "de": "Nächste Sage",
     "en": "Next legend"
+  },
+  "detail.previousResult": {
+    "lv": "Iepriekšējā teika rezultātos",
+    "de": "Vorherige Sage in den Ergebnissen",
+    "en": "Previous legend in the results"
+  },
+  "detail.nextResult": {
+    "lv": "Nākamā teika rezultātos",
+    "de": "Nächste Sage in den Ergebnissen",
+    "en": "Next legend in the results"
   },
   "detail.copy": {
     "lv": "Kopēt teiku",
@@ -1003,6 +1028,11 @@
     "lv": "{places} vietām un {legends} teikām nav kartējamu koordinātu.",
     "de": "Für {places} Orte und {legends} Sagen fehlen kartierbare Koordinaten.",
     "en": "{places} places and {legends} legends have no mappable coordinates."
+  },
+  "map.accessibleAlternative": {
+    "lv": "Izmantojiet tekstu pārlūku kā kartes tekstuālo alternatīvu.",
+    "de": "Nutzen Sie den Textbrowser als textuelle Alternative zur Karte.",
+    "en": "Use the text browser as a textual alternative to the map."
   },
   "map.openBrowser": {
     "lv": "Atvērt tekstu pārlūku",
@@ -1474,6 +1504,16 @@
     "de": "Für diese Auswahl wurden keine Sagen gefunden.",
     "en": "No legends were found for this selection."
   },
+  "map.loadFailed": {
+    "lv": "Karti neizdevās ielādēt.",
+    "de": "Die Karte konnte nicht geladen werden.",
+    "en": "The map could not be loaded."
+  },
+  "map.retry": {
+    "lv": "Mēģināt vēlreiz",
+    "de": "Erneut versuchen",
+    "en": "Try again"
+  },
   "map.exportCsv": {
     "lv": "Eksportēt CSV",
     "de": "CSV exportieren",
@@ -1488,6 +1528,11 @@
     "lv": "Atlasē: {count} teikas",
     "de": "Auswahl: {count} Sagen",
     "en": "Selection: {count} legends"
+  },
+  "map.sectionTag": {
+    "lv": "Apakšnodaļa: {value}",
+    "de": "Unterkapitel: {value}",
+    "en": "Subsection: {value}"
   },
   "map.filterSummary": {
     "lv": "Atlasītie filtri: {from}–{to}, aktīvas kategorijas: {filters}",
@@ -2853,6 +2898,11 @@
     "lv": "Kopēt atlases saiti",
     "de": "Auswahllink kopieren",
     "en": "Copy selection link"
+  },
+  "persons.selectionTag": {
+    "lv": "Personu atlase ({count})",
+    "de": "Personenauswahl ({count})",
+    "en": "Selected people ({count})"
   },
   "persons.export": {
     "lv": "Lejupielādēt CSV",

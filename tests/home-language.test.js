@@ -21,7 +21,7 @@ test('homepage heading, statistics and daily controls are translated by their ow
       textKeys.some(([used]) => used === key),
       key,
     );
-  for (const [key, text] of textKeys) assert.equal(ui[key]?.lv, text, key);
+  for (const [key, text] of textKeys) assert.equal(ui[key]?.lv, text.trim(), key);
   const attributeKeys = [...main.matchAll(/<[a-z][^>]*data-i18n-[^>]*>/g)].flatMap(([tag]) =>
     [...tag.matchAll(/ data-i18n-(aria-label|data-tooltip)="([^"]+)"/g)].map(
       ([, attribute, key]) => [key, tag.match(new RegExp(` ${attribute}="([^"]*)"`))?.[1]],

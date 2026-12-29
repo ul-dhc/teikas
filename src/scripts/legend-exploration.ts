@@ -1,6 +1,7 @@
 // Data page with ?legend=<id>: the facts about one tale and the tales linked to it
 // through its collector or narrator. Loaded by scripts/data-page.ts.
 import { legendBranches, legendOverview, legendDataHref } from '../lib/legend-context.js';
+import { selectionHref } from '../lib/selection.js';
 type RecordRow = {
   id: string;
   topic: string;
@@ -268,7 +269,7 @@ export function renderLegendExploration(payload: Payload, id: string, view: stri
       )
       .join(
         '',
-      )}${missingPerson}</div>${!branches.length ? `<p class="legend-no-people">${t.noPeople}</p>` : ''}</div>${relatedIds.length ? `<a class="legend-related-link" href="${groupLink({ selection: relatedIds.join(',') })}">${t.allRelated}<i data-lucide="arrow-right" aria-hidden="true"></i></a>` : ''}</section>`;
+      )}${missingPerson}</div>${!branches.length ? `<p class="legend-no-people">${t.noPeople}</p>` : ''}</div>${relatedIds.length ? `<a class="legend-related-link" href="${esc(selectionHref(`${base}teksti/`, relatedIds))}">${t.allRelated}<i data-lucide="arrow-right" aria-hidden="true"></i></a>` : ''}</section>`;
   }
   // The lines between the tale, its people and their other tales.
   function drawConnections() {

@@ -23,9 +23,14 @@
 import { comparePersonNames } from '../lib/person-name-order.js';
 import { formatPersonName } from '../lib/person-names.js';
 import { legendFocusOpacity } from './legend-focus.js';
-import { sectionScope } from '../lib/section-scope';
+import { sectionScope, sectionTitle } from '../lib/section-scope';
 import { showPlatformTooltip, movePlatformTooltip, hidePlatformTooltip } from '../scripts/tooltips';
-import { encodeSelection, scopeRecordsToSelection } from '../lib/selection.js';
+import {
+  readSelection,
+  scopeRecordsToSelection,
+  selectionHref,
+  watchSelection,
+} from '../lib/selection.js';
 import { createNetworkTrace } from './network-trace.js';
 import * as maplibregl from 'maplibre-gl';
 import { createElement, Maximize, Minimize, MapPin } from 'lucide';
@@ -39,10 +44,16 @@ import {
   networkRenderCollection,
   visibleNetworkEdges,
 } from './networks.js';
+import { filterParams } from './filter-url.js';
 import { installUncertaintyStrokes } from './uncertainty';
 import { latviaBounds } from './latvia-view';
 import { addSourcesControl } from './sources-control';
-import { placeProfileMarkup, placeProfileSelection, pointCoordinateKey } from './place-profile';
+import {
+  escapeHtml,
+  placeProfileMarkup,
+  placeProfileSelection,
+  pointCoordinateKey,
+} from './place-profile';
 import type {
   LegendProperties,
   MapDataset,
@@ -106,20 +117,25 @@ const dataset = JSON.parse(
   base = page.dataset.base || '/teikas/',
   // Reads the texts itself, so that nothing waits for BaseLayout's script and no raw key shows.
   tr = createTranslator(),
+  trHtml = (key: string, values: Record<string, string | number> = {}) =>
+    escapeHtml(tr(key, values)),
   formatter = () => new Intl.NumberFormat(document.documentElement.lang),
   params = new URLSearchParams(location.search);
-const subsection = sectionScope(params.get('section'));
-const selectedLegendIds = params.has('selection')
-  ? new Set(
-      scopeRecordsToSelection(
-        [
-          ...dataset.legends.features.map((feature) => feature.properties),
-          ...dataset.unmappedLegends,
-        ],
-        params.get('selection'),
-      ).map((record) => record.id),
-    )
-  : null;
+let subsection = sectionScope(params.get('section'));
+const mapSelection = readSelection(location);
+const dropScope = watchSelection(() => location.reload());
+let selectedLegendIds =
+  mapSelection !== null
+    ? new Set(
+        scopeRecordsToSelection(
+          [
+            ...dataset.legends.features.map((feature) => feature.properties),
+            ...dataset.unmappedLegends,
+          ],
+          mapSelection,
+        ).map((record) => record.id),
+      )
+    : null;
 let legendContext =
   [
     ...dataset.legends.features.map((feature) => feature.properties),
@@ -175,18 +191,18 @@ const unknownPersonValue = '__unknown__',
   personFilterExplicit: Record<(typeof personFilterKeys)[number], boolean> = {
     narrator:
       params.has('narrator') ||
-      params.get('narratorMode') === 'selection' ||
+      params.has('narratorMode') ||
       params.get('onlyUnknownNarrators') === '1' ||
       params.get('unknownNarrators') === '0',
     collector:
       params.has('collector') ||
-      params.get('collectorMode') === 'selection' ||
+      params.has('collectorMode') ||
       params.get('onlyUnknownCollectors') === '1' ||
       params.get('unknownCollectors') === '0',
   },
   filterOptionValues = {} as Record<(typeof filterKeys)[number], string[]>;
 const filterExplicit = Object.fromEntries(
-  filterKeys.map((key) => [key, params.has(key) || params.get(`${key}Mode`) === 'selection']),
+  filterKeys.map((key) => [key, params.has(key) || params.has(`${key}Mode`)]),
 ) as Record<(typeof filterKeys)[number], boolean>;
 personFilterKeys.forEach((key) => (filterExplicit[key] = personFilterExplicit[key]));
 if (params.get('onlyUnknownNarrators') === '1')
@@ -225,6 +241,8 @@ for (const key of filterKeys) {
     .map(String);
   if (key === 'narrator' || key === 'collector') values.unshift(unknownPersonValue);
   filterOptionValues[key] = values;
+  if (params.get(`${key}Mode`) === 'except')
+    selectedFilters[key] = new Set(values.filter((value) => !selectedFilters[key].has(value)));
   const options = filterPanel.querySelector<HTMLElement>(
     `[data-map-filter="${key}"] .multi-options`,
   )!;
@@ -239,6 +257,8 @@ for (const key of filterKeys) {
       text.textContent = tr(unknownPersonKey[key]);
     } else
       text.textContent = key === 'translation' ? tr(`map.translation.${value}`) : String(value);
+    // Names of people and places are data, even where one equals an interface text ("Sieviete").
+    if (key !== 'translation') text.dataset.i18nSkip = '';
     if (key === 'theme') {
       const properties = allLegendProperties.find((properties) => properties.themeLv === value)!;
       text.dataset.themeLv = properties.themeLv;
@@ -379,7 +399,10 @@ for (const key of personFilterKeys)
 yearFromInput.value = params.get('yearFrom') || yearFromInput.min;
 yearToInput.value = params.get('yearTo') || yearToInput.max;
 includeUndated.checked = params.get('undated') !== '0';
-includeUnknownPlace.checked = params.get('unknownPlaces') !== '0';
+// A link that names places without this option means those places only.
+includeUnknownPlace.checked = params.has('unknownPlaces')
+  ? params.get('unknownPlaces') !== '0'
+  : !params.has('place');
 /* ---- 2. Colours and the map itself ---- */
 // Colours are read from the CSS variables, so the map follows the site theme.
 const css = (name: string) =>
@@ -447,7 +470,33 @@ let pointLinkOpacity: unknown = 0.28,
   pointBubbleOpacity: unknown = 0,
   pointBubbleStrokeOpacity: unknown = 0.76;
 mapStage.dataset.mapTheme = colors.dark ? 'dark' : 'light';
-const map = new maplibregl.Map({
+// Without WebGL, or when start-up fails, the page says so and stops offering controls that do nothing.
+const showMapFailure = () => {
+  for (const area of [filterPanel, ...mapStage.children])
+    if (area !== emptyState) (area as HTMLElement).inert = true;
+  const title = emptyState.querySelector<HTMLElement>('strong')!,
+    retry = document.createElement('button'),
+    texts = document.createElement('a');
+  title.dataset.i18n = 'map.loadFailed';
+  retry.type = 'button';
+  retry.dataset.i18n = 'map.retry';
+  retry.addEventListener('click', () => location.reload());
+  texts.href = `${base}teksti/`;
+  texts.dataset.i18n = 'map.accessibleAlternative';
+  for (const element of [title, retry, texts]) element.textContent = tr(element.dataset.i18n!);
+  emptyState.setAttribute('role', 'alert');
+  emptyState.replaceChildren(title, retry, texts);
+  emptyState.hidden = false;
+};
+const createMap = (options: maplibregl.MapOptions) => {
+  try {
+    return new maplibregl.Map(options);
+  } catch (error) {
+    showMapFailure();
+    throw error;
+  }
+};
+const map = createMap({
   container,
   cooperativeGestures: true,
   center: initialCenter,
@@ -460,7 +509,7 @@ const map = new maplibregl.Map({
   ],
   attributionControl: false,
   style: {
-    glyphs: 'https://fonts.openmaptiles.org/{fontstack}/{range}.pbf',
+    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     version: 8,
     sources: {},
     layers: [
@@ -627,25 +676,13 @@ const updateUrl = (push = false) => {
     ? url.searchParams.set('basemap', basemapStyle.value)
     : url.searchParams.delete('basemap');
   for (const key of filterKeys) {
-    if (key === 'narrator' || key === 'collector') {
-      if (personFilterExplicit[key]) {
-        url.searchParams.set(`${key}Mode`, 'selection');
-        const value = [...selectedFilters[key]].join('|');
-        value ? url.searchParams.set(key, value) : url.searchParams.delete(key);
-      } else {
-        url.searchParams.delete(`${key}Mode`);
-        url.searchParams.delete(key);
-      }
-      continue;
-    }
-    const value = [...selectedFilters[key]].join('|');
-    if (filterExplicit[key]) {
-      url.searchParams.set(`${key}Mode`, 'selection');
-      value ? url.searchParams.set(key, value) : url.searchParams.delete(key);
-    } else {
-      url.searchParams.delete(`${key}Mode`);
-      url.searchParams.delete(key);
-    }
+    const { mode, value } = filterParams(
+      filterExplicit[key],
+      selectedFilters[key],
+      filterOptionValues[key],
+    );
+    mode ? url.searchParams.set(`${key}Mode`, mode) : url.searchParams.delete(`${key}Mode`);
+    value ? url.searchParams.set(key, value) : url.searchParams.delete(key);
   }
   if (legendContext) url.searchParams.set('legend', legendContext);
   else url.searchParams.delete('legend');
@@ -689,8 +726,7 @@ const updateCount = () => {
     document.createTextNode(countSuffix || ''),
   );
   const visibleIds = visibleFeatures.map((feature) => feature.properties.id);
-  if (visibleIds.length)
-    countLabel.href = `${base}teksti/?selection=${encodeURIComponent(encodeSelection(visibleIds))}`;
+  if (visibleIds.length) countLabel.href = selectionHref(`${base}teksti/`, visibleIds);
   else countLabel.removeAttribute('href');
   const unlocatedLink = page.querySelector<HTMLAnchorElement>('[data-map-unlocated-count]')!;
   unlocatedLink.hidden = filteredUnmappedLegends.length === 0;
@@ -698,7 +734,10 @@ const updateCount = () => {
     count: formatter().format(filteredUnmappedLegends.length),
   });
   unlocatedLink.querySelector('span')!.textContent = unlocatedText;
-  unlocatedLink.href = `${base}teksti/?selection=${encodeURIComponent(encodeSelection(filteredUnmappedLegends.map((record) => record.id)))}`;
+  unlocatedLink.href = selectionHref(
+    `${base}teksti/`,
+    filteredUnmappedLegends.map((record) => record.id),
+  );
   unlocatedLink.dataset.tooltip = tr('map.coordinateCountDetails', {
     mapped: formatter().format(filteredFeatures.length),
     unmapped: formatter().format(filteredUnmappedLegends.length),
@@ -714,6 +753,7 @@ const updateCount = () => {
 const syncFilterInterface = () => {
   let active =
     selectedLegendIds !== null ||
+    Boolean(subsection) ||
     yearFromInput.value !== yearFromInput.min ||
     yearToInput.value !== yearToInput.max ||
     !includeUndated.checked ||
@@ -765,6 +805,33 @@ const syncFilterInterface = () => {
     chip.append(summary, list);
     activeFilterDisplay.append(chip);
   };
+  const scopes: [string, string][] = [];
+  if (selectedLegendIds)
+    scopes.push([
+      'selection',
+      tr('browser.selectionTag', { count: formatter().format(selectedLegendIds.size) }),
+    ]);
+  if (subsection)
+    scopes.push([
+      'section',
+      tr('map.sectionTag', {
+        value: sectionTitle(
+          allLegendProperties,
+          subsection,
+          document.documentElement.dataset.uiLang || 'lv',
+        ),
+      }),
+    ]);
+  const scopeTags = page.querySelector<HTMLElement>('[data-map-scopes]')!;
+  scopeTags.hidden = !scopes.length;
+  scopeTags.innerHTML = scopes
+    .map(
+      ([scope, text]) =>
+        `<button type="button" data-remove-scope="${scope}">${escapeHtml(text)} <i data-lucide="x" aria-hidden="true"></i></button>`,
+    )
+    .join('');
+  if (scopes.length) (window as any).renderLucideIcons?.();
+  for (const [, text] of scopes) addFilterChip('', [text], text);
   for (const key of filterKeys) {
     if (!filterExplicit[key]) continue;
     const label =
@@ -1485,10 +1552,14 @@ const applyFilters = (save = true) => {
       !selectedFilters.collector.has(properties.collector || unknownPersonValue)
     )
       return false;
-    if (!properties.placeName && !includeUnknownPlace.checked) return false;
+    if (
+      properties.placeName
+        ? filterExplicit.place && !selectedFilters.place.has(properties.placeName)
+        : !includeUnknownPlace.checked
+    )
+      return false;
     return (
       (!filterExplicit.theme || selectedFilters.theme.has(properties.themeLv)) &&
-      (!filterExplicit.place || selectedFilters.place.has(properties.placeName)) &&
       (!filterExplicit.volume || selectedFilters.volume.has(properties.volume)) &&
       (['translation'] as const).every(
         (key) => !filterExplicit[key] || selectedFilters[key].has(properties[key]),
@@ -1575,7 +1646,10 @@ const sharedPlaceProfile = (
       : dataset.places.features.find((place) => place.properties.id === placeId)?.properties
           .geography,
     grouped,
-    href: `${recordHref(records.map((record) => record.id))}${grouped ? '' : `&place=${encodeURIComponent(placeId)}`}`,
+    href: recordHref(
+      records.map((record) => record.id),
+      grouped ? '' : placeId,
+    ),
     tone: options.tone || colors.green,
     tr,
     format: (count) => formatter().format(count),
@@ -1612,7 +1686,11 @@ const renderLegend = (properties: LegendProperties) => {
     true,
   ).records.length;
   selectedId = null;
-  selectedPointCenter = null;
+  // The places view shows only the records of the selected centre, so it stays open around the legend.
+  selectedPointCenter =
+    mapMode === 'places' && mapped
+      ? pointDisplayFeatures.get(properties.id).properties.centerKey
+      : null;
   updatePointCenterSelection();
   selectPointLegend(mapped ? properties.id : null);
   // `english` here means: the interface is German, so show the German titles.
@@ -1621,7 +1699,7 @@ const renderLegend = (properties: LegendProperties) => {
       (english ? properties.titleDe : properties.titleLv) || properties.titleLv || properties.id,
     theme = (english ? properties.themeDe : properties.themeLv) || properties.themeLv;
   panel.hidden = false;
-  panel.innerHTML = `<button class="map-panel-close" type="button" aria-label="${tr('map.close')}"><i data-lucide="x"></i></button><p class="map-panel-eyebrow" data-legend-profile="${properties.id}">${tr('map.profile.legend')} · ${properties.id}</p>${!mapped ? `<p class="map-panel-note">${document.documentElement.dataset.uiLang === 'de' ? 'Für diese Sage sind keine Koordinaten bekannt.' : document.documentElement.dataset.uiLang === 'en' ? 'No coordinates are known for this legend.' : 'Šai teikai nav zināmu koordinātu.'}</p>` : ''}<h2>${title}</h2><dl><div><dt>${tr('meta.place')}</dt><dd>${properties.placeName}</dd></div>${theme ? `<div><dt>${tr('meta.theme')}</dt><dd>${theme}</dd></div>` : ''}${properties.narrator ? `<div><dt>${tr('meta.narrator')}</dt><dd>${properties.narrator}</dd></div>` : ''}${properties.collector ? `<div><dt>${tr('meta.collector')}</dt><dd>${properties.collector}</dd></div>` : ''}<div><dt>${tr('meta.year')}</dt><dd>${properties.year || tr('map.noYear')}</dd></div></dl><a class="button" href="${base}teksti/${properties.id}/"><span>${tr('map.openLegend')}</span><i data-lucide="arrow-right"></i></a>${mapped && placeCount ? `<button class="button button-secondary" type="button" data-open-point-place="${properties.placeId}">${tr('map.openPlaceLegends')} (${placeCount})</button>` : ''}`;
+  panel.innerHTML = `<button class="map-panel-close" type="button" aria-label="${trHtml('map.close')}"><i data-lucide="x"></i></button><p class="map-panel-eyebrow" data-legend-profile="${properties.id}">${trHtml('map.profile.legend')} · ${properties.id}</p>${!mapped ? `<p class="map-panel-note">${document.documentElement.dataset.uiLang === 'de' ? 'Für diese Sage sind keine Koordinaten bekannt.' : document.documentElement.dataset.uiLang === 'en' ? 'No coordinates are known for this legend.' : 'Šai teikai nav zināmu koordinātu.'}</p>` : ''}<h2>${escapeHtml(title)}</h2><dl><div><dt>${trHtml('meta.place')}</dt><dd>${escapeHtml(properties.placeName)}</dd></div>${theme ? `<div><dt>${trHtml('meta.theme')}</dt><dd>${escapeHtml(theme)}</dd></div>` : ''}${properties.narrator ? `<div><dt>${trHtml('meta.narrator')}</dt><dd>${escapeHtml(properties.narrator)}</dd></div>` : ''}${properties.collector ? `<div><dt>${trHtml('meta.collector')}</dt><dd>${escapeHtml(properties.collector)}</dd></div>` : ''}<div><dt>${trHtml('meta.year')}</dt><dd>${properties.year || trHtml('map.noYear')}</dd></div></dl><a class="button" href="${base}teksti/${properties.id}/"><span>${trHtml('map.openLegend')}</span><i data-lucide="arrow-right"></i></a>${mapped && placeCount ? `<button class="button button-secondary" type="button" data-open-point-place="${properties.placeId}">${trHtml('map.openPlaceLegends')} (${placeCount})</button>` : ''}`;
   (window as any).renderLucideIcons?.();
   panel.querySelector('button')?.addEventListener('click', () => {
     legendContext = '';
@@ -1712,14 +1790,12 @@ const renderUnmapped = () => {
       .slice(0, 5),
     largestThemeCount = topThemes[0]?.count || 1,
     themeChart = topThemes.length
-      ? `<section class="place-theme-chart"><h3>${tr('map.placeTopThemes')}</h3><ol>${topThemes.map((theme) => `<li><div><span>${theme.label}</span><strong>${formatter().format(theme.count)}</strong></div><i><b style="--theme-share:${(theme.count / largestThemeCount) * 100}%"></b></i></li>`).join('')}</ol></section>`
+      ? `<section class="place-theme-chart"><h3>${trHtml('map.placeTopThemes')}</h3><ol>${topThemes.map((theme) => `<li><div><span>${escapeHtml(theme.label)}</span><strong>${formatter().format(theme.count)}</strong></div><i><b style="--theme-share:${(theme.count / largestThemeCount) * 100}%"></b></i></li>`).join('')}</ol></section>`
       : '',
     ids = filteredUnmappedLegends.map((properties) => properties.id).filter(Boolean),
-    href = ids.length
-      ? `${base}teksti/?selection=${encodeURIComponent(encodeSelection(ids))}`
-      : `${base}teksti/`;
+    href = ids.length ? selectionHref(`${base}teksti/`, ids) : `${base}teksti/`;
   panel.hidden = false;
-  panel.innerHTML = `<button class="map-panel-close" type="button" aria-label="${tr('map.close')}"><i data-lucide="x"></i></button><p class="map-panel-eyebrow">${tr('map.analyticalSummary')}</p><h2>${tr('map.unmappedTitle')}</h2><p class="map-panel-note unmapped-panel-note">${tr('map.unmappedExplanation')}</p><dl class="place-summary"><div><dt>${tr('map.legendCount')}</dt><dd>${formatter().format(filteredUnmappedLegends.length)}</dd></div><div><dt>${tr('map.placeThemeCount')}</dt><dd>${formatter().format(themes.size)}</dd></div><div><dt>${tr('map.narrators')}</dt><dd>${formatter().format(narrators.size)}</dd></div><div><dt>${tr('map.collectors')}</dt><dd>${formatter().format(collectors.size)}</dd></div></dl>${themeChart}<a class="button place-browser-button" href="${href}"><span>${tr('map.openLegendBrowser')}</span><i data-lucide="arrow-right"></i></a>`;
+  panel.innerHTML = `<button class="map-panel-close" type="button" aria-label="${trHtml('map.close')}"><i data-lucide="x"></i></button><p class="map-panel-eyebrow">${trHtml('map.analyticalSummary')}</p><h2>${trHtml('map.unmappedTitle')}</h2><p class="map-panel-note unmapped-panel-note">${trHtml('map.unmappedExplanation')}</p><dl class="place-summary"><div><dt>${trHtml('map.legendCount')}</dt><dd>${formatter().format(filteredUnmappedLegends.length)}</dd></div><div><dt>${trHtml('map.placeThemeCount')}</dt><dd>${formatter().format(themes.size)}</dd></div><div><dt>${trHtml('map.narrators')}</dt><dd>${formatter().format(narrators.size)}</dd></div><div><dt>${trHtml('map.collectors')}</dt><dd>${formatter().format(collectors.size)}</dd></div></dl>${themeChart}<a class="button place-browser-button" href="${href}"><span>${trHtml('map.openLegendBrowser')}</span><i data-lucide="arrow-right"></i></a>`;
   (window as any).renderLucideIcons?.();
   panel.querySelector('button')?.addEventListener('click', () => {
     unmappedSelected = false;
@@ -1741,11 +1817,9 @@ const renderAggregate = (
   const dominantTheme =
       [...themes].sort((first, second) => second[1] - first[1])[0]?.[0] || tr('map.notAvailable'),
     ids = values.map((value) => value.id).filter(Boolean),
-    href = ids.length
-      ? `${base}teksti/?selection=${encodeURIComponent(encodeSelection(ids))}`
-      : `${base}teksti/`;
+    href = ids.length ? selectionHref(`${base}teksti/`, ids) : `${base}teksti/`;
   panel.hidden = false;
-  panel.innerHTML = `<button class="map-panel-close" type="button" aria-label="${tr('map.close')}"><i data-lucide="x"></i></button><p class="map-panel-eyebrow">${eyebrow}</p><h2>${title}</h2><dl><div><dt>${tr('map.legendCount')}</dt><dd>${formatter().format(total)}</dd></div><div><dt>${tr('map.dominantTheme')}</dt><dd>${dominantTheme}</dd></div></dl><a class="button" href="${href}"><span>${tr('map.openTexts')}</span><i data-lucide="arrow-right"></i></a>`;
+  panel.innerHTML = `<button class="map-panel-close" type="button" aria-label="${trHtml('map.close')}"><i data-lucide="x"></i></button><p class="map-panel-eyebrow">${escapeHtml(eyebrow)}</p><h2>${escapeHtml(title)}</h2><dl><div><dt>${trHtml('map.legendCount')}</dt><dd>${formatter().format(total)}</dd></div><div><dt>${trHtml('map.dominantTheme')}</dt><dd>${escapeHtml(dominantTheme)}</dd></div></dl><a class="button" href="${href}"><span>${trHtml('map.openTexts')}</span><i data-lucide="arrow-right"></i></a>`;
   (window as any).renderLucideIcons?.();
   panel.querySelector('button')?.addEventListener('click', () => renderPanel());
 };
@@ -2040,8 +2114,8 @@ const recolorNetwork = () => {
   networkNodes.forEach((node) => (node.color = networkColorFor(node)));
   if (mapMode === 'network') publishNetwork();
 };
-// Rebuilds the network from the filtered tales and sends it to the map.
-const recalculateNetwork = () => {
+// The network of the filtered tales; the same filter result is built once and reused (also by the export).
+const selectedNetwork = () => {
   const complete = completeNetwork();
   let selected = selectedNetworks.get(networkType.value);
   if (!selected || selected.features !== filteredFeatures) {
@@ -2053,7 +2127,12 @@ const recalculateNetwork = () => {
     selected = { features: filteredFeatures, graph, overview: graphOverviews.get(graph)! };
     selectedNetworks.set(networkType.value, selected);
   }
-  const graph = selected.graph;
+  return selected;
+};
+// Rebuilds the network from the filtered tales and sends it to the map.
+const recalculateNetwork = () => {
+  const selected = selectedNetwork(),
+    graph = selected.graph;
   page.querySelector<HTMLAnchorElement>('[data-network-method]')!.href =
     `${base}par-projektu/#dati`;
   networkRecordCount = graph.recordCount;
@@ -2187,19 +2266,25 @@ const applyNetworkFocus = (hoveredId: string | null) => {
       : Math.max(0.65, (1.55 * Number(networkSize.value)) / 100),
   );
   const overviewOpacity = ['interpolate', ['linear'], ['get', 'strength'], 0.1, 0.12, 0.75, 0.52];
+  const fadedOpacity = ['*', overviewOpacity, 0.45];
   const edgeOpacity = focused
     ? [
         'case',
         incident,
         ['interpolate', ['linear'], ['get', 'strength'], 0.1, 0.65, 0.75, 1],
-        ['*', overviewOpacity, 0.18],
+        fadedOpacity,
       ]
     : overviewOpacity;
   const threadStrength = Number(networkIntensity.value) / 100;
   // The growing overlay hands a completed edge to the base layer at exactly
-  // the same opacity. Unrevealed edges stay hidden until their stroke grows.
+  // the same opacity. Its unrevealed edges stay hidden until their stroke grows.
   const opacity = networkMotionEnabled()
-    ? ['case', ['boolean', ['feature-state', 'traceDrawn'], false], networkMotionOpacity(), 0]
+    ? [
+        'case',
+        incident,
+        ['case', ['boolean', ['feature-state', 'traceDrawn'], false], networkMotionOpacity(), 0],
+        ['min', 1, ['*', fadedOpacity, threadStrength]],
+      ]
     : ['min', 1, ['*', edgeOpacity, threadStrength]];
   map.setPaintProperty('network', 'line-opacity', opacity as any);
   map.setPaintProperty('network', 'line-opacity-transition', {
@@ -2237,8 +2322,8 @@ const applyNetworkFocus = (hoveredId: string | null) => {
   map.setPaintProperty('network', 'line-blur', 0);
 };
 // Side panel for a place or a connection of the network.
-const recordHref = (ids: string[]) =>
-  `${base}teksti/?selection=${encodeURIComponent(encodeSelection(ids))}`;
+const recordHref = (ids: string[], placeId = '') =>
+  selectionHref(`${base}teksti/${placeId ? `?place=${encodeURIComponent(placeId)}` : ''}`, ids);
 const networkKindLabel = (node: NetworkNode) => tr(`map.networkKind.${node.kind || 'place'}`);
 const renderNetworkNodePanel = (id: string) => {
   const node = networkNodes.find((item) => item.id === id);
@@ -2250,12 +2335,6 @@ const renderNetworkNodePanel = (id: string) => {
   }
   activeNetworkNode = id;
   const related = [...(adjacentEdges.get(id) || [])].sort((a, b) => b.sharedCount - a.sharedCount);
-  const escapeText = (value: string) =>
-    value.replace(
-      /[&<>"']/g,
-      (character) =>
-        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!,
-    );
   const relatedList = related
     .slice(0, 5)
     .map((edge) => {
@@ -2263,7 +2342,7 @@ const renderNetworkNodePanel = (id: string) => {
         (item) => item.id === (edge.fromId === id ? edge.toId : edge.fromId),
       );
       if (!other) return '';
-      return `<li><button type="button" data-network-related="${escapeText(other.id)}"><span>${escapeText(other.name)}<small>${networkKindLabel(other)}</small></span><strong>${formatter().format(edge.sharedCount)}</strong><i data-lucide="chevron-right"></i></button></li>`;
+      return `<li><button type="button" data-network-related="${escapeHtml(other.id)}"><span>${escapeHtml(other.name)}<small>${escapeHtml(networkKindLabel(other))}</small></span><strong>${formatter().format(edge.sharedCount)}</strong><i data-lucide="chevron-right"></i></button></li>`;
     })
     .join('');
   panel.hidden = false;
@@ -2272,7 +2351,7 @@ const renderNetworkNodePanel = (id: string) => {
     connections: node.connectionCount,
     networkRecords: node.count,
     extra: relatedList
-      ? `<p class="place-connection-key">${tr(networkType.value === 'collectors' ? 'map.networkSharedCollectors' : 'map.sharedPlots')}</p><ul class="network-profile-links">${relatedList}</ul>`
+      ? `<p class="place-connection-key">${trHtml(networkType.value === 'collectors' ? 'map.networkSharedCollectors' : 'map.sharedPlots')}</p><ul class="network-profile-links">${relatedList}</ul>`
       : '',
   });
   panel
@@ -2295,20 +2374,14 @@ const renderNetworkEdgePanel = (id: string) => {
   if (!edge) return;
   const from = networkNodes.find((node) => node.id === edge.fromId)!,
     to = networkNodes.find((node) => node.id === edge.toId)!;
-  const escapeText = (value: string) =>
-    value.replace(
-      /[&<>"']/g,
-      (character) =>
-        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!,
-    );
   const rows = edge.strongest
     .map(
       (item) =>
-        `<li><span>${escapeText(item.plot)}</span><strong>${item.from} / ${item.to}</strong></li>`,
+        `<li><span>${escapeHtml(item.plot)}</span><strong>${item.from} / ${item.to}</strong></li>`,
     )
     .join('');
   panel.hidden = false;
-  panel.innerHTML = `<button class="map-panel-close" type="button" aria-label="${tr('map.close')}"><i data-lucide="x"></i></button><p class="map-panel-eyebrow">${tr('map.profile.connection')}</p><h2>${escapeText(from.name)} ↔ ${escapeText(to.name)}</h2><p class="network-panel-count">${tr(networkType.value === 'collectors' ? (edge.sharedCount === 1 ? 'map.networkSharedCollectorCountOne' : 'map.networkSharedCollectorCount') : 'map.networkSharedTypeCount', { count: formatter().format(edge.sharedCount) })}</p><p class="map-panel-note">${tr(networkType.value === 'collectors' ? 'map.networkCollectorRecordCounts' : 'map.networkTypeRecordCounts', { from: from.name, to: to.name })}</p><ul class="network-ranked">${rows}</ul><a class="button" href="${recordHref(edge.legendIds || [])}"><span>${tr('map.openTexts')}</span><i data-lucide="arrow-right"></i></a>`;
+  panel.innerHTML = `<button class="map-panel-close" type="button" aria-label="${trHtml('map.close')}"><i data-lucide="x"></i></button><p class="map-panel-eyebrow">${trHtml('map.profile.connection')}</p><h2>${escapeHtml(from.name)} ↔ ${escapeHtml(to.name)}</h2><p class="network-panel-count">${trHtml(networkType.value === 'collectors' ? (edge.sharedCount === 1 ? 'map.networkSharedCollectorCountOne' : 'map.networkSharedCollectorCount') : 'map.networkSharedTypeCount', { count: formatter().format(edge.sharedCount) })}</p><p class="map-panel-note">${trHtml(networkType.value === 'collectors' ? 'map.networkCollectorRecordCounts' : 'map.networkTypeRecordCounts', { from: from.name, to: to.name })}</p><ul class="network-ranked">${rows}</ul><a class="button" href="${recordHref(edge.legendIds || [])}"><span>${trHtml('map.openTexts')}</span><i data-lucide="arrow-right"></i></a>`;
   panel.querySelector('.map-panel-close')?.addEventListener('click', () => {
     panel.hidden = true;
   });
@@ -2473,14 +2546,6 @@ const applyTheme = (preserveMapPalette = false) => {
         ? Math.min(1, value * pointStrength)
         : ['min', 1, ['*', value, pointStrength]];
   paint('background', 'background-color', colors.water);
-  paint('land', 'fill-color', colors.land);
-  paint('coast', 'line-color', colors.coast);
-  paint('territory-boundaries', 'line-color', colors.boundary);
-  paint('rivers', 'line-color', colors.river);
-  paint('lakes', 'fill-color', colors.waterFeature);
-  paint('city-dots', 'circle-color', colors.city);
-  paint('city-labels', 'text-color', colors.muted);
-  paint('city-labels', 'text-halo-color', colors.halo);
   paint('place-labels', 'text-color', colors.dark ? '#c9d3e3' : '#46566b');
   paint(
     'place-labels',
@@ -2921,20 +2986,10 @@ const applyTheme = (preserveMapPalette = false) => {
 };
 const openFreeMapLayers: { id: string; style: string; labels: boolean }[] = [];
 const applyBasemapStyle = () => {
-  if (!map.getLayer('land')) return;
+  if (!map.getLayer('place-labels')) return;
   const style = basemapStyle.value,
     geography = visible('geography') === 'visible',
     labels = visible('labels') === 'visible';
-  for (const id of [
-    'land',
-    'coast',
-    'lakes',
-    'rivers',
-    'territory-boundaries',
-    'city-dots',
-    'city-labels',
-  ])
-    map.setLayoutProperty(id, 'visibility', 'none');
   map.setLayoutProperty('place-labels', 'visibility', labels ? 'visible' : 'none');
   if (map.getLayer('network-node-labels'))
     map.setLayoutProperty(
@@ -2955,11 +3010,39 @@ const applyBasemapStyle = () => {
     );
 };
 /* ---- 8. Map layers ---- */
-// Everything is added here once, bottom layer first; view modes only toggle visibility.
-map.on('load', async () => {
-  const region = await fetch(`${base}data/map/northern-europe.json`).then((response) =>
-    response.json(),
+// Everything is added once, bottom layer first; view modes only toggle visibility.
+// The background map is optional: legends are drawn without waiting for it, and stay when it fails.
+const addBasemaps = async () => {
+  const styles = await Promise.all(
+    ['dark', 'fiord', 'positron'].map(async (name) => {
+      const response = await fetch(`${base}data/map/openfreemap-${name}.json`);
+      if (!response.ok) throw new Error(`Map style ${name}: ${response.status}`);
+      return { name, style: (await response.json()) as maplibregl.StyleSpecification };
+    }),
   );
+  const sharedStyle = styles[0].style;
+  if (typeof sharedStyle.sprite === 'string') map.setSprite(sharedStyle.sprite);
+  for (const [id, source] of Object.entries(sharedStyle.sources))
+    map.addSource(`ofm-${id}`, source);
+  for (const { name, style } of styles) {
+    for (const layer of style.layers) {
+      const id = `ofm-${name}-${layer.id}`,
+        labels = layer.type === 'symbol' && Boolean(layer.layout?.['text-field']);
+      map.addLayer(
+        {
+          ...layer,
+          id,
+          ...('source' in layer ? { source: `ofm-${layer.source}` } : {}),
+          layout: { ...layer.layout, visibility: 'none' },
+        } as maplibregl.LayerSpecification,
+        'heatmap',
+      );
+      openFreeMapLayers.push({ id, style: name, labels });
+    }
+  }
+  applyBasemapStyle();
+};
+const startMap = () => {
   const osmAttribution =
       '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     addOsmSource = (id: string) =>
@@ -2971,26 +3054,6 @@ map.on('load', async () => {
         attribution: osmAttribution,
       });
   addOsmSource('carto-streets');
-  const openFreeMapStyles = await Promise.all(
-    ['dark', 'fiord', 'positron'].map(async (name) => ({
-      name,
-      style: (await fetch(`${base}data/map/openfreemap-${name}.json`).then((response) =>
-        response.json(),
-      )) as maplibregl.StyleSpecification,
-    })),
-  );
-  const sharedStyle = openFreeMapStyles[0].style;
-  map.setGlyphs(sharedStyle.glyphs);
-  if (typeof sharedStyle.sprite === 'string') map.setSprite(sharedStyle.sprite);
-  for (const [id, source] of Object.entries(sharedStyle.sources))
-    map.addSource(`ofm-${id}`, source);
-  // Geography drawn from our own file (data/map/northern-europe.json).
-  map.addSource('land', { type: 'geojson', data: region.land });
-  map.addSource('coast', { type: 'geojson', data: region.coast });
-  map.addSource('territory-boundaries', { type: 'geojson', data: region.boundaries });
-  map.addSource('rivers', { type: 'geojson', data: region.rivers });
-  map.addSource('lakes', { type: 'geojson', data: region.lakes });
-  map.addSource('cities', { type: 'geojson', data: region.cities });
   map.addSource('places', { type: 'geojson', data: dataset.places });
   map.addSource('legends', {
     type: 'geojson',
@@ -3046,99 +3109,6 @@ map.on('load', async () => {
     type: 'raster',
     source: 'carto-streets',
     layout: { visibility: 'none' },
-  });
-  for (const { name, style } of openFreeMapStyles) {
-    for (const layer of style.layers) {
-      const id = `ofm-${name}-${layer.id}`,
-        labels = layer.type === 'symbol' && Boolean(layer.layout?.['text-field']);
-      map.addLayer({
-        ...layer,
-        id,
-        ...('source' in layer ? { source: `ofm-${layer.source}` } : {}),
-        layout: { ...layer.layout, visibility: 'none' },
-      } as maplibregl.LayerSpecification);
-      openFreeMapLayers.push({ id, style: name, labels });
-    }
-  }
-  map.addLayer({
-    id: 'land',
-    type: 'fill',
-    source: 'land',
-    layout: { visibility: visible('geography') },
-    paint: { 'fill-color': colors.land, 'fill-opacity': 0.68 },
-  });
-  map.addLayer({
-    id: 'coast',
-    type: 'line',
-    source: 'coast',
-    layout: { visibility: visible('geography'), 'line-cap': 'round' },
-    paint: {
-      'line-color': colors.coast,
-      'line-opacity': 0.28,
-      'line-width': 0.55,
-    },
-  });
-  map.addLayer({
-    id: 'lakes',
-    type: 'fill',
-    source: 'lakes',
-    layout: { visibility: visible('geography') },
-    paint: { 'fill-color': colors.waterFeature, 'fill-opacity': 0.72 },
-  });
-  map.addLayer({
-    id: 'rivers',
-    type: 'line',
-    source: 'rivers',
-    minzoom: 4,
-    layout: { visibility: visible('geography'), 'line-cap': 'round' },
-    paint: {
-      'line-color': colors.river,
-      'line-opacity': 0.3,
-      'line-width': ['interpolate', ['linear'], ['zoom'], 4, 0.35, 9, 0.8],
-    },
-  });
-  map.addLayer({
-    id: 'territory-boundaries',
-    type: 'line',
-    source: 'territory-boundaries',
-    minzoom: 4,
-    layout: { visibility: visible('geography'), 'line-cap': 'round' },
-    paint: {
-      'line-color': colors.boundary,
-      'line-opacity': 0.32,
-      'line-width': ['interpolate', ['linear'], ['zoom'], 4, 0.35, 9, 0.7],
-      'line-dasharray': [2, 2.5],
-    },
-  });
-  map.addLayer({
-    id: 'city-dots',
-    type: 'circle',
-    source: 'cities',
-    layout: { visibility: visible('labels') },
-    paint: {
-      'circle-radius': 2.2,
-      'circle-color': colors.city,
-      'circle-opacity': 0.7,
-    },
-  });
-  map.addLayer({
-    id: 'city-labels',
-    type: 'symbol',
-    source: 'cities',
-    layout: {
-      visibility: visible('labels'),
-      'text-field': ['get', 'name'],
-      'text-size': ['interpolate', ['linear'], ['zoom'], 3, 9, 7, 12],
-      'text-offset': [0, 0.8],
-      'text-anchor': 'top',
-      'text-allow-overlap': false,
-    },
-    paint: {
-      'text-color': colors.muted,
-      'text-halo-color': colors.halo,
-      'text-halo-width': 1.2,
-      'text-opacity': 0.76,
-    },
   });
   map.addLayer({
     id: 'heatmap',
@@ -3697,6 +3667,16 @@ map.on('load', async () => {
   } else if (selectedId) selectPlace(selectedId);
   updateCount();
   syncControls();
+};
+map.on('load', () => {
+  try {
+    startMap();
+  } catch (error) {
+    console.error(error);
+    showMapFailure();
+    return;
+  }
+  addBasemaps().catch((error) => console.error(error));
 });
 /* ---- 9. Mouse events and controls ---- */
 map.on('click', 'clusters', async (event) => {
@@ -3991,9 +3971,9 @@ page.querySelectorAll<HTMLInputElement>('[data-layer]').forEach((input) =>
       visibility = input.checked ? 'visible' : 'none',
       ids =
         name === 'labels'
-          ? ['city-dots', 'city-labels', 'place-labels']
+          ? ['place-labels']
           : name === 'geography'
-            ? ['land', 'coast', 'lakes', 'rivers', 'territory-boundaries', 'carto-streets']
+            ? ['carto-streets']
             : name === 'clusters'
               ? ['cluster-aura', 'cluster-ring', 'clusters', 'cluster-hover', 'cluster-count']
               : name === 'unmapped'
@@ -4273,7 +4253,19 @@ filterPanel
       applyFilters();
     }),
   );
+const clearScope = (...names: string[]) => {
+  if (names.includes('selection')) selectedLegendIds = null;
+  if (names.includes('section')) subsection = '';
+  dropScope(...names);
+};
+page.querySelector<HTMLElement>('[data-map-scopes]')!.addEventListener('click', (event) => {
+  const button = (event.target as Element).closest<HTMLElement>('[data-remove-scope]');
+  if (!button) return;
+  clearScope(button.dataset.removeScope!);
+  applyFilters();
+});
 filterClear.addEventListener('click', () => {
+  clearScope('selection', 'section');
   for (const key of filterKeys) selectedFilters[key].clear();
   filterKeys.forEach((key) => (filterExplicit[key] = false));
   personFilterKeys.forEach((key) => (personFilterExplicit[key] = false));
@@ -4388,7 +4380,9 @@ const exportSelection = (format: 'csv' | 'geojson' | 'graphml') => {
       .replaceAll('>', '&gt;')
       .replaceAll('"', '&quot;');
   const relationshipField = networkType.value === 'collectors' ? 'collectors' : 'themes';
-  const graphml = `<?xml version="1.0" encoding="UTF-8"?><graphml xmlns="http://graphml.graphdrawing.org/xmlns"><key id="relationship" for="graph" attr.name="relationship_type" attr.type="string"/><key id="shared_ids" for="edge" attr.name="shared_metadata_ids" attr.type="string"/><key id="connections" for="node" attr.name="connection_count" attr.type="int"/><key id="name" for="node" attr.name="name" attr.type="string"/><key id="latitude" for="node" attr.name="latitude" attr.type="double"/><key id="longitude" for="node" attr.name="longitude" attr.type="double"/><key id="records" for="node" attr.name="record_count" attr.type="int"/><key id="theme" for="node" attr.name="dominant_theme" attr.type="string"/><key id="themes" for="node" attr.name="theme_count" attr.type="int"/><key id="kind" for="node" attr.name="entity_type" attr.type="string"/><key id="weight" for="edge" attr.name="record_count" attr.type="int"/><key id="ids" for="all" attr.name="legend_ids" attr.type="string"/><key id="shared" for="edge" attr.name="shared_${relationshipField}" attr.type="int"/><key id="strongest" for="edge" attr.name="strongest_shared_${relationshipField}" attr.type="string"/><graph id="teikas" edgedefault="undirected"><data key="relationship">${xml(networkType.value)}</data>${networkNodes.map((node) => `<node id="${xml(node.id)}"><data key="name">${xml(node.name)}</data><data key="latitude">${node.coordinates[1]}</data><data key="longitude">${node.coordinates[0]}</data><data key="records">${node.count}</data><data key="connections">${node.connectionCount}</data><data key="theme">${xml(node.dominantTheme)}</data><data key="themes">${node.plotCount}</data><data key="kind">${xml(node.kind || 'place')}</data><data key="ids">${xml(node.legendIds.join(','))}</data></node>`).join('')}${networkEdges.map((edge) => `<edge id="${xml(edge.id)}" source="${xml(edge.fromId)}" target="${xml(edge.toId)}"><data key="weight">${edge.count || 0}</data><data key="ids">${xml((edge.legendIds || []).join(','))}</data><data key="shared">${edge.sharedCount}</data><data key="shared_ids">${xml(edge.strongest.map((item) => item.key || item.plot).join(','))}</data><data key="strongest">${xml(edge.strongest.map((item) => item.plot).join(' · '))}</data></edge>`).join('')}</graph></graphml>`;
+  // networkNodes and networkEdges follow the filters only while the network is shown.
+  const graph = selectedNetwork().graph;
+  const graphml = `<?xml version="1.0" encoding="UTF-8"?><graphml xmlns="http://graphml.graphdrawing.org/xmlns"><key id="relationship" for="graph" attr.name="relationship_type" attr.type="string"/><key id="shared_ids" for="edge" attr.name="shared_metadata_ids" attr.type="string"/><key id="connections" for="node" attr.name="connection_count" attr.type="int"/><key id="name" for="node" attr.name="name" attr.type="string"/><key id="latitude" for="node" attr.name="latitude" attr.type="double"/><key id="longitude" for="node" attr.name="longitude" attr.type="double"/><key id="records" for="node" attr.name="record_count" attr.type="int"/><key id="theme" for="node" attr.name="dominant_theme" attr.type="string"/><key id="themes" for="node" attr.name="theme_count" attr.type="int"/><key id="kind" for="node" attr.name="entity_type" attr.type="string"/><key id="weight" for="edge" attr.name="record_count" attr.type="int"/><key id="ids" for="all" attr.name="legend_ids" attr.type="string"/><key id="shared" for="edge" attr.name="shared_${relationshipField}" attr.type="int"/><key id="strongest" for="edge" attr.name="strongest_shared_${relationshipField}" attr.type="string"/><graph id="teikas" edgedefault="undirected"><data key="relationship">${xml(networkType.value)}</data>${graph.nodes.map((node) => `<node id="${xml(node.id)}"><data key="name">${xml(node.name)}</data><data key="latitude">${node.coordinates[1]}</data><data key="longitude">${node.coordinates[0]}</data><data key="records">${node.count}</data><data key="connections">${node.connectionCount}</data><data key="theme">${xml(node.dominantTheme)}</data><data key="themes">${node.plotCount}</data><data key="kind">${xml(node.kind || 'place')}</data><data key="ids">${xml(node.legendIds.join(','))}</data></node>`).join('')}${graph.edges.map((edge) => `<edge id="${xml(edge.id)}" source="${xml(edge.fromId)}" target="${xml(edge.toId)}"><data key="weight">${edge.count || 0}</data><data key="ids">${xml((edge.legendIds || []).join(','))}</data><data key="shared">${edge.sharedCount}</data><data key="shared_ids">${xml(edge.strongest.map((item: { key?: string; plot: string }) => item.key || item.plot).join(','))}</data><data key="strongest">${xml(edge.strongest.map((item: { plot: string }) => item.plot).join(' · '))}</data></edge>`).join('')}</graph></graphml>`;
   const content =
       format === 'csv'
         ? csv

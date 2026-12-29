@@ -239,6 +239,13 @@
   display: none !important;
 }
 
+.map-empty-state a {
+  display: block;
+  margin-top: 0.7rem;
+  color: var(--interaction-green);
+  font: var(--text-sm)/1.5 var(--sans);
+}
+
 .corpus-map {
   position: absolute;
   inset: 0;
@@ -2584,6 +2591,14 @@ body.map-fullscreen-active {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.map-scopes {
+  padding: 0 1.6rem 0.7rem 0;
+}
+
+.map-scopes[hidden] {
+  display: none;
 }
 
 .network-active-filters {

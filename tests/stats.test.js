@@ -6,6 +6,7 @@ import { createHash, randomUUID } from 'node:crypto';
 const source = readFileSync('scripts/feedback/Stats.gs', 'utf8');
 function gateway() {
   const cache = new Map(),
+    lifetimes = new Map(),
     props = new Map([
       ['TEIKAS_STATS_PASSWORD', 'test-only-password'],
       ['GOATCOUNTER_API_TOKEN', 'test-key'],
@@ -20,7 +21,11 @@ function gateway() {
     CacheService: {
       getScriptCache: () => ({
         get: (k) => cache.get(k),
-        put: (k, v) => cache.set(k, v),
+        put: (k, v, seconds) => {
+          if (v.length > 100000) throw Error('too large');
+          cache.set(k, v);
+          lifetimes.set(k, seconds);
+        },
         remove: (k) => cache.delete(k),
       }),
     },
@@ -91,7 +96,7 @@ function gateway() {
     });
     return { data, html: output.html };
   }
-  return { context, post, props, cache, counters: () => ({ reads, fetches }) };
+  return { context, post, props, cache, lifetimes, counters: () => ({ reads, fetches }) };
 }
 test('stats authentication prevents private reads and rejects invalid origins', () => {
   const g = gateway();
@@ -196,7 +201,7 @@ test('the password year follows the Riga calendar year without changing its pref
   );
 });
 
-test('all-time visits include history older than a year and fill missing days', () => {
+test('all-time visits start when counting began, not decades earlier, and fill missing days', () => {
   const g = gateway(),
     c = g.context;
   let requestedStart;
@@ -209,20 +214,21 @@ test('all-time visits include history older than a year and fill missing days', 
           path: '/teikas/',
           count: 8,
           stats: [
-            { day: '2020-01-01', daily: 3 },
-            { day: '2020-01-03', daily: 5 },
+            { day: '2026-08-02', daily: 0 },
+            { day: '2026-08-03', daily: 3 },
+            { day: '2026-08-05', daily: 5 },
           ],
         },
       ],
     };
   };
   const result = c.statsVisits(0);
-  assert.equal(requestedStart, '1970-01-01T00:00:00.000Z');
+  assert.equal(requestedStart, '2026-08-01T00:00:00.000Z');
   assert.equal(result.total, 8);
-  assert.equal(result.daily[0].day, '2020-01-01');
+  assert.equal(result.daily[0].day, '2026-08-03');
   assert.equal(result.daily[1].count, 0);
   assert.equal(result.daily[2].count, 5);
-  assert.ok(result.daily.length > 365);
+  assert.ok(result.daily.length >= 3);
   const token = g.post({ action: 'stats-login', password: 'test-only-password' }).data.token;
   assert.equal(g.post({ action: 'stats-read', token, days: 0 }).data.ok, true);
 });
@@ -283,17 +289,6 @@ test('breakdowns fail closed when the service ignores path filters', () => {
   assert.equal(calls, 1);
   assert.deepEqual(Array.from(c.statsDimension('sizes', [], '', '')), []);
   assert.equal(calls, 1);
-  assert.throws(
-    () =>
-      c.statsDimension(
-        'sizes',
-        Array.from({ length: 1000 }, (_, i) => i),
-        '2026-01-01',
-        '2026-11-06',
-      ),
-    /unavailable/,
-  );
-  assert.equal(calls, 1);
 });
 
 test('path pagination sends lowercase limit and after parameters expected by GoatCounter', () => {
@@ -327,4 +322,94 @@ test('temporary rate limits and server errors are retried without returning fals
   assert.equal(c.statsApi('paths', { limit: 1 }).paths[0].id, 1);
   assert.equal(calls, 3);
   assert.deepEqual(delays, [1000, 2000]);
+});
+
+// Answers like GoatCounter: one visit from Latvia for every requested page, and no address above its limit.
+const perPage = (urls) => ({
+  fetch: (url) => {
+    urls.push(url);
+    assert.ok(url.length <= 2000, `${url.length} characters`);
+    const params = new URL(url).searchParams,
+      ids = (params.get('include_paths') || '').split(',').filter((id) => id && id !== '-1');
+    const body = url.includes('/stats/hits')
+      ? { hits: ids.map((id) => ({ path: `/teikas/teksti/${id}/`, count: 1, stats: [] })) }
+      : { stats: ids.length ? [{ id: 'LV', name: 'Latvia', count: ids.length }] : [] };
+    return { getResponseCode: () => 200, getContentText: () => JSON.stringify(body) };
+  },
+});
+test('breakdowns count every page of the whole corpus', () => {
+  for (const [size, first] of [
+    [1, 1],
+    [120, 1],
+    [121, 1],
+    [3586, 1],
+    [3586, 2000000000],
+  ]) {
+    const g = gateway(),
+      urls = [];
+    g.context.UrlFetchApp = perPage(urls);
+    const ids = Array.from({ length: size }, (_, i) => first + i);
+    g.context.statsPathIds = () => ids;
+    const result = g.context.statsVisits(30);
+    assert.equal(result.total, size);
+    assert.equal(result.countries.length, 1);
+    assert.equal(result.countries[0].count, size);
+    assert.equal(result.screens[0].count, size);
+    assert.ok(urls.length <= size / 35 + 6, `${urls.length} requests for ${size} pages`);
+    const lifetime = g.lifetimes.get('stats-visits:v6:30');
+    assert.equal(lifetime, Math.max(120, size));
+    // A whole hour of reads that never come from the cache stays below 500 requests for one period.
+    if (size === 3586) assert.ok((urls.length * 3600) / lifetime < 500);
+  }
+});
+test('a breakdown with a missing batch is unavailable, not smaller, and is retried soon', () => {
+  const g = gateway(),
+    service = perPage([]);
+  let requests = 0;
+  g.context.UrlFetchApp = {
+    fetch: (url) =>
+      url.includes('/locations') && ++requests === 3
+        ? { getResponseCode: () => 400, getContentText: () => '{}' }
+        : service.fetch(url),
+  };
+  g.context.console = { warn() {} };
+  g.context.statsPathIds = () => Array.from({ length: 500 }, (_, i) => i + 1);
+  const result = g.context.statsVisits(7);
+  assert.equal(result.countries, null);
+  assert.equal(result.screens[0].count, 500);
+  assert.equal(g.lifetimes.get('stats-visits:v6:7'), 120);
+});
+test('a later read lists only pages added since the last one', () => {
+  const g = gateway(),
+    c = g.context,
+    after = [];
+  let pages = [
+    { id: 2, path: '/teikas/' },
+    { id: 3, path: '/other/' },
+  ];
+  c.statsApi = (_, params) => {
+    after.push(params.after);
+    return { more: false, paths: pages.filter((page) => page.id > params.after) };
+  };
+  assert.deepEqual(Array.from(c.statsPathIds()), [2]);
+  pages.push({ id: 7, path: '/teikas/karte/' });
+  assert.deepEqual(Array.from(c.statsPathIds()), [2, 7]);
+  assert.deepEqual(Array.from(c.statsPathIds()), [2, 7]);
+  assert.deepEqual(after, [0, 3, 7]);
+});
+test('reports are answered without asking GoatCounter, and older pages still get both', () => {
+  const g = gateway(),
+    token = g.post({ action: 'stats-login', password: 'test-only-password' }).data.token,
+    read = (part) => g.post({ action: 'stats-read', token, days: 7, ...(part && { part }) }).data;
+  const reports = read('reports');
+  assert.equal(reports.reports.total, 1);
+  assert.equal('visits' in reports, false);
+  assert.equal(g.counters().fetches, 0);
+  const visits = read('visits');
+  assert.equal('reports' in visits, false);
+  assert.equal(visits.visits, null);
+  assert.equal(g.counters().reads, 1);
+  const both = read();
+  assert.equal(both.reports.total, 1);
+  assert.equal(both.visits, null);
 });

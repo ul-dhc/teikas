@@ -13,6 +13,7 @@ import '../../styles/persons.css';
 import { personAuthorityLinks } from '../../lib/garamantas';
 import uiTranslations from '../../i18n/ui.json';
 import { translateKey } from '../../lib/ui-text';
+import { embedJson } from '../../lib/embed-json.js';
 const base = import.meta.env.BASE_URL;
 const profiles = buildProfiles(browsePersons, browseRecords).map(
   (profile: { id: string; ids: string[] }) => ({
@@ -203,12 +204,10 @@ const sortOptions = [
                     <span class="range-track" aria-hidden="true"></span>
                     <input
                       type="range"
-                      min="1"
-                      max={Math.max(
-                        ...profiles.map((person: { ids: string[] }) => person.ids.length),
-                      )}
+                      min="0"
+                      max="13"
                       step="1"
-                      value="1"
+                      value="0"
                       data-minimum
                       aria-label="Teiku skaits"
                       aria-describedby="person-minimum-help"
@@ -265,6 +264,13 @@ const sortOptions = [
             </button>
           </div>
         </div>
+        <div
+          class="active-filters"
+          data-person-scope
+          aria-label="Aktīvie filtri"
+          data-i18n-aria-label="map.activeFilters"
+          hidden
+        ></div>
         <div class="browser-toolbar">
           <div class="result-summary">
             <span
@@ -359,7 +365,7 @@ const sortOptions = [
     type="application/json"
     id="people-data"
     is:inline
-    set:html={JSON.stringify({ base, profiles, records }).replace(/</g, '\\u003c')}
+    set:html={embedJson({ base, profiles, records })}
   />
   <script>
     import '../../persons/browser';

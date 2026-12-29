@@ -142,7 +142,7 @@ const parallelShareText = [
 >
   <article class="detail">
     <div class="detail-top">
-      <a class="back-link icon-link" href={`${base}teksti/`} data-back>
+      <a class="back-link icon-link" href={`${base}teksti/`} data-back data-i18n="common.back">
         <i data-lucide="arrow-left"></i> Atpakaļ
       </a>
       <div class="detail-actions">
@@ -174,6 +174,8 @@ const parallelShareText = [
           data-copy-link={publicUrl}
           aria-label="Kopēt saiti"
           data-tooltip="Kopēt saiti"
+          data-i18n-aria-label="detail.copyLink"
+          data-i18n-data-tooltip="detail.copyLink"
         >
           <i data-lucide="link"></i>
         </button>
@@ -186,6 +188,8 @@ const parallelShareText = [
           data-copy-parallel={parallelShareText}
           aria-label="Kopēt teiku"
           data-tooltip="Kopēt teiku"
+          data-i18n-aria-label="detail.copy"
+          data-i18n-data-tooltip="detail.copy"
         >
           <i data-lucide="copy"></i>
         </button>
@@ -198,6 +202,8 @@ const parallelShareText = [
             aria-controls="citation-panel"
             aria-label="Citēt teiku"
             data-tooltip="Citēt teiku"
+            data-i18n-aria-label="detail.cite"
+            data-i18n-data-tooltip="detail.cite"
           >
             <i data-lucide="quote"></i>
           </button>
@@ -217,6 +223,7 @@ const parallelShareText = [
                 class="citation-close"
                 data-citation-close
                 aria-label="Aizvērt citēšanu"
+                data-i18n-aria-label="detail.closeCitation"
               >
                 <i data-lucide="x"></i>
               </button>
@@ -250,13 +257,13 @@ const parallelShareText = [
       </div>
     </header>
     <div class="mode-tabs" role="tablist" aria-label="Šīs teikas valodas skats">
-      <button role="tab" data-mode="lv">
+      <button role="tab" data-mode="lv" data-i18n="detail.lv">
         Latviski
       </button>
       <button role="tab" data-mode="de">
         Deutsch
       </button>
-      <button role="tab" data-mode="parallel">
+      <button role="tab" data-mode="parallel" data-i18n="detail.parallel">
         Paralēli
       </button>
     </div>
@@ -409,13 +416,13 @@ const parallelShareText = [
           <aside class="editorial" aria-label="Redakcionālā informācija">
             {legend.comments && (
               <details>
-                <summary>Redaktora komentārs</summary>
+                <summary data-i18n="detail.comments">Redaktora komentārs</summary>
                 <p>{legend.comments}</p>
               </details>
             )}
             {legend.notes && (
               <details>
-                <summary>Redakcionālās piezīmes</summary>
+                <summary data-i18n="detail.notes">Redakcionālās piezīmes</summary>
                 <p>{legend.notes}</p>
               </details>
             )}
@@ -433,7 +440,8 @@ const parallelShareText = [
             hidden={!previous}
           >
             <span class="nav-direction">
-              <i data-lucide="arrow-left"></i> Iepriekšējā teika
+              <i data-lucide="arrow-left"></i>{' '}
+              <span data-i18n="detail.previous">Iepriekšējā teika</span>
             </span>
             <span class="legend-nav-title">
               {previous ? previous.title.lv || previous.title.de || previous.id : ''}
@@ -441,7 +449,7 @@ const parallelShareText = [
           </a>
           <a href={next ? `${base}teksti/${next.id}/` : '#'} data-next hidden={!next}>
             <span class="nav-direction">
-              Nākamā teika <i data-lucide="arrow-right"></i>
+              <span data-i18n="detail.next">Nākamā teika</span> <i data-lucide="arrow-right"></i>
             </span>
             <span class="legend-nav-title">
               {next ? next.title.lv || next.title.de || next.id : ''}
@@ -452,7 +460,9 @@ const parallelShareText = [
     </div>
   </article>
   <script>
-    import { canStepBack, markFirstEntry } from '../../lib/back-link.js';
+    import { installBackLink, markFirstEntry } from '../../lib/back-link.js';
+    import { readStoredIds, writeStored } from '../../lib/storage.js';
+    import { followResults, openedFromResults, readResults } from '../../lib/result-list.js';
     // Remembers whether this is the first page of the browser tab; "Atpakaļ" needs it.
     markFirstEntry(history);
     const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-mode]')],
@@ -485,7 +495,7 @@ const parallelShareText = [
     function setMode(mode: string, updateHash = false) {
       currentMode = mode;
       document.documentElement.dataset.contentMode = mode;
-      localStorage.setItem('teikas-content-mode', mode);
+      writeStored('teikas-content-mode', mode);
       tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.mode === mode)));
       panels.forEach((p) => (p.hidden = mode !== 'parallel' && p.dataset.lang !== mode));
       titles.forEach((t) => (t.hidden = mode !== 'parallel' && t.dataset.titleLang !== mode));
@@ -568,13 +578,7 @@ const parallelShareText = [
         setTimeout(() => button.setAttribute('aria-label', tr('detail.copyLink')), 1800);
       });
     const detailPin = document.querySelector<HTMLButtonElement>('[data-detail-pin]')!;
-    const readPins = () => {
-      try {
-        return new Set<string>(JSON.parse(localStorage.getItem('teikas-pins') || '[]'));
-      } catch {
-        return new Set<string>();
-      }
-    };
+    const readPins = () => readStoredIds('teikas-pins');
     const syncDetailPin = () => {
       const pinned = readPins().has(detailPin.dataset.detailPin!);
       detailPin.setAttribute('aria-pressed', String(pinned));
@@ -588,7 +592,7 @@ const parallelShareText = [
       const pins = readPins(),
         id = detailPin.dataset.detailPin!;
       pins.has(id) ? pins.delete(id) : pins.add(id);
-      localStorage.setItem('teikas-pins', JSON.stringify([...pins]));
+      writeStored('teikas-pins', JSON.stringify([...pins]));
       syncDetailPin();
     });
     window.addEventListener('ui-language-change', syncDetailPin);
@@ -620,24 +624,13 @@ const parallelShareText = [
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') setCitationOpen(false);
     });
-    document.querySelector<HTMLAnchorElement>('[data-back]')?.addEventListener('click', (e) => {
-      if (canStepBack(document.referrer, location.origin, history.state)) {
-        e.preventDefault();
-        history.back();
-      }
-    });
+    installBackLink(import.meta.env.BASE_URL);
     type BrowseNeighbour = { id: string; titleLv: string; titleDe: string };
     const neighbourNav = document.querySelector<HTMLElement>('[data-prev-next]');
     // ---- Previous and next tale in the order of the list the visitor came from ----
-    const browseNeighbours = (() => {
-      try {
-        return JSON.parse(
-          sessionStorage.getItem('teikas-browse-results') || '[]',
-        ) as BrowseNeighbour[];
-      } catch {
-        return [] as BrowseNeighbour[];
-      }
-    })();
+    const browseNeighbours = openedFromResults(neighbourNav?.dataset.currentId || '')
+      ? (readResults() as BrowseNeighbour[])
+      : [];
     const neighbourIndex = browseNeighbours.findIndex(
       (item) => item.id === neighbourNav?.dataset.currentId,
     );
@@ -654,6 +647,17 @@ const parallelShareText = [
       const title = anchor.querySelector<HTMLElement>('.legend-nav-title');
       if (title) title.textContent = neighbourTitle(item);
     };
+    if (neighbourIndex >= 0)
+      for (const [selector, key] of [
+        ['[data-previous]', 'detail.previousResult'],
+        ['[data-next]', 'detail.nextResult'],
+      ]) {
+        const anchor = neighbourNav!.querySelector<HTMLAnchorElement>(selector)!,
+          label = anchor.querySelector<HTMLElement>('[data-i18n]')!;
+        label.dataset.i18n = key;
+        label.textContent = (window as any).teikasT?.(key) || key;
+        anchor.addEventListener('click', () => followResults(anchor.pathname.split('/').at(-2)!));
+      }
     const syncNeighbours = () => {
       if (neighbourIndex < 0) return;
       setNeighbour('[data-previous]', browseNeighbours[neighbourIndex - 1]);

@@ -210,7 +210,8 @@ export function buildFreeNetwork(
 }
 
 // How many different values each node is linked to, counted over all fields (also the
-// hidden ones). The share is relative to the largest node of the same field.
+// hidden ones). The share is relative to the largest node of the same field. Missing metadata is
+// not a person or a place: it has no share and does not set the scale for the others.
 export function nodeConnectionSizes(rows) {
   const full = buildFreeNetwork(rows, freeFields),
     counts = new Map(),
@@ -218,13 +219,15 @@ export function nodeConnectionSizes(rows) {
   for (const edge of full.edges)
     for (const id of [edge.source, edge.target]) counts.set(id, (counts.get(id) || 0) + 1);
   for (const node of full.nodes)
-    maximum.set(node.field, Math.max(maximum.get(node.field) || 0, counts.get(node.id) || 0));
+    if (node.value !== UNKNOWN)
+      maximum.set(node.field, Math.max(maximum.get(node.field) || 0, counts.get(node.id) || 0));
   return new Map(
     full.nodes.map((node) => [
       node.id,
       {
         connectionCount: counts.get(node.id) || 0,
-        connectionShare: (counts.get(node.id) || 0) / (maximum.get(node.field) || 1),
+        connectionShare:
+          node.value === UNKNOWN ? 0 : (counts.get(node.id) || 0) / (maximum.get(node.field) || 1),
       },
     ]),
   );

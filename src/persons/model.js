@@ -1,6 +1,6 @@
 // Logic of the persons page (collectors and narrators) without any page elements,
 // so that the tests can use it directly.
-import { encodeSelection } from '../lib/selection.js';
+import { selectionHref } from '../lib/selection.js';
 
 // Identity remains the source ID: matching names are never silently merged.
 export function buildProfiles(people, records) {
@@ -96,11 +96,10 @@ export function matchPerson(profile, byId, query = '', theme = '', place = '') {
 }
 
 export function textsHref(base, profile, ids = profile.ids) {
-  const params = new URLSearchParams({
-    [profile.role]: profile.id,
-    selection: encodeSelection(ids),
-  });
-  return `${base}teksti/?${params}`;
+  return selectionHref(
+    `${base}teksti/?${new URLSearchParams({ [profile.role]: profile.id })}`,
+    ids,
+  );
 }
 
 // Unknown-person source IDs represent a bucket, not a known identity in the explorers.
@@ -117,12 +116,10 @@ export function explorationHrefs(base, profile) {
     }),
   });
   if (profile.unknown) {
-    const params = new URLSearchParams({ selection: encodeSelection(profile.ids) });
-    networkParams.set('selection', encodeSelection(profile.ids));
     return {
-      map: `${base}karte/?${params}`,
-      network: `${base}dati/?${networkParams}#network`,
-      overview: `${base}dati/?${params}#overview`,
+      map: selectionHref(`${base}karte/`, profile.ids),
+      network: selectionHref(`${base}dati/?${networkParams}#network`, profile.ids),
+      overview: selectionHref(`${base}dati/#overview`, profile.ids),
     };
   }
   networkParams.set(profile.role, profile.id);
@@ -152,4 +149,14 @@ export function createDiscoveryOrder(profiles, random = Math.random) {
       return [profile.id, -Math.log(draw) / weight];
     }),
   );
+}
+
+// Counts the minimum-legend slider stops at. A count from a link is kept even when it lies between them.
+export function minimumSteps(largest, requested = 1) {
+  const steps = [1, 2, 3, 4, 5, 7, 10, 15, 20, 30, 50, 100, 200, 500].filter(
+    (count) => count <= largest,
+  );
+  return [
+    ...new Set(Number.isInteger(requested) && requested > 1 ? [...steps, requested] : steps),
+  ].sort((a, b) => a - b);
 }

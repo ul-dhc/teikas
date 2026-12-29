@@ -663,7 +663,6 @@
   border-color: color-mix(in srgb, var(--accent), var(--line) 25%);
   box-shadow: 0 8px 24px color-mix(in srgb, var(--navy), transparent 94%);
   transform: translateY(-1px);
-  outline: 0;
 }
 
 .result-card:focus-visible {
@@ -2952,10 +2951,6 @@ body {
   }
 
   .browser-toolbar .view-tools > .view-switch {
-    display: none;
-  }
-
-  .browser-toolbar .view-tools {
     display: none;
   }
 

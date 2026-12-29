@@ -47,6 +47,7 @@
 .ml-data-page .data-overview-tabs a[aria-current='page'] {
   background: var(--blue);
   color: var(--paper);
+  --link-hover-color: var(--paper);
 }
 
 .ml-data-page .data-overview-tabs svg {

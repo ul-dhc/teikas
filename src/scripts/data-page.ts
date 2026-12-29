@@ -5,10 +5,13 @@
  * Each tab loads only its own script and styles, so switching tabs reloads the page.
  * With ?legend=<id> both tabs show the view of that one tale (legend-exploration.ts).
  */
+import { fragmentView, placeSelection, readSelection, watchSelection } from '../lib/selection.js';
+import { createTranslator } from '../lib/ui-text';
 // Keep the established Teikas overview and the full network explorer independent: each view
 // uses its own style sets so one dashboard cannot override the other. The sets are in the
 // page (dati/index.astro), switched off; useStyles switches on those of the view.
-const view = location.hash === '#overview' ? 'overview' : 'network';
+const view = fragmentView(location.hash) === 'overview' ? 'overview' : 'network';
+watchSelection();
 if (!location.hash) history.replaceState({}, '', location.pathname + location.search + '#network');
 const data = JSON.parse(document.getElementById('ml-data')!.textContent!);
 const overview = JSON.parse(document.getElementById('overview-data')!.textContent!);
@@ -40,7 +43,7 @@ function tabUrl(target: string) {
           'type',
           target === 'network' ? destination.code.replace(/\s/g, '') : destination.id,
         );
-      else params.delete('type');
+      else if (source) params.delete('type');
     }
     for (const field of ['county', 'collector', 'narrator']) {
       const value = params.get(field);
@@ -58,7 +61,11 @@ function tabUrl(target: string) {
       if (mapped) params.set(field, mapped);
     }
   }
-  return location.pathname + (params.size ? '?' + params : '') + '#' + target;
+  params.delete('selection');
+  return placeSelection(
+    location.pathname + (params.size ? '?' + params : '') + '#' + target,
+    readSelection(location),
+  );
 }
 // Reload only when switching renderers; ordinary filter changes stay interactive.
 document.addEventListener(
@@ -84,7 +91,8 @@ document.addEventListener(
   true,
 );
 const reloadView = () => {
-  if ((location.hash === '#overview' ? 'overview' : 'network') !== view) location.reload();
+  if ((fragmentView(location.hash) === 'overview' ? 'overview' : 'network') !== view)
+    location.reload();
 };
 window.addEventListener('popstate', reloadView);
 window.addEventListener('hashchange', reloadView);
@@ -128,4 +136,17 @@ async function start() {
     await import('../ml-index/data-main');
   }
 }
-void start();
+// Without this the page would stay empty when a file does not arrive or a view fails.
+start().catch((error) => {
+  console.error(error);
+  const root = document.getElementById('ml-dashboard-content')!;
+  const show = () => {
+    const message = document.createElement('p');
+    message.className = 'empty';
+    message.setAttribute('role', 'alert');
+    message.textContent = createTranslator()('adminStats.unavailable');
+    root.replaceChildren(message);
+  };
+  show();
+  window.addEventListener('ui-language-change', show);
+});

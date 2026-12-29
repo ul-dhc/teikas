@@ -5,11 +5,13 @@ import {
   buildProfiles,
   matchingRecords,
   matchPerson,
+  minimumSteps,
   personPageSize,
   resultStatusText,
   textsHref,
 } from '../src/persons/model.js';
-import { decodeSelection } from '../src/lib/selection.js';
+import { decodeSelection, readSelection } from '../src/lib/selection.js';
+import { compactCode } from './compact.js';
 const read = (name) => JSON.parse(readFileSync(`teikas_json/${name}.json`, 'utf8'));
 const legends = read('legends'),
   collectors = read('collectors'),
@@ -43,10 +45,7 @@ test('every person profile and relationship preserves the exact source records',
         );
     const url = new URL(textsHref('/teikas/', p), 'https://example.com');
     assert.equal(url.searchParams.get(p.role), p.id);
-    assert.deepEqual(
-      decodeSelection(url.searchParams.get('selection'), records).sort(),
-      [...expected].sort(),
-    );
+    assert.deepEqual(decodeSelection(readSelection(url), records).sort(), [...expected].sort());
   }
 });
 test('people with matching names remain distinct source identities', () => {
@@ -79,10 +78,7 @@ test('unknown collectors use exact record selections in every explorer', async (
   for (const href of Object.values(explorationHrefs('/teikas/', profile))) {
     const url = new URL(href, 'https://example.org');
     assert.equal(url.searchParams.has('collector'), false);
-    assert.deepEqual(
-      decodeSelection(url.searchParams.get('selection'), records).sort(),
-      [...profile.ids].sort(),
-    );
+    assert.deepEqual(decodeSelection(readSelection(url), records).sort(), [...profile.ids].sort());
   }
 });
 
@@ -248,4 +244,20 @@ test('the count above the list has the Latvian singular only for counts ending i
   assert.equal(resultStatusText(1306, 'de', 'Personeneinträge'), '1.306 Personeneinträge');
   assert.equal(resultStatusText(1306, 'en', 'person records'), '1,306 person records');
   assert.equal(personPageSize, 20);
+});
+
+test('the minimum slider reaches every low count and keeps a count from a link', () => {
+  assert.deepEqual(minimumSteps(569).slice(0, 5), [1, 2, 3, 4, 5]);
+  assert.deepEqual(minimumSteps(12, 8), [1, 2, 3, 4, 5, 7, 8, 10]);
+  assert.deepEqual(minimumSteps(4, NaN), [1, 2, 3, 4]);
+  assert.deepEqual(minimumSteps(3, 2), [1, 2, 3]);
+});
+test('pins are read again before a change and when another page has changed them', () => {
+  const source = compactCode(readFileSync('src/persons/browser.ts', 'utf8'));
+  assert.match(source, /saved=readSaved\(\);add\?saved\.add\(id\):saved\.delete\(id\)/);
+  assert.match(
+    source,
+    /'storage',\(event\)=>\{if\(event\.key==='teikas-person-saved'\)reloadSaved\(\)/,
+  );
+  assert.match(source, /event\.persisted\)reloadSaved\(\)/);
 });

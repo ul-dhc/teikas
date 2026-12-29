@@ -11,8 +11,9 @@
  * Every change calls render(), which rebuilds the whole content from the current state.
  */
 import { comparePersonNames } from '../lib/person-name-order.js';
-import { scopeRecordsToSelection } from '../lib/selection.js';
-import { scopeRecordsToSection } from '../lib/section-scope';
+import { placeSelection, scopeRecordsToSelection } from '../lib/selection.js';
+import { readStoredTextMode } from '../lib/storage.js';
+import { scopeRecordsToSection, sectionScope, sectionTitle } from '../lib/section-scope';
 import { enhanceSelects } from './select-menu';
 import { createNetwork } from './network';
 import { dashboardCopy } from './copy';
@@ -35,13 +36,12 @@ type Row = Type['records'][number] & {
 // The chosen volume (topic) and theme (type), if any.
 type Scope = { topic?: Topic; type?: Type };
 type Options = {
-  section?: string;
   types: Type[];
   topics: Topic[];
   base: string;
   lang: () => 'lv' | 'de' | 'en';
   scopeChange: (topic?: Topic, type?: Type) => void;
-  stateChange: () => void;
+  stateChange: (push?: boolean) => void;
   metadataLabels: Record<string, Record<string, string>>;
 };
 // Sets up the dashboard and returns read/write (page address) and render.
@@ -57,11 +57,11 @@ export function createDashboard(options: Options) {
     topics,
     lang,
     metadataLabels,
-    sync: options.stateChange,
-    change: () => {
+    sync: () => options.stateChange(false),
+    change: (step) => {
       previewSize = 12;
       render();
-      options.stateChange();
+      if (step !== 'none') options.stateChange(step === 'push');
     },
   });
   network.attach(root);
@@ -85,14 +85,16 @@ export function createDashboard(options: Options) {
   // How many texts the panel shows; "show more" adds 12.
   let previewSize = 12;
   // Language of the texts in the panel: lv, de or both.
-  let textMode = localStorage.getItem('teikas-network-content-mode') || 'parallel';
+  let textMode: string = readStoredTextMode('teikas-network-content-mode');
   // A fixed set of tales passed in the address (?selection=...).
   let recordSelection: string | null = null;
+  // A section of a theme passed in the address (?section=...).
+  let section = '';
   // The tales that pass every filter. With `skip`, that one filter is ignored: a filter's
   // own menu has to list all the values that can still be chosen.
   const cohort = (skip = '') =>
     selectRecords(
-      scopeRecordsToSection(scopeRecordsToSelection(all, recordSelection), options.section || ''),
+      scopeRecordsToSection(scopeRecordsToSelection(all, recordSelection), section),
       { topic: scope.topic?.id, type: scope.type?.id },
       filters,
       skip,
@@ -101,6 +103,7 @@ export function createDashboard(options: Options) {
   // Takes the state from the address. Unknown values are ignored.
   function read(params: URLSearchParams) {
     recordSelection = params.get('selection');
+    section = sectionScope(params.get('section'));
     network.read(params);
     filters = {};
     overviewSorts = {};
@@ -116,12 +119,6 @@ export function createDashboard(options: Options) {
       const value = params.get(field);
       if (!value) continue;
       if (field === 'translation' && !['translated', 'original'].includes(value)) continue;
-      if (
-        ['county', 'collector', 'narrator'].includes(field) &&
-        value !== UNKNOWN &&
-        !all.some((row) => (row as any)[field] === value)
-      )
-        continue;
       filters[field] = value;
     }
     panelOpen = params.get('texts') === '1';
@@ -129,6 +126,7 @@ export function createDashboard(options: Options) {
   }
   // Puts the state into the address.
   function write(params: URLSearchParams) {
+    if (section) params.set('section', section);
     if (recordSelection !== null) params.set('selection', recordSelection);
     network.write(params);
     for (const [field, value] of Object.entries(filters)) if (value) params.set(field, value);
@@ -150,6 +148,18 @@ export function createDashboard(options: Options) {
       choices.push({ field: 'topic', value: scope.topic.id, label: scope.topic[lang()] });
     if (scope.type)
       choices.push({ field: 'type', value: key(scope.type), label: name(scope.type) });
+    if (section)
+      choices.push({
+        field: 'section',
+        value: section,
+        label: `${tr('sectionTag')}: ${sectionTitle(all, section, lang())}`,
+      });
+    if (recordSelection !== null)
+      choices.push({
+        field: 'selection',
+        value: '',
+        label: `${tr('selectionTag')} (${scopeRecordsToSelection(all, recordSelection).length.toLocaleString(lang())})`,
+      });
     for (const [field, value] of Object.entries(filters))
       choices.push({ field, value: value!, label: label(field as Filter, value!) });
     return `<div class="ml-dashboard-filters" aria-label="${tr('active')}">${choices.length ? choices.map((choice) => `<button type="button" data-filter-category="${choice.field}" data-remove-filter="${choice.field}" aria-label="${esc(tr('remove') + ': ' + choice.label)}">${esc(choice.label)}<i data-lucide="x"></i></button>`).join('') : ''}${choices.length ? `<button type="button" data-reset-stats class="ml-reset">${tr('reset')}<i data-lucide="rotate-ccw"></i></button>` : ''}</div>`;
@@ -191,8 +201,11 @@ export function createDashboard(options: Options) {
       title: string,
       current: string,
       choices: Array<[string, string]>,
-    ) =>
-      `<label class="ml-network-filter-field"><span class="platform-filter-label">${title}</span><select aria-label="${title}" data-network-filter="${field}"><option value="">${tr('all')}</option>${choices.map(([value, text]) => `<option value="${esc(value)}" ${current === value ? 'selected' : ''}>${esc(text)}</option>`).join('')}</select></label>`;
+    ) => {
+      if (current && !choices.some(([value]) => value === current))
+        choices = [...choices, [current, label(field as Filter, current)]];
+      return `<label class="ml-network-filter-field"><span class="platform-filter-label">${title}</span><select aria-label="${title}" data-network-filter="${field}"><option value="">${tr('all')}</option>${choices.map(([value, text]) => `<option value="${esc(value)}" ${current === value ? 'selected' : ''}>${esc(text)}</option>`).join('')}</select></label>`;
+    };
     return (
       select(
         'topic',
@@ -258,7 +271,7 @@ export function createDashboard(options: Options) {
     const copy = network.copy();
     // Plain links: data-page.ts catches the click and reloads the page with the other tab.
     const tab = (mode: 'network' | 'overview', icon: string, text: string) =>
-      `<a href="${base}dati/${location.search}#${mode}" data-data-view="${mode}" aria-current="${mode === 'network' ? 'page' : 'false'}"><i data-lucide="${icon}"></i>${text}</a>`;
+      `<a href="${esc(placeSelection(`${base}dati/${location.search}#${mode}`, new URLSearchParams(location.hash.slice(1)).get('selection')))}" data-data-view="${mode}" aria-current="${mode === 'network' ? 'page' : 'false'}"><i data-lucide="${icon}"></i>${text}</a>`;
     const tabs =
       tab('network', 'network', copy.network) +
       tab('overview', 'chart-no-axes-column', copy.overview);
@@ -322,8 +335,17 @@ export function createDashboard(options: Options) {
       options.scopeChange(scope.topic, undefined);
       return;
     }
-    delete filters[field as Filter];
+    if (field === 'section') section = '';
+    else if (field === 'selection') recordSelection = null;
+    else delete filters[field as Filter];
     update();
+  }
+  function reset() {
+    network.reset();
+    filters = {};
+    section = '';
+    recordSelection = null;
+    options.scopeChange(undefined, undefined);
   }
   // ---- Events ----
   // One listener for all buttons; the data-* attribute says which button was pressed.
@@ -354,9 +376,7 @@ export function createDashboard(options: Options) {
       return;
     }
     if (button.hasAttribute('data-reset-stats')) {
-      network.reset();
-      filters = {};
-      options.scopeChange(undefined, undefined);
+      reset();
       return;
     }
     if (button.hasAttribute('data-close-texts')) {
@@ -384,9 +404,7 @@ export function createDashboard(options: Options) {
       if (panel) panel.scrollTop = scroll;
       return;
     }
-    // NOTE: never runs. The "copy link" button in network.ts is marked data-copy-stats, not
-    // data-share-stats, so clicking it does nothing. A known bug, deliberately not changed here.
-    if (button.hasAttribute('data-share-stats')) {
+    if (button.hasAttribute('data-share-stats') || button.hasAttribute('data-copy-stats')) {
       try {
         await navigator.clipboard.writeText(location.href);
         document.getElementById('ml-stats-status')!.textContent = tr('copied');

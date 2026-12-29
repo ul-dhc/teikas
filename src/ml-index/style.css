@@ -269,6 +269,10 @@
   border-color: var(--blue);
 }
 
+.ml-research-actions .ml-show-texts:hover:not(:disabled) {
+  color: var(--ink);
+}
+
 #ml-stats-status {
   font-size: var(--text-sm);
   color: var(--blue);

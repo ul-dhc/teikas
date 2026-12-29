@@ -7,6 +7,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import YearRange from '../../components/YearRange.astro';
 import { browseRecords, volumes } from '../../lib/data';
 import uiTranslations from '../../i18n/ui.json';
+import { embedJson } from '../../lib/embed-json.js';
 import { defaultPageSize, resultCard } from '../../lib/result-card';
 import { translateKey } from '../../lib/ui-text';
 const base = import.meta.env.BASE_URL;
@@ -68,11 +69,11 @@ const unknownPersonValue = '__unknown__';
 <BaseLayout title="Teiku pārlūks" active="browse">
   <header class="browse-hero compact">
     <div class="shell">
-      <a class="back-link icon-link" href={base}>
+      <a class="back-link icon-link" href={base} data-i18n="common.back">
         <i data-lucide="arrow-left"></i> Atpakaļ
       </a>
-      <h1>Teiku pārlūks</h1>
-      <p class="lede">
+      <h1 data-i18n="browser.title">Teiku pārlūks</h1>
+      <p class="lede" data-i18n="browser.intro">
         Meklējiet, izpētiet un piespraudiet teikas, pie kurām vēlaties atgriezties.
       </p>
     </div>
@@ -99,15 +100,21 @@ const unknownPersonValue = '__unknown__';
         aria-expanded="false"
         aria-controls="browse-filters"
       >
-        <span>
+        <span data-i18n="filters.title">
           <i data-lucide="sliders-horizontal"></i> Filtri
         </span>
         <i data-lucide="chevron-down"></i>
       </button>
       <form data-controls id="browse-filters">
         <div class="filter-title">
-          <h2>Filtri</h2>
-          <button class="text-button clear-filters" type="button" data-clear hidden>
+          <h2 data-i18n="filters.title">Filtri</h2>
+          <button
+            class="text-button clear-filters"
+            type="button"
+            data-clear
+            hidden
+            data-i18n="filters.clear"
+          >
             <i data-lucide="rotate-ccw"></i> Notīrīt filtrus
           </button>
         </div>
@@ -182,7 +189,7 @@ const unknownPersonValue = '__unknown__';
               </label>
               {people.map((v) => (
                 <label data-option={v}>
-                  <input type="checkbox" value={v} checked /> <span>{v}</span>
+                  <input type="checkbox" value={v} checked /> <span data-i18n-skip>{v}</span>
                 </label>
               ))}
             </div>
@@ -221,7 +228,7 @@ const unknownPersonValue = '__unknown__';
               </label>
               {collectorPeople.map((v) => (
                 <label data-option={v}>
-                  <input type="checkbox" value={v} checked /> <span>{v}</span>
+                  <input type="checkbox" value={v} checked /> <span data-i18n-skip>{v}</span>
                 </label>
               ))}
             </div>
@@ -236,24 +243,29 @@ const unknownPersonValue = '__unknown__';
           <div class="multi-panel">
             <label class="multi-search">
               <span class="sr-only">Meklēt vietu</span>
-              <input type="search" placeholder="Meklēt vietu…" data-filter-search="place" />
+              <input
+                type="search"
+                placeholder="Meklēt vietu…"
+                data-filter-search="place"
+                data-i18n-placeholder="filters.searchPlace"
+              />
             </label>
             <div class="multi-actions">
-              <button type="button" data-filter-select-all>
+              <button type="button" data-filter-select-all data-i18n="map.selectAll">
                 Atzīmēt visus
               </button>
-              <button type="button" data-filter-clear-all>
+              <button type="button" data-filter-clear-all data-i18n="map.clearAll">
                 Noņemt visus
               </button>
             </div>
             <label class="unknown-toggle">
               <input id="include-unknown-place" type="checkbox" checked />{' '}
-              <span>Iekļaut nezināmās vietas</span>
+              <span data-i18n="filters.includeUnknownPlaces">Iekļaut nezināmās vietas</span>
             </label>
             <div class="multi-options" data-filter-options="place">
               {placeNames.map((v) => (
                 <label data-option={v}>
-                  <input type="checkbox" value={v} checked /> <span>{v}</span>
+                  <input type="checkbox" value={v} checked /> <span data-i18n-skip>{v}</span>
                 </label>
               ))}
             </div>
@@ -295,11 +307,11 @@ const unknownPersonValue = '__unknown__';
           </div>
         </details>
         <fieldset class="timeline">
-          <legend>Laika nogrieznis</legend>
+          <legend data-i18n="filters.period">Laika nogrieznis</legend>
           <YearRange name="year" min={minYear} max={maxYear} />
           <label class="undated-toggle">
             <input id="include-undated" type="checkbox" checked />
-            <span>Iekļaut nedatētos tekstus</span>
+            <span data-i18n="filters.includeUndated">Iekļaut nedatētos tekstus</span>
             <small>
               {undatedPercent}% jeb {undatedCount.toLocaleString('lv-LV')} teksti nav datēti
             </small>
@@ -349,7 +361,7 @@ const unknownPersonValue = '__unknown__';
       </a>
       <div class="browser-top">
         <div class="field search-field">
-          <label class="sr-only" for="q">
+          <label class="sr-only" for="q" data-i18n="common.search">
             Meklēt
           </label>
           <input
@@ -359,13 +371,14 @@ const unknownPersonValue = '__unknown__';
             autocomplete="off"
             placeholder="Meklēt pēc atslēgvārda, teicēja vārda vai vietas…"
             aria-describedby="search-help"
+            data-i18n-placeholder="home.searchPlaceholder"
           />
-          <small class="search-help" id="search-help" hidden>
+          <small class="search-help" id="search-help" hidden data-i18n="browser.searchHelp">
             Frāzes pēdiņās meklē precīzā vārdu secībā. Piemēram: "Reiz bija" "septiņi gadi".
           </small>
         </div>
         <div class="content-language">
-          <span>Tekstu valoda</span>
+          <span data-i18n="browser.textLanguage">Tekstu valoda</span>
           <div class="view-switch">
             <button data-text-mode="lv">LV</button>
             <button data-text-mode="de">DE</button>
@@ -373,20 +386,32 @@ const unknownPersonValue = '__unknown__';
           </div>
         </div>
       </div>
-      <div class="active-filters" data-active-filters hidden aria-label="Aktīvie filtri"></div>
+      <div
+        class="active-filters"
+        data-active-filters
+        hidden
+        aria-label="Aktīvie filtri"
+        data-i18n-aria-label="map.activeFilters"
+      ></div>
       <div class="browser-toolbar">
         <div class="result-summary">
-          <span data-result-count-label>
+          <span data-result-count-label data-i18n="browser.resultsNoun">
             20 no <span data-count>{browseRecords.length.toLocaleString('lv-LV')}</span> rezultātiem
           </span>
           <span class="page-label" data-page-label></span>
-          <button class="clear-pins" type="button" data-clear-pins hidden>
+          <button
+            class="clear-pins"
+            type="button"
+            data-clear-pins
+            hidden
+            data-i18n="browser.removePins"
+          >
             <i data-lucide="pin-off"></i> Noņemt piespraudes
           </button>
         </div>
         <div class="view-tools">
           <div class="card-sort">
-            <span>Kārtot</span>
+            <span data-i18n="browser.sort">Kārtot</span>
             <select
               class="sr-only"
               data-card-sort
@@ -461,7 +486,7 @@ const unknownPersonValue = '__unknown__';
               <i data-lucide="arrow-up"></i>
             </button>
           </div>
-          <div class="view-switch" aria-label="Rezultātu skats">
+          <div class="view-switch" aria-label="Rezultātu skats" data-i18n-aria-label="persons.view">
             <button type="button" data-view="list">
               <i data-lucide="list"></i>
               <span data-i18n="browser.list">Saraksts</span>
@@ -483,7 +508,7 @@ const unknownPersonValue = '__unknown__';
         <button data-column-sort="title" data-i18n="browser.titleColumn">
           Nosaukums <i data-lucide="arrow-up-down"></i>
         </button>
-        <span>Fragments</span>
+        <span data-i18n="browser.fragment">Fragments</span>
         <button data-column-sort="narrator" data-i18n="persons.narrator">
           Teicējs <i data-lucide="arrow-up-down"></i>
         </button>
@@ -537,16 +562,23 @@ const unknownPersonValue = '__unknown__';
           if (rows) root.querySelector('[data-results]').append(rows.content.cloneNode(true));
         } catch {}
       </script>
-      <div class="empty" data-empty hidden>
-        <strong>Nekas netika atrasts.</strong>
+      <div class="empty" data-empty hidden data-i18n="browser.emptyHelp">
+        <strong data-i18n="browser.emptyTitle">Nekas netika atrasts.</strong>
         <br />
         Mainiet meklējamo vārdu vai filtrus.
       </div>
       <div class="pagination-row">
         <nav class="pagination" aria-label="Rezultātu lapas" data-pagination></nav>
-        <label class="page-jump">
+        <label class="page-jump" data-i18n="pagination.goTo">
           Doties uz{' '}
-          <input type="number" min="1" inputmode="numeric" placeholder="lpp." data-page-jump />
+          <input
+            type="number"
+            min="1"
+            inputmode="numeric"
+            placeholder="lpp."
+            data-page-jump
+            data-i18n-placeholder="pagination.pageAbbr"
+          />
         </label>
         <div class="page-size">
           <span data-i18n="browser.perPage">Rādīt lappusē</span>
@@ -574,15 +606,19 @@ const unknownPersonValue = '__unknown__';
       </div>
     </div>
   </section>
-  <script
-    type="application/json"
-    id="browse-data"
-    is:inline
-    set:html={JSON.stringify(browseRecords).replace(/</g, '\\u003c')}
-  />
+  <script type="application/json" id="browse-data" is:inline set:html={embedJson(browseRecords)} />
   <script>
     import { matchesLegendSearch } from '../../lib/search';
-    import { decodeSelection, encodeSelection } from '../../lib/selection.js';
+    import { readStored, readStoredIds, writeStored } from '../../lib/storage.js';
+    import {
+      readSelection,
+      scopeRecordsToSelection,
+      selectionHref,
+      watchSelection,
+    } from '../../lib/selection.js';
+    import { filterTags, removeFilterTag } from '../../lib/filter-tags';
+    import { followResults, storeResults } from '../../lib/result-list.js';
+    import { nameForId } from '../../lib/link-filter';
     import { getHomeTopic } from '../../lib/home-topics';
     import { createTranslator } from '../../lib/ui-text';
     import {
@@ -629,6 +665,18 @@ const unknownPersonValue = '__unknown__';
     const downloadMenu = filterSidebar.querySelector<HTMLDetailsElement>('.download-menu')!,
       downloadHint = filterSidebar.querySelector<HTMLElement>('.download-hint')!;
     // ---- State: chosen filters, pins, view ----
+    type ListState = {
+      seed: number;
+      page: number;
+      size: number;
+      sortKey: string;
+      sortDirection: number;
+      q: string;
+      years: string[];
+      undated: boolean;
+      unknownPlace: boolean;
+      filters: Record<string, string[]>;
+    };
     type MultiType = 'theme' | 'narrator' | 'collector' | 'place' | 'volume';
     const unknownPerson = '__unknown__',
       selectedThemes = new Set<string>(),
@@ -644,20 +692,20 @@ const unknownPersonValue = '__unknown__';
         volume: selectedVolumes,
       },
       explicitSelections = new Set<MultiType>(),
-      pins = new Set<string>(JSON.parse(localStorage.getItem('teikas-pins') || '[]')),
+      pins = readStoredIds('teikas-pins'),
       expandedIds = new Set<string>(),
-      seed = Math.random();
+      listState = history.state?.textList as ListState | undefined,
+      seed = listState?.seed ?? Math.random();
     let page = 1,
       size = defaultPageSize,
-      view = localStorage.getItem('teikas-browse-view') || 'list',
+      view = readStored('teikas-browse-view', 'list'),
       sortKey = 'id',
       sortDirection = 1,
       searchIndex: Map<string, SearchText> | null = null,
       token = 0,
       activeTerms: string[] = [],
       activeTermLabels: string[] = [];
-    const initialFilters = new URLSearchParams(location.search),
-      knownThemes = new Set(data.map((record) => record.chapterLv));
+    const initialFilters = new URLSearchParams(location.search);
     // Older homepage links activate the same checkboxes; they never constrain results separately.
     const legacyTopic = getHomeTopic(initialFilters.get('topic'));
     const initialThemes = initialFilters.has('theme')
@@ -671,13 +719,11 @@ const unknownPersonValue = '__unknown__';
             ),
           ]
         : [];
-    initialThemes
-      .filter((value) => knownThemes.has(value))
-      .forEach((value) => selectedThemes.add(value));
+    initialThemes.filter(Boolean).forEach((value) => selectedThemes.add(value));
     if (selectedThemes.size || initialThemes.includes('')) explicitSelections.add('theme');
     initialFilters
       .getAll('volume')
-      .filter((value) => data.some((record) => record.volume === value))
+      .filter(Boolean)
       .forEach((value) => selectedVolumes.add(value));
     if (selectedVolumes.size) explicitSelections.add('volume');
     // Keeps the volume and chapter filters in the address.
@@ -696,46 +742,22 @@ const unknownPersonValue = '__unknown__';
       if (url.href !== location.href) history.replaceState(history.state, '', url);
     }
     const sectionParam = new URLSearchParams(location.search).get('section') || '';
-    let selectedSection =
-      /^\d{4}(\d{2})?$/.test(sectionParam) &&
-      data.some((record) => record.id.startsWith(sectionParam))
-        ? sectionParam
-        : '';
+    let selectedSection = /^\d{4}(\d{2})?$/.test(sectionParam) ? sectionParam : '';
     document.querySelector<HTMLElement>('[data-themes-return]')!.hidden = !selectedSection;
-    const initialPlaceId = new URLSearchParams(location.search).get('place'),
-      initialPlace = initialPlaceId
-        ? data.find((record) => record.placeId === initialPlaceId)?.place
-        : '';
-    if (initialPlace) {
-      selectedPlaces.add(initialPlace);
-      explicitSelections.add('place');
-      includeUnknownPlace.checked = false;
-    }
-    const initialCollectorId = new URLSearchParams(location.search).get('collector'),
-      initialCollector = initialCollectorId
-        ? data.find((record) => record.collectorId === initialCollectorId)?.collector
-        : '';
-    if (initialCollector) {
-      selectedCollectors.add(initialCollector);
-      explicitSelections.add('collector');
-    }
-    const initialNarratorId = new URLSearchParams(location.search).get('narrator'),
-      initialNarrator = initialNarratorId
-        ? data.find((record) => record.narratorId === initialNarratorId)?.narrator
-        : '';
-    if (initialNarrator) {
-      selectedNarrators.add(initialNarrator);
-      explicitSelections.add('narrator');
+    for (const type of ['place', 'collector', 'narrator'] as const) {
+      const id = initialFilters.get(type);
+      if (!id) continue;
+      selections[type].add(nameForId(data, type, id, unknownPerson));
+      explicitSelections.add(type);
+      if (type === 'place') includeUnknownPlace.checked = false;
     }
     const tr = createTranslator();
-    let filterCollapsePreference = localStorage.getItem('teikas-browse-filters-collapsed');
+    let filterCollapsePreference = readStored('teikas-browse-filters-collapsed');
     const filterLayoutQuery = matchMedia('(min-width:851px)');
     function applyFilterCollapse(currentView = view) {
       const collapsed =
         filterLayoutQuery.matches &&
-        (filterCollapsePreference === null
-          ? currentView === 'grid'
-          : filterCollapsePreference === 'true');
+        (!filterCollapsePreference ? currentView === 'grid' : filterCollapsePreference === 'true');
       root.classList.toggle('filters-collapsed', collapsed);
       filterCollapse.setAttribute('aria-expanded', String(!collapsed));
       const label = tr(collapsed ? 'map.expandFilters' : 'map.collapseFilters');
@@ -747,7 +769,7 @@ const unknownPersonValue = '__unknown__';
     filterCollapse.addEventListener('click', () => {
       const collapsed = !root.classList.contains('filters-collapsed');
       filterCollapsePreference = String(collapsed);
-      localStorage.setItem('teikas-browse-filters-collapsed', filterCollapsePreference);
+      writeStored('teikas-browse-filters-collapsed', filterCollapsePreference);
       applyFilterCollapse();
     });
     filterLayoutQuery.addEventListener('change', () => applyFilterCollapse());
@@ -812,14 +834,18 @@ const unknownPersonValue = '__unknown__';
       return (h >>> 0) / 4294967296;
     };
     const base = import.meta.env.BASE_URL;
-    const selectionParams = new URLSearchParams(location.search),
-      sharedSelection = new Set(decodeSelection(selectionParams.get('selection') || '', data)),
-      selectionOnly = sharedSelection.size > 0,
-      pinnedOnly = selectionParams.get('pinned') === '1';
+    const dropScope = watchSelection(() => location.reload()),
+      pinnedOnly = new URLSearchParams(location.search).get('pinned') === '1',
+      selectionValue = readSelection(location);
+    // An empty or invalid selection selects nothing; only a missing one means the whole corpus.
+    let sharedSelection =
+      selectionValue === null
+        ? null
+        : new Set(scopeRecordsToSelection(data, selectionValue).map((record) => record.id));
     // The full texts are a separate large file, loaded only when a search needs it.
     async function ensureSearch() {
       if (searchIndex) return searchIndex;
-      const rows = (await (await fetch(`${base}search-index.json?v=3`)).json()) as ({
+      const rows = (await (await fetch(`${base}search-index.json?v=4`)).json()) as ({
         id: string;
       } & SearchText)[];
       return (searchIndex = new Map(
@@ -860,7 +886,7 @@ const unknownPersonValue = '__unknown__';
     function baseMatches(r: R, skip: MultiType | '' = '') {
       return (
         (!selectedSection || r.id.startsWith(selectedSection)) &&
-        (!selectionOnly || sharedSelection.has(r.id)) &&
+        (!sharedSelection || sharedSelection.has(r.id)) &&
         (!pinnedOnly || pins.has(r.id)) &&
         (skip === 'theme' || selected('theme', r.chapterLv)) &&
         (skip === 'place' ||
@@ -901,11 +927,18 @@ const unknownPersonValue = '__unknown__';
     }
     function renderActiveFilters() {
       const entries: [string, string, string][] = [];
+      if (sharedSelection)
+        entries.push([
+          'selection',
+          tr('browser.selectionTag', { count: sharedSelection.size.toLocaleString('lv-LV') }),
+          '',
+        ]);
       if (selectedSection) {
-        const record = data.find((r) => r.id.startsWith(selectedSection))!;
+        const record = data.find((r) => r.id.startsWith(selectedSection));
         const german = document.documentElement.dataset.uiLang === 'de';
-        const name =
-          selectedSection.length === 4
+        const name = !record
+          ? selectedSection
+          : selectedSection.length === 4
             ? german
               ? record.chapterDe
               : record.chapterLv
@@ -914,7 +947,7 @@ const unknownPersonValue = '__unknown__';
               : record.titleLv;
         entries.push([
           'section',
-          tr('themes.scope', { value: name || record.titleLv }),
+          tr('themes.scope', { value: name || record!.titleLv }),
           selectedSection,
         ]);
       }
@@ -934,7 +967,20 @@ const unknownPersonValue = '__unknown__';
       };
       (['theme', 'narrator', 'collector', 'place', 'volume'] as MultiType[]).forEach((type) => {
         if (!explicitSelections.has(type)) return;
-        selections[type].forEach((value) => {
+        filterTags(selections[type]).forEach((value) => {
+          if (!value) {
+            const group = root.querySelector(`[data-multi-filter="${type}"]`)!;
+            entries.push([
+              type,
+              tr('browser.countTag', {
+                label: group.querySelector('summary span')!.textContent!,
+                count: selections[type].size,
+                total: group.querySelectorAll('[data-option]').length,
+              }),
+              '',
+            ]);
+            return;
+          }
           const germanTheme =
             type === 'theme' &&
             document.documentElement.dataset.uiLang === 'de' &&
@@ -969,14 +1015,21 @@ const unknownPersonValue = '__unknown__';
             q.value = remaining.map((term) => (term.includes(' ') ? `"${term}"` : term)).join(' ');
           }
           if ((['theme', 'place', 'narrator', 'collector', 'volume'] as string[]).includes(type)) {
-            selections[type as MultiType].delete(value);
+            const key = type as MultiType,
+              listed = value !== '';
+            removeFilterTag(explicitSelections, selections[key], key, value);
+            if (key === 'place' && listed && !explicitSelections.has(key))
+              includeUnknownPlace.checked = true;
             syncFilterChecks();
+          }
+          if (type === 'selection') {
+            sharedSelection = null;
+            dropScope('selection');
+            syncOpenPins();
           }
           if (type === 'section') {
             selectedSection = '';
-            const url = new URL(location.href);
-            url.searchParams.delete('section');
-            history.replaceState(history.state, '', url);
+            dropScope('section');
           }
           if (type === 'years') {
             yearFrom.value = yearFrom.min;
@@ -989,6 +1042,54 @@ const unknownPersonValue = '__unknown__';
           render();
         }),
       );
+    }
+    // The list state belongs to this history entry: reloading or returning from a text restores it, a new visit starts afresh.
+    let rememberedList = '';
+    function rememberList() {
+      const filters = Object.fromEntries(
+        [...explicitSelections].map((type) => [type, [...selections[type]]]),
+      );
+      const textList: ListState = {
+          seed,
+          page,
+          size,
+          sortKey,
+          sortDirection,
+          q: q.value,
+          years: [yearFrom.value, yearTo.value],
+          undated: includeUndated.checked,
+          unknownPlace: includeUnknownPlace.checked,
+          filters,
+        },
+        next = JSON.stringify(textList);
+      if (next === rememberedList) return;
+      try {
+        history.replaceState({ ...history.state, textList }, '');
+        rememberedList = next;
+      } catch {
+        /* Browsers limit how often this may be called; the next change is remembered. */
+      }
+    }
+    function restoreList(state: ListState) {
+      ({ page, size, sortKey, sortDirection } = state);
+      q.value = state.q;
+      [yearFrom.value, yearTo.value] = state.years;
+      includeUndated.checked = state.undated;
+      includeUnknownPlace.checked = state.unknownPlace;
+      explicitSelections.clear();
+      for (const type of Object.keys(selections) as MultiType[]) {
+        selections[type].clear();
+        const values = state.filters[type];
+        if (!values) continue;
+        explicitSelections.add(type);
+        values.forEach((value) => selections[type].add(value));
+      }
+      cardSort.value = sortKey;
+      pageSizeLabel.textContent = String(size);
+      pageSizeButtons.forEach((button) =>
+        button.setAttribute('aria-pressed', String(Number(button.dataset.pageSize) === size)),
+      );
+      syncCustomSort();
     }
     // Redraws the list, counters and filter chips. A newer call cancels an older one (token).
     async function render() {
@@ -1010,12 +1111,10 @@ const unknownPersonValue = '__unknown__';
             sortDirection
         );
       });
-      sessionStorage.setItem(
-        'teikas-browse-results',
-        JSON.stringify(rows.map(({ id, titleLv, titleDe }) => ({ id, titleLv, titleDe }))),
-      );
+      storeResults(rows, sortKey !== 'random' || rows.length < data.length);
       const total = Math.max(1, Math.ceil(rows.length / size));
       page = Math.min(page, total);
+      rememberList();
       list.innerHTML = rows
         .slice((page - 1) * size, page * size)
         .map(item)
@@ -1074,7 +1173,7 @@ const unknownPersonValue = '__unknown__';
           event.stopPropagation();
           const id = b.dataset.pin!;
           pins.has(id) ? pins.delete(id) : pins.add(id);
-          localStorage.setItem('teikas-pins', JSON.stringify([...pins]));
+          writeStored('teikas-pins', JSON.stringify([...pins]));
           render();
         }),
       );
@@ -1118,7 +1217,7 @@ const unknownPersonValue = '__unknown__';
     }
     function setMode(m: string) {
       document.documentElement.dataset.contentMode = m;
-      localStorage.setItem('teikas-content-mode', m);
+      writeStored('teikas-content-mode', m);
       root
         .querySelectorAll<HTMLButtonElement>('[data-text-mode]')
         .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.textMode === m)));
@@ -1127,7 +1226,7 @@ const unknownPersonValue = '__unknown__';
     function setView(v: string) {
       view = v;
       root.dataset.view = v;
-      localStorage.setItem('teikas-browse-view', v);
+      writeStored('teikas-browse-view', v);
       root
         .querySelectorAll<HTMLButtonElement>('[data-view]')
         .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
@@ -1184,9 +1283,9 @@ const unknownPersonValue = '__unknown__';
       );
     root.querySelector('[data-clear]')?.addEventListener('click', () => {
       selectedSection = '';
-      const url = new URL(location.href);
-      url.searchParams.delete('section');
-      history.replaceState(history.state, '', url);
+      sharedSelection = null;
+      dropScope('section', 'selection');
+      syncOpenPins();
       q.value = '';
       yearFrom.value = yearFrom.min;
       yearTo.value = yearTo.max;
@@ -1200,7 +1299,7 @@ const unknownPersonValue = '__unknown__';
     });
     clearPinsButton.addEventListener('click', () => {
       pins.clear();
-      localStorage.setItem('teikas-pins', '[]');
+      writeStored('teikas-pins', '[]');
       render();
     });
     includeUnknownPlace.addEventListener('change', () => {
@@ -1208,15 +1307,10 @@ const unknownPersonValue = '__unknown__';
       render();
     });
     openPinsButton.addEventListener('click', () => {
-      const params = new URLSearchParams({ selection: encodeSelection([...pins]) });
-      window.open(`${location.pathname}?${params}`, '_blank', 'noopener');
+      window.open(selectionHref(location.pathname, pins), '_blank', 'noopener');
     });
-    const selectionUrl = () => {
-      const url = new URL(location.pathname, location.origin),
-        ids = selectionOnly ? [...sharedSelection] : [...pins];
-      url.searchParams.set('selection', encodeSelection(ids));
-      return url.href;
-    };
+    const selectionUrl = () =>
+      selectionHref(location.origin + location.pathname, sharedSelection || pins);
     copySelectionButton.addEventListener('click', async () => {
       const text = selectionUrl();
       try {
@@ -1245,8 +1339,8 @@ const unknownPersonValue = '__unknown__';
       }, 1800);
     });
     const syncOpenPins = () => {
-      openPinsButton.hidden = pinnedOnly || selectionOnly;
-      copySelectionButton.hidden = !pinnedOnly && !selectionOnly;
+      openPinsButton.hidden = pinnedOnly || !!sharedSelection;
+      copySelectionButton.hidden = !pinnedOnly && !sharedSelection;
       openPinsButton.querySelector('span')!.textContent = tr('browser.openPinsShort');
       openPinsButton.setAttribute('aria-label', tr('browser.openPins'));
       copySelectionButton.querySelector('span')!.textContent = tr('browser.copySelectionLink');
@@ -1254,11 +1348,10 @@ const unknownPersonValue = '__unknown__';
       refreshIcons();
     };
     const reloadPins = () => {
+      const stored = readStoredIds('teikas-pins');
+      if (stored.size === pins.size && [...stored].every((id) => pins.has(id))) return;
       pins.clear();
-      try {
-        for (const id of JSON.parse(localStorage.getItem('teikas-pins') || '[]')) pins.add(id);
-      } catch {}
-      page = 1;
+      stored.forEach((id) => pins.add(id));
       syncOpenPins();
       render();
     };
@@ -1334,7 +1427,7 @@ const unknownPersonValue = '__unknown__';
         link = document.createElement('a'),
         date = new Date().toISOString().slice(0, 10);
       link.href = url;
-      link.download = `teikas-${selectionOnly || pinnedOnly ? 'izlase' : 'atlase'}-${date}.${extension}`;
+      link.download = `teikas-${sharedSelection || pinnedOnly ? 'izlase' : 'atlase'}-${date}.${extension}`;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
@@ -1652,6 +1745,7 @@ const unknownPersonValue = '__unknown__';
     });
     const initial = new URLSearchParams(location.search).get('q');
     if (initial) q.value = initial;
+    if (listState) restoreList(listState);
     const translateThemeOptions = (lang: string) =>
       root
         .querySelectorAll<HTMLElement>('[data-option-lv]')
@@ -1700,6 +1794,16 @@ const unknownPersonValue = '__unknown__';
     list.addEventListener(
       'click',
       (event) => {
+        const link = (event.target as HTMLElement).closest<HTMLAnchorElement>(
+          '.card-read-actions a:not([target])',
+        );
+        if (link) followResults(link.closest<HTMLElement>('[data-id]')!.dataset.id!);
+      },
+      true,
+    );
+    list.addEventListener(
+      'click',
+      (event) => {
         const pin = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-pin]');
         if (!pin) return;
         event.preventDefault();
@@ -1708,7 +1812,7 @@ const unknownPersonValue = '__unknown__';
           card = pin.closest<HTMLElement>('.result-card')!,
           willPin = !pins.has(id);
         willPin ? pins.add(id) : pins.delete(id);
-        localStorage.setItem('teikas-pins', JSON.stringify([...pins]));
+        writeStored('teikas-pins', JSON.stringify([...pins]));
         pin.setAttribute('aria-pressed', String(willPin));
         pin.setAttribute('aria-label', `${willPin ? 'Atspraust' : 'Piespraust'} teiku`);
         card.classList.toggle('is-pinned', willPin);

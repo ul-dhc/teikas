@@ -6,6 +6,7 @@ import YearRange from '../../components/YearRange.astro';
 import { mapData } from '../../map/data';
 import uiTranslations from '../../i18n/ui.json';
 import { translateKey } from '../../lib/ui-text';
+import { embedJson } from '../../lib/embed-json.js';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import '../../map/style.css';
 import '../../styles/exploration.css';
@@ -47,6 +48,13 @@ const mapUndatedPercent = Math.round(
           </span>
           <i data-lucide="chevron-down"></i>
         </button>
+        <div
+          class="active-filters map-scopes"
+          data-map-scopes
+          aria-label="Aktīvie filtri"
+          data-i18n-aria-label="map.activeFilters"
+          hidden
+        ></div>
         <form id="map-filters">
           <div class="filter-title">
             <h2 data-i18n="map.filters">Filtri</h2>
@@ -888,12 +896,7 @@ const mapUndatedPercent = Math.round(
         </div>
       </section>
     </div>
-    <script
-      type="application/json"
-      id="corpus-map-data"
-      is:inline
-      set:html={JSON.stringify(mapData).replace(/</g, '\u003c')}
-    />
+    <script type="application/json" id="corpus-map-data" is:inline set:html={embedJson(mapData)} />
   </article>
   <script>
     import '../../map/main';

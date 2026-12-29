@@ -7,7 +7,7 @@ import {
   relationshipSelection,
   buildHierarchy,
 } from '../src/network/network-data.js';
-import { encodeSelection, decodeSelection } from '../src/lib/selection.js';
+import { encodeSelection, decodeSelection, readSelection } from '../src/lib/selection.js';
 import {
   buildMetadataNetwork,
   strongestConnectionIds,
@@ -85,10 +85,7 @@ test('unknown, undated and chapter filters intersect and preserve exact explorer
   assert.ok(selected.length);
   const url = new URL(selectionLink('/teikas/', selected), 'https://example.org');
   assert.equal(url.pathname, '/teikas/teksti/');
-  assert.deepEqual(
-    decodeSelection(url.searchParams.get('selection'), rows),
-    expected.map((r) => r.id).sort(),
-  );
+  assert.deepEqual(decodeSelection(readSelection(url), rows), expected.map((r) => r.id).sort());
 });
 test('network connection selections contain precisely their supporting records', () => {
   const graph = buildRelationships(rows, 'county', 'typeId', 24);

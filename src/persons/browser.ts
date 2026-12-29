@@ -7,6 +7,7 @@ import {
   explorationHrefs,
   sharedPersonSelectionUrl,
   createDiscoveryOrder,
+  minimumSteps,
   personPageSize,
   resultStatusText,
 } from './model.js';
@@ -80,14 +81,26 @@ let role = params.get('role') || '',
   selection = new Set(decodeSelection(params.get('selection') || '', profiles)),
   selectionOnly = params.has('selection'),
   filtered: Profile[] = [];
-let saved = new Set<string>();
-try {
-  saved = new Set(
-    JSON.parse(
-      localStorage.getItem('teikas-person-saved') || localStorage.getItem('teikas-pins') || '[]',
-    ).filter((id: string) => peopleById.has(id)),
-  );
-} catch {}
+// Another tab or a later page may have changed the pins, so they are read again before every change.
+const readSaved = () => {
+  try {
+    return new Set<string>(
+      JSON.parse(
+        localStorage.getItem('teikas-person-saved') || localStorage.getItem('teikas-pins') || '[]',
+      ).filter((id: string) => peopleById.has(id)),
+    );
+  } catch {
+    return new Set<string>();
+  }
+};
+let saved = readSaved();
+// The slider moves over these counts; most people have only a few legends.
+const steps = minimumSteps(
+  Math.max(...profiles.map((p) => p.ids.length)),
+  Number(params.get('min')),
+);
+minimum.max = String(steps.length - 1);
+const minimumCount = () => steps[Number(minimum.value)] ?? 1;
 const expanded = new Set<string>(focusId ? [focusId] : []),
   size = personPageSize;
 query.value = params.get('q') || '';
@@ -95,7 +108,7 @@ sort.value = [...sort.options].some((option) => option.value === params.get('sor
   ? params.get('sort')!
   : 'random';
 gender.value = params.get('gender') || '';
-minimum.value = String(Math.max(1, Number(params.get('min')) || 1));
+minimum.value = String(Math.max(0, steps.indexOf(Number(params.get('min')))));
 savedOnly.checked = params.get('saved') === '1' || params.get('pinned') === '1';
 const filterQuery = matchMedia('(max-width:850px)');
 let mobileFiltersOpen = Boolean(
@@ -145,9 +158,10 @@ const legendCount = (n: number) =>
 let excerptsLoaded = false,
   excerptsRequest: Promise<void> | null = null;
 function syncMinimum() {
-  const count = Number(minimum.value),
+  const count = minimumCount(),
     singular = new Intl.PluralRules(language()).select(count) === 'one';
   el('[data-minimum-output]').textContent = count <= 1 ? t().all : `${count}+`;
+  minimum.setAttribute('aria-valuetext', String(count));
   el('[data-minimum-help]').textContent = t()[
     singular ? 'minimumHelpOne' : 'minimumHelpOther'
   ].replace('{count}', String(count));
@@ -187,11 +201,17 @@ const peerLabel = (p: Profile, g: Group) =>
 function personHref(id: string) {
   return `${base}personas/?person=${encodeURIComponent(id)}`;
 }
+// A theme or place from an old link that no longer exists stays selected and matches nobody.
+function choose(select: HTMLSelectElement, value: string) {
+  if (value && ![...select.options].some((option) => option.value === value))
+    select.add(new Option(value, value));
+  select.value = value;
+}
 function populateFilters() {
   const previousTheme = theme.value,
     previousPlace = place.value;
   theme.innerHTML =
-    `<option value="">${t().allThemes}</option>` +
+    `<option value="">${esc(t().allThemes)}</option>` +
     [...themeNames.keys()]
       .filter(Boolean)
       .sort((a, b) => themeLabel(a).localeCompare(themeLabel(b), language()))
@@ -199,13 +219,13 @@ function populateFilters() {
       .join('');
   const places = new Map(records.filter((r) => r.placeId).map((r) => [r.placeId, r.place]));
   place.innerHTML =
-    `<option value="">${t().allPlaces}</option>` +
+    `<option value="">${esc(t().allPlaces)}</option>` +
     [...places]
       .sort((a, b) => a[1].localeCompare(b[1], 'lv'))
       .map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`)
       .join('');
-  theme.value = previousTheme;
-  place.value = previousPlace;
+  choose(theme, previousTheme);
+  choose(place, previousPlace);
 }
 function syncPersonFilterMenus() {
   for (const [key, select, searchKey] of [
@@ -247,7 +267,7 @@ function syncPersonFilterMenus() {
     theme.value ||
     place.value ||
     gender.value ||
-    Number(minimum.value) > 1 ||
+    minimumCount() > 1 ||
     savedOnly.checked ||
     focusId ||
     selectionOnly,
@@ -266,7 +286,7 @@ function syncUrl() {
     place: place.value,
     sort: sort.value === 'random' ? '' : sort.value,
     gender: gender.value,
-    min: Number(minimum.value) > 1 ? minimum.value : '',
+    min: minimumCount() > 1 ? String(minimumCount()) : '',
     saved: savedOnly.checked ? '1' : '',
     view: view === 'table' ? 'table' : '',
     page: page > 1 ? String(page) : '',
@@ -294,16 +314,16 @@ function groupLink(p: Profile, g: Group) {
 function groupList(p: Profile, groups: Group[], kind: 'themes' | 'places' | 'peers') {
   const item = (g: Group) =>
     `<li><a href="${esc(kind === 'peers' ? personHref(g.id) : groupLink(p, g))}"><span>${esc(kind === 'themes' ? themeLabel(g.id) : kind === 'peers' ? peerLabel(p, g) : g.label)}</span><span>${g.ids.length}</span></a></li>`;
-  return `<ul>${groups.slice(0, 5).map(item).join('')}</ul>${groups.length > 5 ? `<details><summary>${t().showAll} (${groups.length})</summary><ul>${groups.slice(5).map(item).join('')}</ul></details>` : ''}`;
+  return `<ul>${groups.slice(0, 5).map(item).join('')}</ul>${groups.length > 5 ? `<details><summary>${esc(t().showAll)} (${groups.length})</summary><ul>${groups.slice(5).map(item).join('')}</ul></details>` : ''}`;
 }
 function detailsBody(p: Profile) {
   const related = personMatch(p).records as RecordRow[];
   const sameNames = (names.get(p.name.trim().toLocaleLowerCase('lv')) || []).filter(
     (other) => other.id !== p.id,
   );
-  return `<div class="person-detail-body">${sameNames.length ? `<p class="result-metadata person-identity-note">${t().identity} ${sameNames.map((other) => `<a href="${esc(personHref(other.id))}">${esc(other.name)} · ${label(other)}</a>`).join(' · ')}</p>` : ''}
- <div class="read-full-person person-detail-grid"><section class="person-stat"><h3 class="person-stat-title">${t().themes} (${p.themes.length})</h3>${groupList(p, p.themes, 'themes')}</section><section class="person-stat"><h3 class="person-stat-title">${t().places} (${p.places.length})</h3>${groupList(p, p.places, 'places')}</section>${p.peers.length ? `<section class="person-stat"><h3 class="person-stat-title">${p.role === 'narrator' ? t().peersCollector : t().peersNarrator} (${p.peers.length})</h3>${groupList(p, p.peers, 'peers')}</section>` : ''}</div>
- <section class="person-excerpts"><h3 class="result-section-title">${t().preview}</h3><ol>${related
+  return `<div class="person-detail-body">${sameNames.length ? `<p class="result-metadata person-identity-note">${esc(t().identity)} ${sameNames.map((other) => `<a href="${esc(personHref(other.id))}">${esc(other.name)} · ${esc(label(other))}</a>`).join(' · ')}</p>` : ''}
+ <div class="read-full-person person-detail-grid"><section class="person-stat"><h3 class="person-stat-title">${esc(t().themes)} (${p.themes.length})</h3>${groupList(p, p.themes, 'themes')}</section><section class="person-stat"><h3 class="person-stat-title">${esc(t().places)} (${p.places.length})</h3>${groupList(p, p.places, 'places')}</section>${p.peers.length ? `<section class="person-stat"><h3 class="person-stat-title">${esc(p.role === 'narrator' ? t().peersCollector : t().peersNarrator)} (${p.peers.length})</h3>${groupList(p, p.peers, 'peers')}</section>` : ''}</div>
+ <section class="person-excerpts"><h3 class="result-section-title">${esc(t().preview)}</h3><ol>${related
    .filter((r) => r.titleLv || r.titleDe)
    .slice(0, 2)
    .map(
@@ -312,7 +332,7 @@ function detailsBody(p: Profile) {
    )
    .join('')}</ol></section>
 
- ${p.notes ? `<div class="result-metadata person-source"><p>${t().notes}: ${esc(p.notes)}</p></div>` : ''}</div>`;
+ ${p.notes ? `<div class="result-metadata person-source"><p>${esc(t().notes)}: ${esc(p.notes)}</p></div>` : ''}</div>`;
 }
 function authorityActions(p: Profile) {
   return (p.authorityLinks || [])
@@ -340,11 +360,11 @@ function saveButton(p: Profile) {
 function row(p: Profile) {
   const matches = personMatch(p).records,
     ids = matches.map((r) => r.id);
-  return `<li class="result-card person-row${saved.has(p.id) ? ' is-pinned' : ''}" id="person-${esc(p.id)}"><div><h2><a href="${esc(personHref(p.id))}" data-open-person="${esc(p.id)}" aria-expanded="${expanded.has(p.id)}" aria-controls="person-details-${esc(p.id)}">${esc(p.name)}</a></h2><p class="result-metadata person-meta"><span class="person-role">${label(p)}</span><span>${legendCount(p.ids.length)}</span></p>
+  return `<li class="result-card person-row${saved.has(p.id) ? ' is-pinned' : ''}" id="person-${esc(p.id)}"><div><h2><a href="${esc(personHref(p.id))}" data-open-person="${esc(p.id)}" aria-expanded="${expanded.has(p.id)}" aria-controls="person-details-${esc(p.id)}">${esc(p.name)}</a></h2><p class="result-metadata person-meta"><span class="person-role">${esc(label(p))}</span><span>${legendCount(p.ids.length)}</span></p>
  ${placeMatchHint(p)}
  ${
    p.themes.length
-     ? `<p class="result-metadata person-summary">${t().themes}: ${p.themes
+     ? `<p class="result-metadata person-summary">${esc(t().themes)}: ${p.themes
          .slice(0, 3)
          .map((g) => `<a href="${esc(groupLink(p, g))}">${esc(themeLabel(g.id))}</a>`)
          .join(' · ')}</p>`
@@ -352,19 +372,19 @@ function row(p: Profile) {
  }
  ${
    p.peers.length
-     ? `<p class="result-metadata person-summary">${p.role === 'narrator' ? t().peersCollector : t().peersNarrator}: ${p.peers
+     ? `<p class="result-metadata person-summary">${esc(p.role === 'narrator' ? t().peersCollector : t().peersNarrator)}: ${p.peers
          .slice(0, 2)
          .map((g) => `<a href="${esc(personHref(g.id))}">${esc(peerLabel(p, g))}</a>`)
          .join(' · ')}${p.peers.length > 2 ? ` (+${p.peers.length - 2})` : ''}</p>`
      : ''
  }
- ${theme.value || place.value || personMatch(p).places.length ? `<p class="result-metadata person-summary">${legendCount(matches.length)} ${t().matched}</p>` : ''}</div>
- <div class="person-actions"><a class="read-full person-read" href="${esc(textsHref(base, p, ids))}">${t().read} (${ids.length}) <i data-lucide="arrow-right" aria-hidden="true"></i></a><div class="person-quick-actions">${explorationActions(p)}${saveButton(p)}</div></div>
- <details class="result-preview person-details" id="person-details-${esc(p.id)}" data-detail="${esc(p.id)}" ${expanded.has(p.id) ? 'open' : ''}><summary>${t().more}</summary><div data-detail-content>${expanded.has(p.id) ? detailsBody(p) : ''}</div></details></li>`;
+ ${theme.value || place.value || personMatch(p).places.length ? `<p class="result-metadata person-summary">${legendCount(matches.length)} ${esc(t().matched)}</p>` : ''}</div>
+ <div class="person-actions"><a class="read-full person-read" href="${esc(textsHref(base, p, ids))}">${esc(t().read)} (${ids.length}) <i data-lucide="arrow-right" aria-hidden="true"></i></a><div class="person-quick-actions">${explorationActions(p)}${saveButton(p)}</div></div>
+ <details class="result-preview person-details" id="person-details-${esc(p.id)}" data-detail="${esc(p.id)}" ${expanded.has(p.id) ? 'open' : ''}><summary>${esc(t().more)}</summary><div data-detail-content>${expanded.has(p.id) ? detailsBody(p) : ''}</div></details></li>`;
 }
 // The table of people.
 function table(rows: Profile[]) {
-  return `<div class="people-table-wrap" tabindex="0" role="region" aria-label="${t().table}"><table class="people-table"><thead><tr class="list-head person-table-row">${[
+  return `<div class="people-table-wrap" tabindex="0" role="region" aria-label="${esc(t().table)}"><table class="people-table"><thead><tr class="list-head person-table-row">${[
     'name',
     'role',
     'count',
@@ -376,16 +396,16 @@ function table(rows: Profile[]) {
         direction = sort.value === asc ? 'ascending' : sort.value === desc ? 'descending' : 'none';
       return `<th scope="col" aria-sort="${direction}"><button type="button" data-person-column="${field}" aria-pressed="${direction !== 'none'}">${esc(t()[field])} <i data-lucide="${direction === 'ascending' ? 'arrow-up' : direction === 'descending' ? 'arrow-down' : 'arrow-up-down'}" aria-hidden="true"></i></button></th>`;
     })
-    .join('')}<th scope="col"><span>${t().read}</span></th></tr></thead><tbody>${rows
+    .join('')}<th scope="col"><span>${esc(t().read)}</span></th></tr></thead><tbody>${rows
     .map(
       (p) =>
-        `<tr class="result-card person-table-row ${saved.has(p.id) ? 'is-pinned' : ''}"><td><h2><a href="${esc(personHref(p.id))}">${esc(p.name)}</a></h2>${placeMatchHint(p)}</td><td class="result-type">${label(p)}</td><td class="result-legendcount">${p.ids.length}</td><td class="result-gender">${p.gender === 'F' ? t().female : p.gender === 'M' ? t().male : t().unknown}</td><td><a class="read-full person-read" href="${esc(
+        `<tr class="result-card person-table-row ${saved.has(p.id) ? 'is-pinned' : ''}"><td><h2><a href="${esc(personHref(p.id))}">${esc(p.name)}</a></h2>${placeMatchHint(p)}</td><td class="result-type">${esc(label(p))}</td><td class="result-legendcount">${p.ids.length}</td><td class="result-gender">${esc(p.gender === 'F' ? t().female : p.gender === 'M' ? t().male : t().unknown)}</td><td><a class="read-full person-read" href="${esc(
           textsHref(
             base,
             p,
             personMatch(p).records.map((r: RecordRow) => r.id),
           ),
-        )}">${t().read} <i data-lucide="arrow-right" aria-hidden="true"></i></a><div class="person-quick-actions">${explorationActions(p)}${saveButton(p)}</div></td></tr>`,
+        )}">${esc(t().read)} <i data-lucide="arrow-right" aria-hidden="true"></i></a><div class="person-quick-actions">${explorationActions(p)}${saveButton(p)}</div></td></tr>`,
     )
     .join('')}</tbody></table></div>`;
 }
@@ -404,7 +424,7 @@ function render() {
     (p) =>
       (!role || p.role === role) &&
       (!gender.value || (gender.value === 'unknown' ? !p.gender : p.gender === gender.value)) &&
-      p.ids.length >= Math.max(1, Number(minimum.value) || 1) &&
+      p.ids.length >= minimumCount() &&
       (!savedOnly.checked || saved.has(p.id)) &&
       (!focusId || p.id === focusId) &&
       (!selectionOnly || selection.has(p.id)) &&
@@ -448,7 +468,7 @@ function render() {
     ? effectiveView === 'table'
       ? table(rows)
       : `<ol class="results-list people-results">${rows.map(row).join('')}</ol>`
-    : `<div class="people-empty"><strong>${t().empty}</strong><p>${t().adjust}</p></div>`;
+    : `<div class="people-empty"><strong>${esc(t().empty)}</strong><p>${esc(t().adjust)}</p></div>`;
   const pageNumbers = [...new Set([1, page - 1, page, page + 1, totalPages])]
     .filter((n) => n > 0 && n <= totalPages)
     .sort((a, b) => a - b);
@@ -505,6 +525,33 @@ function render() {
     .forEach((button) =>
       button.setAttribute('aria-pressed', String(button.dataset.personSort === criterion)),
     );
+  const scopes = [
+    ...(focusId
+      ? [
+          [
+            'person',
+            peopleById.has(focusId)
+              ? `${label(peopleById.get(focusId)!)}: ${peopleById.get(focusId)!.name}`
+              : focusId,
+          ],
+        ]
+      : []),
+    ...(selectionOnly
+      ? [
+          [
+            'selection',
+            t().selectionTag.replace('{count}', selection.size.toLocaleString(language())),
+          ],
+        ]
+      : []),
+  ];
+  el('[data-person-scope]').hidden = !scopes.length;
+  el('[data-person-scope]').innerHTML = scopes
+    .map(
+      ([scope, text]) =>
+        `<button type="button" data-remove-scope="${scope}">${esc(text)} <i data-lucide="x" aria-hidden="true"></i></button>`,
+    )
+    .join('');
   syncUrl();
   syncPersonFilterMenus();
   window.dispatchEvent(new Event('lucide-refresh'));
@@ -533,7 +580,7 @@ function clear() {
   theme.value = '';
   place.value = '';
   gender.value = '';
-  minimum.value = '1';
+  minimum.value = '0';
   savedOnly.checked = false;
   focusId = '';
   selection.clear();
@@ -542,7 +589,9 @@ function clear() {
   expanded.clear();
   render();
 }
+// A search or filter looks through everyone again: combined with a single person it could only match that person.
 function changed() {
+  focusId = '';
   page = 1;
   render();
 }
@@ -554,6 +603,24 @@ root
   .querySelectorAll<HTMLInputElement>('[data-person-filter-search]')
   .forEach((input) => input.addEventListener('input', syncPersonFilterMenus));
 minimum.addEventListener('input', syncMinimum);
+// An arrow key both moves to an option and selects it, so the menu stays open for browsing. Enter, Space or a click chooses and closes.
+let browsing = false;
+root.addEventListener('keydown', (event) => {
+  const choice = (event.target as Element).closest<HTMLInputElement>('[data-person-filter-choice]');
+  browsing = !!choice && event.key.startsWith('Arrow');
+  if (!choice || event.key !== 'Enter') return;
+  event.preventDefault();
+  if (choice.checked) closeFilterMenu(choice);
+  else choice.click();
+});
+root.addEventListener('pointerdown', () => {
+  browsing = false;
+});
+function closeFilterMenu(option: HTMLElement) {
+  const menu = option.closest<HTMLDetailsElement>('[data-person-filter]')!;
+  menu.open = false;
+  menu.querySelector('summary')!.focus();
+}
 root.addEventListener('change', (event) => {
   const choice = event.target as HTMLInputElement,
     key = choice.dataset.personFilterChoice;
@@ -562,8 +629,10 @@ root.addEventListener('change', (event) => {
   const menu = choice.closest<HTMLDetailsElement>('[data-person-filter]')!;
   select.value = choice.value;
   select.dispatchEvent(new Event('change', { bubbles: true }));
-  menu.open = false;
-  menu.querySelector('summary')!.focus();
+  // Filtering writes the options again, so the focus has to return to the chosen one.
+  if (browsing)
+    menu.querySelector<HTMLInputElement>('[data-person-filter-choice]:checked')?.focus();
+  else closeFilterMenu(menu);
 });
 root.addEventListener('change', (event) => {
   const input = event.target as HTMLInputElement;
@@ -676,6 +745,16 @@ root.addEventListener('click', async (event) => {
     render();
   }
   if (target.hasAttribute('data-reset')) clear();
+  if (target.dataset.removeScope) {
+    if (target.dataset.removeScope === 'person') focusId = '';
+    else {
+      selection.clear();
+      selectionOnly = false;
+    }
+    page = 1;
+    render();
+    query.focus({ preventScroll: true });
+  }
   if (target.hasAttribute('data-page')) {
     page = Number(target.dataset.page);
     render();
@@ -692,8 +771,10 @@ root.addEventListener('click', async (event) => {
   }
   if (target.hasAttribute('data-save')) {
     const id = target.dataset.save!,
-      previous = new Set(saved);
-    saved.has(id) ? saved.delete(id) : saved.add(id);
+      previous = saved,
+      add = !saved.has(id);
+    saved = readSaved();
+    add ? saved.add(id) : saved.delete(id);
     try {
       localStorage.setItem('teikas-person-saved', JSON.stringify([...saved]));
       page = 1;
@@ -758,9 +839,21 @@ root.addEventListener('click', async (event) => {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 });
+const reloadSaved = () => {
+  const next = readSaved();
+  if (next.size === saved.size && [...next].every((id) => saved.has(id))) return;
+  saved = next;
+  render();
+};
+window.addEventListener('storage', (event) => {
+  if (event.key === 'teikas-person-saved') reloadSaved();
+});
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) reloadSaved();
+});
 window.addEventListener('ui-language-change', translate);
 populateFilters();
-theme.value = params.get('theme') || '';
-place.value = params.get('place') || '';
+choose(theme, params.get('theme') || '');
+choose(place, params.get('place') || '');
 translate();
 if (focusId) void refreshExcerpts();

@@ -1,8 +1,7 @@
-import argparse, hashlib, json
+import argparse, hashlib, json, math, os, re, sys
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
-import openpyxl
 
 REQUIRED = {
     "Legends": ["legend_id", "volume", "chapter_lv", "chapter_de",
@@ -21,15 +20,44 @@ REQUIRED = {
         "raw_citation", "mapping_status", "notes"],
 }
 
-def rows(ws):
-    values = ws.iter_rows(values_only=True)
+# Public links, saved pins and the Garamantas links hold these IDs. An ID is
+# given once and never used again for someone or something else.
+ID_FORMATS = {"collector": r"collector-\d{4}", "narrator": r"narrator-\d{4}",
+    "place": r"place-\d{4}", "source": r"source-\d{4}", "legend": r"\d{9}",
+    "relationship": r"relation-\d{5}"}
+ID_COLUMNS = {"legend_id", "collector_id", "narrator_id", "place_id",
+    "source_id", "relation_id", "volume"}
+FAR_KM = 30
+
+def clean(value):
+    # An editorial placeholder means the same as an empty cell.
+    if isinstance(value, str) and (not value.strip()
+            or re.fullmatch(r"<\s*missing\s*>", value.strip(), re.I)):
+        return None
+    return value
+
+def identifier(value):
+    # Excel stores an ID typed into an unformatted cell as a number.
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    return None if value is None else str(value).strip()
+
+def records(sheet, values):
+    values = iter(values)
     headers = [str(x).strip() for x in next(values)]
-    if headers != REQUIRED[ws.title]:
-        raise ValueError(f"Unexpected headers in {ws.title}: {headers}")
-    for values_row in values:
-        if any(v is not None and str(v).strip() for v in values_row):
-            yield {k: (None if v is None or (isinstance(v, str) and not v.strip())
-                    else v) for k, v in zip(headers, values_row)}
+    if headers != REQUIRED[sheet]:
+        raise ValueError(f"Unexpected headers in {sheet}: {headers}")
+    for number, values_row in enumerate(values, start=2):
+        if not any(v is not None and str(v).strip() for v in values_row):
+            continue
+        record = {k: clean(v) for k, v in zip(headers, values_row)}
+        for column, value in record.items():
+            if value is not None and not isinstance(value, (str, int, float)):
+                raise ValueError(f"{sheet} row {number}, column {column}: {value} is a "
+                    f"{type(value).__name__}. Store the cell as text.")
+            if column in ID_COLUMNS:
+                record[column] = identifier(value)
+        yield record
 
 def coordinates(lat, lon):
     if (lat is None) != (lon is None):
@@ -45,21 +73,38 @@ def unique(records, key, label):
     ids = [r[key] for r in records]
     if any(x is None for x in ids) or len(ids) != len(set(ids)):
         raise ValueError(f"Missing or duplicate {label} IDs")
+    for x in ids:
+        if not re.fullmatch(ID_FORMATS[label], x):
+            raise ValueError(f"Invalid {label} ID: {x!r}")
     return set(ids)
 
-def dump(path, value):
-    # The serialized text already uses explicit LF separators; avoiding the
-    # Python 3.10+ ``newline`` argument keeps the converter compatible with 3.9.
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n",
-                    encoding="utf-8")
+def write(output, datasets):
+    # Everything is serialized, and then written beside the old files, before the
+    # first old file is replaced. A failure leaves the previous corpus complete.
+    texts = {name: json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+        for name, value in datasets.items()}
+    output.mkdir(parents=True, exist_ok=True)
+    temporary = {name: output / f"{name}.tmp" for name in texts}
+    try:
+        for name, text in texts.items():
+            temporary[name].write_bytes(text.encode("utf-8"))
+        for name in texts:
+            os.replace(temporary[name], output / name)
+    finally:
+        for path in temporary.values():
+            path.unlink(missing_ok=True)
 
-def main(source, output):
+def load(source):
+    # Imported here so that the checks below can be tested without it.
+    import openpyxl
     wb = openpyxl.load_workbook(source, read_only=True, data_only=True)
     for sheet in REQUIRED:
         if sheet not in wb.sheetnames:
             raise ValueError(f"Missing sheet: {sheet}")
+    return {name: list(records(name, wb[name].iter_rows(values_only=True)))
+        for name in REQUIRED}
 
-    raw = {name: list(rows(wb[name])) for name in REQUIRED}
+def convert(raw):
     collector_ids = unique(raw["Collectors"], "collector_id", "collector")
     narrator_ids = unique(raw["Narrators"], "narrator_id", "narrator")
     place_ids = unique(raw["Places"], "place_id", "place")
@@ -75,8 +120,13 @@ def main(source, output):
             raise ValueError(f"Unknown narrator: {r['narrator_id']}")
         if r["place_id"] is not None and r["place_id"] not in place_ids:
             raise ValueError(f"Unknown place: {r['place_id']}")
+        if r["volume"] != r["legend_id"][:2]:
+            raise ValueError(f"Legend {r['legend_id']}: missing or inconsistent volume: {r['volume']}")
+        for column in ("chapter_lv", "title_lv"):
+            if r[column] is None:
+                raise ValueError(f"Legend {r['legend_id']}: missing {column}")
         legends.append({
-            "id": str(r["legend_id"]), "volume": str(r["volume"]),
+            "id": r["legend_id"], "volume": r["volume"],
             "chapter": {"lv": r["chapter_lv"], "de": r["chapter_de"]},
             "title": {"lv": r["title_lv"], "de": r["title_de"]},
             "text": {"lv": r["text_lv"], "de": r["text_de"]},
@@ -138,19 +188,86 @@ def main(source, output):
         "legend-sources.json": links,
     }
 
-    output.mkdir(parents=True, exist_ok=True)
-    for filename, records in datasets.items():
-        dump(output / filename, sorted(records, key=lambda x: x["id"]))
+    return {name: sorted(items, key=lambda x: x["id"]) for name, items in datasets.items()}
+
+def distance(a, b):
+    lat1, lat2 = math.radians(a["latitude"]), math.radians(b["latitude"])
+    lon = math.radians(b["longitude"] - a["longitude"])
+    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(lon / 2) ** 2
+    return 12742 * math.asin(math.sqrt(h))
+
+def review(datasets):
+    """Entries that may be right but need an editor's decision."""
+    notes, stray = [], {}
+    places = {x["id"]: x for x in datasets["places.json"]}
+    for legend in datasets["legends.json"]:
+        for language, text in legend["text"].items():
+            if text is None:
+                notes.append(f"Legend {legend['id']}: no text ({language})")
+        own, place = legend["originalCoordinates"], places.get(legend["placeId"])
+        if own and place and place["coordinates"]:
+            km = distance(own, place["coordinates"])
+            if km >= FAR_KM:
+                stray.setdefault(tuple(own.values()), {}).setdefault(place["id"], legend["id"])
+                notes.append(f"Legend {legend['id']}: its coordinates are {km:.0f} km from "
+                    f"{place['name']} ({place['id']})")
+    # Coordinates that are far from two or more places are a stray value. It can also
+    # stand in rows where nothing contradicts it: legends without a place, and places.
+    stray = {pair: found for pair, found in stray.items() if len(found) > 1}
+    for name, key in (("legends.json", "originalCoordinates"), ("places.json", "coordinates")):
+        for item in datasets[name]:
+            pair = tuple(item[key].values()) if item[key] else None
+            if pair in stray and item.get("placeId") not in stray[pair]:
+                notes.append(f"{item['id']}: has the stray coordinates {pair}, also found "
+                    f"in legend {min(stray[pair].values())}")
+    for place in datasets["places.json"]:
+        variants = [{"latitude": float(a), "longitude": float(b)} for a, b in
+            re.findall(r"(-?\d+\.\d+), (-?\d+\.\d+)", str(place["coordinateVariantsRaw"] or ""))]
+        km = max((distance(a, b) for a in variants for b in variants), default=0)
+        if place["coordinateStatus"] == "consistent" and km >= 1:
+            notes.append(f"{place['id']} {place['name']}: \"consistent\", but its variants are {km:.0f} km apart")
+    return notes
+
+def id_changes(datasets, output):
+    """Compare IDs with the published files: (names that moved to another ID, other changes)."""
+    moved, notes = [], []
+    for name, field in (("collectors.json", "fullName"), ("narrators.json", "fullName"), ("places.json", "name")):
+        if not (output / name).is_file():
+            continue
+        old = {x["id"]: x[field] for x in json.loads((output / name).read_text(encoding="utf-8"))}
+        new = {x["id"]: x[field] for x in datasets[name]}
+        owners = {value: key for key, value in old.items()}
+        for key, value in new.items():
+            before = owners.get(value)
+            if old.get(key) != value and before is not None and new.get(before) != value:
+                moved.append(f"{value}: {before} became {key}")
+            elif key in old and old[key] != value:
+                notes.append(f"{key}: {old[key]} is now {value}")
+        notes += [f"{key} {old[key]}: removed, so links to it no longer work" for key in old if key not in new]
+    return moved, notes
+
+def main(source, output, allow_id_changes=False):
+    datasets = convert(load(source))
+    moved, notes = id_changes(datasets, output)
+    if moved and not allow_id_changes:
+        raise ValueError("People or places have different IDs than in the published corpus. "
+            "Published links would open someone else. Restore the IDs in the workbook, or use "
+            "--allow-id-changes if this is intended:\n  " + "\n  ".join(moved))
+    notes += [f"ID changed: {x}" for x in moved] + review(datasets)
     manifest = {"schemaVersion": 1,
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "sourceFile": source.name,
         "sourceSha256": hashlib.sha256(source.read_bytes()).hexdigest(),
         "recordCounts": {name: len(value) for name, value in datasets.items()}}
-    dump(output / "dataset-manifest.json", manifest)
+    write(output, {**datasets, "dataset-manifest.json": manifest})
+    if notes:
+        print(f"Written. {len(notes)} entries to review in the workbook:", *notes, sep="\n  ", file=sys.stderr)
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--allow-id-changes", action="store_true",
+        help="accept people or places that moved to another ID")
     args = parser.parse_args()
-    main(args.source, args.output)
+    main(args.source, args.output, args.allow_id_changes)

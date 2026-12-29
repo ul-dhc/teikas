@@ -92,3 +92,20 @@ test('built search index retains every source ID and supports the title-filter h
     1,
   );
 });
+test('the placeholder name of unknown people is neither found nor sorted as a name', () => {
+  const index = JSON.parse(
+    readFileSync(new URL('../build/search-index.json', import.meta.url), 'utf8'),
+  );
+  const html = readFileSync(new URL('../build/teksti/index.html', import.meta.url), 'utf8');
+  const browse = JSON.parse(
+      html.match(/<script[^>]*id="browse-data"[^>]*>([\s\S]*?)<\/script>/)[1],
+    ),
+    texts = new Map(index.map((row) => [row.id, row]));
+  for (const row of browse) if (!row.collector) assert.equal(row.collectorSort, '', row.id);
+  assert.equal(
+    browse.filter((row) =>
+      matchesLegendSearch(row, terms('nezināms'), texts.get(row.id), 'parallel'),
+    ).length,
+    5,
+  );
+});

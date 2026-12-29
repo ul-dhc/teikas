@@ -4,7 +4,8 @@ import { comparePersonNames } from '../lib/person-name-order.js';
 import { formatPersonName } from '../lib/person-names.js';
 import { registerPopover, dismissOtherPopovers } from '../scripts/popovers';
 import { scopeRecordsToSelection } from '../lib/selection.js';
-import { scopeRecordsToSection } from '../lib/section-scope';
+import { readStoredTextMode } from '../lib/storage.js';
+import { scopeRecordsToSection, sectionScope, sectionTitle } from '../lib/section-scope';
 import { hidePlatformTooltip as hideTooltip } from '../scripts/tooltips';
 import { dashboardCopy } from './dashboard-copy';
 import { treemap } from './treemap.js';
@@ -24,7 +25,6 @@ type Row = Type['records'][number] & {
 };
 type Scope = { topic?: Topic; type?: Type };
 type Options = {
-  section?: string;
   types: Type[];
   topics: Topic[];
   base: string;
@@ -54,11 +54,12 @@ export function createDashboard(options: Options) {
   let previewSize = 12;
   let typeQuery = '';
   const expandedLists = new Set<string>();
-  let textMode = localStorage.getItem('teikas-content-mode') || 'parallel';
-  let recordSelection: string | null = null;
+  let textMode: string = readStoredTextMode('teikas-content-mode');
+  let recordSelection: string | null = null,
+    section = '';
   const cohort = (skip = '') =>
     selectRecords(
-      scopeRecordsToSection(scopeRecordsToSelection(all, recordSelection), options.section || ''),
+      scopeRecordsToSection(scopeRecordsToSelection(all, recordSelection), section),
       { topic: scope.topic?.id, type: scope.type?.id },
       filters,
       skip,
@@ -67,6 +68,7 @@ export function createDashboard(options: Options) {
     new Set(rows.map((row) => row[field]).filter(Boolean)).size;
   function read(params: URLSearchParams) {
     recordSelection = params.get('selection');
+    section = sectionScope(params.get('section'));
     filters = {};
     sorts = {};
     for (const field of sortFields) {
@@ -85,12 +87,6 @@ export function createDashboard(options: Options) {
           : rawValue;
       if (!value) continue;
       if (field === 'translation' && !['translated', 'original'].includes(value)) continue;
-      if (
-        ['county', 'collector', 'narrator'].includes(field) &&
-        value !== UNKNOWN &&
-        !all.some((row) => (row as any)[field] === value)
-      )
-        continue;
       filters[field] = value;
     }
     panelOpen = params.get('texts') === '1';
@@ -98,6 +94,7 @@ export function createDashboard(options: Options) {
     previewSize = 12;
   }
   function write(params: URLSearchParams) {
+    if (section) params.set('section', section);
     if (recordSelection !== null) params.set('selection', recordSelection);
     for (const [field, value] of Object.entries(filters)) if (value) params.set(field, value);
     if (panelOpen) params.set('texts', '1');
@@ -299,6 +296,18 @@ export function createDashboard(options: Options) {
       choices.push({ field: 'topic', value: scope.topic.id, label: scope.topic[lang()] });
     if (scope.type)
       choices.push({ field: 'type', value: key(scope.type), label: name(scope.type) });
+    if (section)
+      choices.push({
+        field: 'section',
+        value: section,
+        label: `${tr('sectionTag')}: ${sectionTitle(all, section, lang())}`,
+      });
+    if (recordSelection !== null)
+      choices.push({
+        field: 'selection',
+        value: '',
+        label: `${tr('selectionTag')} (${scopeRecordsToSelection(all, recordSelection).length.toLocaleString(lang())})`,
+      });
     for (const [field, value] of Object.entries(filters))
       choices.push({ field, value: value!, label: label(field as Filter, value!) });
     return `<div class="ml-dashboard-filters" aria-label="${tr('active')}">${choices.length ? choices.map((choice) => `<button type="button" data-remove-filter="${choice.field}" aria-label="${esc(tr('remove') + ': ' + choice.label)}">${esc(choice.label)}<i data-lucide="x"></i></button>`).join('') : ''}${choices.length ? `<button type="button" data-reset-stats class="ml-reset">${tr('reset')}<i data-lucide="rotate-ccw"></i></button>` : ''}</div>`;
@@ -392,7 +401,9 @@ export function createDashboard(options: Options) {
       options.scopeChange(scope.topic, undefined);
       return;
     }
-    delete filters[field as Filter];
+    if (field === 'section') section = '';
+    else if (field === 'selection') recordSelection = null;
+    else delete filters[field as Filter];
     update();
   }
   function closeSortMenus() {
@@ -512,6 +523,8 @@ export function createDashboard(options: Options) {
     if (button.hasAttribute('data-reset-stats')) {
       filters = {};
       typeQuery = '';
+      section = '';
+      recordSelection = null;
       options.scopeChange(undefined, undefined);
       return;
     }

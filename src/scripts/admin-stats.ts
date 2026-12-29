@@ -50,7 +50,11 @@ const pending = new Map<
 >();
 
 // One request: a form posted into a hidden frame; the answer arrives as a message.
-function send(action: string, values: Record<string, string> = {}): Promise<Response> {
+function send(
+  action: string,
+  values: Record<string, string> = {},
+  timeout = 90000,
+): Promise<Response> {
   return new Promise((resolve, reject) => {
     const id = crypto.randomUUID(),
       frame = document.createElement('iframe'),
@@ -79,7 +83,7 @@ function send(action: string, values: Record<string, string> = {}): Promise<Resp
     const timer = window.setTimeout(() => {
       cleanup();
       reject(new Error('unavailable'));
-    }, 90000);
+    }, timeout);
     const cleanup = () => {
       window.clearTimeout(timer);
       pending.delete(id);
@@ -162,19 +166,35 @@ async function load() {
     version = generation;
   setBusy(true);
   message('loading');
+  // Reports do not wait for GoatCounter, which can take minutes. A receiver that does not know `part` returns both at once.
+  const read = async (part: string, timeout?: number) => {
+    const data = await send('stats-read', { token: current, days: String(days), part }, timeout);
+    if (version !== generation || token !== current) return null;
+    state = { ...state, ...data };
+    return data;
+  };
   try {
-    const data = await send('stats-read', { token: current, days: String(days) });
-    if (version !== generation || token !== current) return;
-    state = data;
-    message('');
+    const first = await read('reports');
+    if (!first) return;
     render();
+    if (!('visits' in first)) {
+      if (!(await read('visits', 330000))) return;
+      render();
+    }
+    message('');
   } catch (error) {
     if (version !== generation) return;
     const code = (error as Error).message;
     if (code === 'unauthorized') {
       clearPrivate();
       message('expired');
-    } else message('unavailable');
+    } else {
+      message('unavailable');
+      if (state && !state.visits) {
+        state.visits = null;
+        render();
+      }
+    }
   } finally {
     setBusy(false);
   }
@@ -264,11 +284,11 @@ el('[data-stats-tabs]').addEventListener('keydown', (event) => {
 
 function rows(items: { label: string; count: number; path?: string }[], heading = tr('page')) {
   return items.length
-    ? `<table><thead><tr><th scope="col">${esc(heading)}</th><th scope="col">${tr('visits')}</th></tr></thead><tbody>${items.map((item) => `<tr><td>${item.path ? `<a href="https://dhc.lu.lv${esc(item.path)}" target="_blank" rel="noopener noreferrer">${esc(normalizeDisplayDashes(item.label))}</a>` : esc(normalizeDisplayDashes(item.label))}</td><td>${format(item.count)}</td></tr>`).join('')}</tbody></table>`
-    : `<p class="search-help">${tr('noVisits')}</p>`;
+    ? `<table><thead><tr><th scope="col">${esc(heading)}</th><th scope="col">${esc(tr('visits'))}</th></tr></thead><tbody>${items.map((item) => `<tr><td>${item.path ? `<a href="https://dhc.lu.lv${esc(item.path)}" target="_blank" rel="noopener noreferrer">${esc(normalizeDisplayDashes(item.label))}</a>` : esc(normalizeDisplayDashes(item.label))}</td><td>${format(item.count)}</td></tr>`).join('')}</tbody></table>`
+    : `<p class="search-help">${esc(tr('noVisits'))}</p>`;
 }
 function dimensionRows(items: Dimension[] | null | undefined, kind: 'screens' | 'countries') {
-  if (!items) return `<p class="search-help">${tr('breakdownUnavailable')}</p>`;
+  if (!items) return `<p class="search-help">${esc(tr('breakdownUnavailable'))}</p>`;
   const regions = new Intl.DisplayNames([lang()], { type: 'region' });
   return rows(
     items
@@ -292,7 +312,7 @@ function render() {
   el('[data-stats-total]').textContent = visits ? format(visits.total) : '–';
   el('[data-stats-pages]').textContent = visits ? format(visits.pageCount) : '–';
   el('[data-stats-report-count]').textContent = format(state.reports?.total || 0);
-  el('[data-stats-visits-status]').textContent = visits ? '' : tr('visitsUnavailable');
+  el('[data-stats-visits-status]').textContent = visits === null ? tr('visitsUnavailable') : '';
   const updatedAt = visits?.asOf || state.asOf;
   el('[data-stats-freshness]').textContent = updatedAt
     ? tr('updated') +
@@ -352,8 +372,10 @@ function render() {
     );
     el('[data-stats-day-label]').textContent = '';
   }
-  el('[data-stats-screens]').innerHTML = dimensionRows(visits?.screens, 'screens');
-  el('[data-stats-countries]').innerHTML = dimensionRows(visits?.countries, 'countries');
+  el('[data-stats-screens]').innerHTML =
+    visits === undefined ? '' : dimensionRows(visits?.screens, 'screens');
+  el('[data-stats-countries]').innerHTML =
+    visits === undefined ? '' : dimensionRows(visits?.countries, 'countries');
   renderReports();
   window.dispatchEvent(new Event('lucide-refresh'));
 }
@@ -407,8 +429,9 @@ function renderReports() {
           return `<article><div class="stats-report-meta"><time>${esc(new Date(item.date).toLocaleString(lang(), { timeZone: 'Europe/Riga' }))}</time><span>${esc(item.kind)}</span><span>${esc(item.status)}</span></div><p class="stats-report-text">${esc(item.description)}</p><p class="stats-report-link">${href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(item.page)}</a>` : esc(item.page)}</p></article>`;
         })
         .join('')
-    : `<p class="search-help">${tr('noReports')}</p>`;
+    : `<p class="search-help">${esc(tr('noReports'))}</p>`;
 }
 el('[data-stats-report-search]').addEventListener('input', renderReports);
 window.addEventListener('ui-language-change', translate);
 translate();
+el<HTMLButtonElement>('[data-stats-login] button').disabled = false;

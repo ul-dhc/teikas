@@ -109,7 +109,7 @@ const dailyShareText = [
       <h1 class="display" data-i18n="home.title">
         Teikas
       </h1>
-      <p class="lede">
+      <p class="lede" data-i18n="home.intro">
         Latviešu tautas teikas, ko apkopojis Pēteris Šmits “Latviešu pasaku un teiku” (1925–1937)
         13.–15. sējumā.
       </p>
@@ -122,13 +122,14 @@ const dailyShareText = [
           name="q"
           type="search"
           placeholder="Meklēt pēc atslēgvārda, teicēja vārda vai vietas…"
+          data-i18n-placeholder="home.searchPlaceholder"
         />
-        <button class="button primary" type="submit">
+        <button class="button primary" type="submit" data-i18n="common.search">
           Meklēt
         </button>
       </form>
       <div class="hero-actions">
-        <a class="button icon-link" href={`${base}teksti/`}>
+        <a class="button icon-link" href={`${base}teksti/`} data-i18n="home.openBrowser">
           Atvērt teiku pārlūku <i data-lucide="arrow-right"></i>
         </a>
       </div>
@@ -186,7 +187,9 @@ const dailyShareText = [
     </div>
     <article class="daily-legend">
       <div class="daily-heading">
-        <div class="eyebrow">Dienas teika</div>
+        <div class="eyebrow" data-i18n="daily.legend">
+          Dienas teika
+        </div>
         <div
           class="daily-nav"
           aria-label="Dienas teiku navigācija"
@@ -229,6 +232,8 @@ const dailyShareText = [
           data-daily-copy={dailyShareText}
           aria-label="Kopēt dienas teiku"
           data-tooltip="Kopēt dienas teiku"
+          data-i18n-aria-label="daily.copy"
+          data-i18n-data-tooltip="daily.copy"
         >
           <i data-copy-icon data-lucide="copy"></i>
           <span data-copy-status aria-live="polite"></span>
@@ -241,7 +246,12 @@ const dailyShareText = [
       </h2>
       <p class="daily-excerpt">{dailyExcerpt || 'Teksts nav norādīts.'}</p>
       {dailyAttribution && <p class="daily-attribution">{dailyAttribution}</p>}
-      <a class="button icon-link" data-daily-link href={`${base}teksti/${daily.id}/`}>
+      <a
+        class="button icon-link"
+        data-daily-link
+        href={`${base}teksti/${daily.id}/`}
+        data-i18n="daily.read"
+      >
         Lasīt teiku <i data-lucide="arrow-right"></i>
       </a>
     </article>
