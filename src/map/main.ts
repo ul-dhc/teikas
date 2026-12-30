@@ -22,6 +22,12 @@
  */
 import { comparePersonNames } from '../lib/person-name-order.js';
 import { formatPersonName } from '../lib/person-names.js';
+import {
+  entityOptions,
+  resolveEntityValue,
+  unknownEntity,
+  type EntityOption,
+} from '../lib/entity-filter';
 import { legendFocusOpacity } from './legend-focus.js';
 import { sectionScope, sectionTitle } from '../lib/section-scope';
 import { showPlatformTooltip, movePlatformTooltip, hidePlatformTooltip } from '../scripts/tooltips';
@@ -171,20 +177,47 @@ let mapMode = legendContext
     ? params.get('mode')!
     : 'points';
 const filterKeys = ['theme', 'narrator', 'collector', 'place', 'volume', 'translation'] as const,
+  // The older form of a link to one place (?place=place-0123 without placeMode) selects that place and
+  // is not a filter.
+  linkSelectsPlace =
+    !params.has('placeMode') &&
+    (params.get('place') || '').startsWith('place-') &&
+    !(params.get('place') || '').includes('|'),
   selectedFilters = Object.fromEntries(
     filterKeys.map((key) => [
       key,
       new Set(
-        (params.get(key) || '')
-          .split('|')
-          .filter((value) => value && !(key === 'place' && value.startsWith('place-')))
-          .map((value) =>
-            key === 'collector' || key === 'narrator' ? formatPersonName(value) : value,
-          ),
+        key === 'place' && linkSelectsPlace
+          ? []
+          : (params.get(key) || '').split('|').filter(Boolean),
       ),
     ]),
   ) as Record<(typeof filterKeys)[number], Set<string>>;
-const unknownPersonValue = '__unknown__',
+// Narrators, collectors and places are filtered by ID: two people with one name stay two people. The
+// name is the label. An address carries IDs; an older one carries names, which stand for everyone who
+// has the name.
+const entityKeys = ['narrator', 'collector', 'place'] as const,
+  entityRecords = allLegendProperties.map((properties) => ({
+    narrator: properties.narrator,
+    narratorId: properties.narratorId,
+    collector: properties.collector,
+    collectorId: properties.collectorId,
+    place: properties.placeName,
+    placeId: properties.placeId,
+  })),
+  entityById = Object.fromEntries(
+    entityKeys.map((key) => [
+      key,
+      new Map(entityOptions(entityRecords, key).map((option) => [option.id, option])),
+    ]),
+  ) as Record<(typeof entityKeys)[number], Map<string, EntityOption>>;
+for (const key of entityKeys)
+  selectedFilters[key] = new Set(
+    [...selectedFilters[key]].flatMap((value) =>
+      resolveEntityValue(entityRecords, key, value, key === 'place' ? undefined : formatPersonName),
+    ),
+  );
+const unknownPersonValue = unknownEntity,
   personFilterKeys = ['narrator', 'collector'] as const,
   unknownPersonKey = {
     narrator: 'map.unknownNarrators',
@@ -254,9 +287,28 @@ const chapterLabelOf = (id: string, german = false) => themeLabel({ id }, german
 selectedFilters.theme = new Set(
   [...selectedFilters.theme].flatMap((value) => chapterIdsForValue(value, chapterSources)),
 );
+// A person or place counts as its ID, and as unknown when it has no name. No ID is not unknown: the
+// "unknown" option has a value of its own, and the options themselves list only what has an ID.
+const personValueOf = (key: 'narrator' | 'collector', properties: LegendProperties) =>
+  properties[key] ? properties[`${key}Id`] : '';
+const placeValueOf = (properties: LegendProperties) =>
+  properties.placeName ? properties.placeId : '';
 // The value of a record that a filter tests: for the theme filter the ID of its chapter.
 const filterValueOf = (key: (typeof filterKeys)[number], properties: LegendProperties) =>
-  key === 'theme' ? themeIdOf(properties) : properties[propertyForFilter[key]];
+  key === 'theme'
+    ? themeIdOf(properties)
+    : key === 'narrator' || key === 'collector'
+      ? personValueOf(key, properties)
+      : key === 'place'
+        ? placeValueOf(properties)
+        : properties[propertyForFilter[key]];
+// What a filter value is called: the name of a person or place, the title of a chapter.
+const isEntityKey = (key: string): key is (typeof entityKeys)[number] =>
+  (entityKeys as readonly string[]).includes(key);
+const entityName = (key: (typeof entityKeys)[number], id: string) =>
+  entityById[key].get(id)?.name ?? id;
+const entityLabel = (key: (typeof entityKeys)[number], id: string) =>
+  entityById[key].get(id)?.label ?? id;
 // Builds the checkbox list of every filter from the values present in the data.
 for (const key of filterKeys) {
   const values = [
@@ -266,12 +318,16 @@ for (const key of filterKeys) {
   ]
     .sort((first, second) =>
       key === 'collector' || key === 'narrator'
-        ? comparePersonNames(String(first), String(second))
+        ? comparePersonNames(entityName(key, String(first)), entityName(key, String(second)))
         : key === 'theme'
           ? chapterLabelOf(String(first)).localeCompare(chapterLabelOf(String(second)), 'lv', {
               numeric: true,
             })
-          : String(first).localeCompare(String(second), 'lv', { numeric: true }),
+          : key === 'place'
+            ? entityName(key, String(first)).localeCompare(entityName(key, String(second)), 'lv', {
+                numeric: true,
+              })
+            : String(first).localeCompare(String(second), 'lv', { numeric: true }),
     )
     .map(String);
   if (key === 'narrator' || key === 'collector') values.unshift(unknownPersonValue);
@@ -296,7 +352,9 @@ for (const key of filterKeys) {
           ? tr(`map.translation.${value}`)
           : key === 'theme'
             ? chapterLabelOf(value)
-            : String(value);
+            : isEntityKey(key)
+              ? entityLabel(key, value)
+              : String(value);
     // Names of people and places are data, even where one equals an interface text ("Sieviete").
     if (key !== 'translation') text.dataset.i18nSkip = '';
     if (key === 'theme') {
@@ -506,8 +564,7 @@ let colors = themeColors(
   ),
   selectedId = legendContext
     ? null
-    : params.get('selectedPlace') ||
-      (params.get('place')?.startsWith('place-') ? params.get('place') : null),
+    : params.get('selectedPlace') || (linkSelectsPlace ? params.get('place') : null),
   selectedPointCenter =
     params.get('selectedCenter')?.includes('|') && selectedId
       ? dataset.places.features
@@ -895,7 +952,7 @@ const syncFilterInterface = () => {
       if (key === 'translation') return tr(`map.translation.${value}`);
       if (key === 'theme')
         return chapterLabelOf(value, document.documentElement.dataset.uiLang === 'de');
-      return value;
+      return isEntityKey(key) ? entityLabel(key, value) : value;
     });
     addFilterChip(
       label,
@@ -1590,17 +1647,17 @@ const applyFilters = (save = true) => {
       return false;
     if (
       filterExplicit.narrator &&
-      !selectedFilters.narrator.has(properties.narrator || unknownPersonValue)
+      !selectedFilters.narrator.has(personValueOf('narrator', properties) || unknownPersonValue)
     )
       return false;
     if (
       filterExplicit.collector &&
-      !selectedFilters.collector.has(properties.collector || unknownPersonValue)
+      !selectedFilters.collector.has(personValueOf('collector', properties) || unknownPersonValue)
     )
       return false;
     if (
       properties.placeName
-        ? filterExplicit.place && !selectedFilters.place.has(properties.placeName)
+        ? filterExplicit.place && !selectedFilters.place.has(placeValueOf(properties))
         : !includeUnknownPlace.checked
     )
       return false;
@@ -1820,10 +1877,14 @@ const renderUnmapped = () => {
   const english = document.documentElement.dataset.uiLang === 'de',
     themes = new Set(filteredUnmappedLegends.map(themeIdOf).filter(Boolean)),
     narrators = new Set(
-      filteredUnmappedLegends.map((properties) => properties.narrator).filter(Boolean),
+      filteredUnmappedLegends
+        .map((properties) => personValueOf('narrator', properties))
+        .filter(Boolean),
     ),
     collectors = new Set(
-      filteredUnmappedLegends.map((properties) => properties.collector).filter(Boolean),
+      filteredUnmappedLegends
+        .map((properties) => personValueOf('collector', properties))
+        .filter(Boolean),
     ),
     themeCounts = new Map<string, { label: string; count: number }>();
   for (const properties of filteredUnmappedLegends) {

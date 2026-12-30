@@ -52,7 +52,7 @@ test('few chosen values are named directly, and values that no longer exist are 
 test('unknown places are an alternative to the chosen places, as in the text browser', () => {
   assert.match(
     source,
-    /properties\.placeName\?filterExplicit\.place&&!selectedFilters\.place\.has\(properties\.placeName\):!includeUnknownPlace\.checked/,
+    /properties\.placeName\?filterExplicit\.place&&!selectedFilters\.place\.has\(placeValueOf\(properties\)\):!includeUnknownPlace\.checked/,
   );
   assert.match(source, /if\(key==='place'\)includeUnknownPlace\.checked=selectAll/);
 });

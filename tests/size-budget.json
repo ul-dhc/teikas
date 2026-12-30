@@ -23,7 +23,7 @@
   },
   "longFiles": {
     "src/styles/polish.css": 5734,
-    "src/map/main.ts": 4548,
+    "src/map/main.ts": 4609,
     "src/map/style.css": 2712,
     "src/network/style.css": 2359,
     "src/pages/teksti/index.astro": 1862,
