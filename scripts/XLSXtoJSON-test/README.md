@@ -29,7 +29,7 @@ On PowerShell:
 ```powershell
 $env:XLSX_SOURCE = "C:\path\to\source.xlsx"
 $env:JSON_OUTPUT = "C:\path\to\json"
-python XLSXtoJSON-test/run_tests.py
+python scripts/XLSXtoJSON-test/run_tests.py
 ```
 
 The only non-standard dependency is `openpyxl`, which is already required by

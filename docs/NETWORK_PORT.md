@@ -2,9 +2,9 @@
 
 ## Pareizais avots
 
-`/Users/sanitareinsone/Documents/ChatGPT/norwegian legends/src/ml-index/`, pašreizējais **Data → Network** modulis. Pirmais pārnesums kļūdaini izmantoja novecojušo `legend journey/norwegian-folk-legends/js/network.js`; tas ir aizstāts.
+Norvēģu legendu projekta (`norwegian legends`) mape `src/ml-index/`, pašreizējais **Data → Network** modulis. Pirmais pārnesums kļūdaini izmantoja novecojušo `legend journey/norwegian-folk-legends/js/network.js`; tas ir aizstāts.
 
-Jaunais pārnesums atrodas `src/network/`, lapa – `src/pages/dati/tikls.astro`, izvēlnē **Dati → Tīkls**. Dati netiek kopēti no Norvēģijas projekta. Norvēģu avota projekts netiek mainīts.
+Jaunais pārnesums atrodas `src/network/`. Lapa ir `src/pages/dati/index.astro` ar skriptu `src/scripts/data-page.ts`: galvenē ir viena saite **Dati**, bet pašā lapā ir divas cilnes, **Tīkls** un **Pārskats**. Vecā adrese `src/pages/dati/tikls.astro` tikai pāradresē uz tīkla cilni. Dati netiek kopēti no Norvēģijas projekta. Norvēģu avota projekts netiek mainīts.
 
 ## Dizains un funkcijas
 
@@ -25,7 +25,7 @@ Saglabātas funkcijas:
 - Krāsu paletes; gaismas/tumsas tēma; samazinātas kustības iestatījums.
 - Atlasei sekojošs tekstu panelis, LV/DE/parallel teksti, papildu ierakstu ielāde un saites uz pilnām teikām.
 - Atlases CSV eksports, saites kopēšana, URL stāvoklis un pārlūka Back/Forward.
-- Oriģinālais pārskata skats līdzās tīkla skatam.
+- Pārskata cilne ir atsevišķs modulis `src/ml-index/`; pārnestais pārskata skats mapē `src/network/` vietnē netiek rādīts.
 
 ## Teiku datu adapteris
 
@@ -56,4 +56,4 @@ node --test tests/network-*.test.js
 
 Testi pārbauda visas 3586 teikas, identitāšu un vācu teksta saglabāšanu, saistību un vairāku mezglu precīzu atlasi, ierobežotas atlases pārstāvniecību, hierarhijas/kolonnu koordinātas, divu pirkstu žestu, izkliedēšanu un visus kustību režīmus. Izkārtojuma un kustības testi pārnesti no oriģināla.
 
-Integrēts GitHub versijā, saglabājot esošo Dati pārskatu, kartes labojumus un kopīgos stilus. Dati izvēlnē pieejams Pārskats un Tīkls. Noklusējuma palete – Mežs; pārējās paletes – Purvs, Krustceles un Krēsla. Divdaļu un hierarhiskajā skatā atlasītās līnijas izzīmējas no mezgla 780 ms laikā.
+Integrēts GitHub versijā, saglabājot esošo Dati pārskatu, kartes labojumus un kopīgos stilus. Lapā **Dati** pieejamas cilnes Pārskats un Tīkls. Noklusējuma palete – Mežs; pārējās paletes – Vadātājs, Krustceles un Krēsla. Divdaļu un hierarhiskajā skatā atlasītās līnijas izzīmējas no mezgla 780 ms laikā.
