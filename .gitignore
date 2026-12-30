@@ -12,3 +12,4 @@ pnpm-workspace.yaml
 # unpublished editorial workbook (it has columns that the site must not show).
 .venv/
 *.xlsx
+__pycache__/

@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { encodeSelection, decodeSelection, scopeRecordsToSelection } from '../src/lib/selection.js';
 import { selectionLink } from '../src/lib/statistics.js';
+import { builtMapData } from './built-data.js';
 
 // Every text of the corpus: the ones on the map and the ones without coordinates.
-const map = JSON.parse(readFileSync('src/data/map-data.json', 'utf8'));
+const map = builtMapData();
 const mapped = map.legends.features.map((feature) => ({
   id: String(feature.properties.id),
   longitude: feature.geometry.coordinates[0],

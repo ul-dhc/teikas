@@ -10,9 +10,10 @@ import {
   places,
   displayPersonName,
 } from '../lib/data';
-import homeMap from '../data/home-map.json';
+import { homeMapPoints, homeMapSize } from '../map/home-points.js';
 import HomeTopics from '../components/HomeTopics.astro';
 const base = import.meta.env.BASE_URL;
+const homeMap = { ...homeMapSize, points: homeMapPoints(places) };
 // The day is counted in Riga time, so the tale changes at midnight in Latvia.
 const todayParts = new Intl.DateTimeFormat('lv-LV', {
   timeZone: 'Europe/Riga',

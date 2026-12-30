@@ -6,9 +6,8 @@ import {
   placeProfileSelection,
   placeProfileMarkup,
 } from '../src/map/place-profile.ts';
-const dataset = JSON.parse(
-  readFileSync(new URL('../src/data/map-data.json', import.meta.url), 'utf8'),
-);
+import { builtMapData } from './built-data.js';
+const dataset = builtMapData();
 const records = dataset.legends.features.map((feature) => feature.properties);
 const groups = new Map();
 for (const place of dataset.places.features) {

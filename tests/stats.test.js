@@ -4,7 +4,48 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 const source = readFileSync('scripts/feedback/Stats.gs', 'utf8');
-function gateway() {
+// The date functions of Apps Script work in the zone they are given. These do the same, so that a
+// test can tell Europe/Riga from UTC.
+function zoneParts(instant, zone) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: zone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  }).formatToParts(instant);
+  return Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+}
+const formatDate = (date, zone, pattern) => {
+  const { year, month, day } = zoneParts(date, zone);
+  return pattern.replace('yyyy', year).replace('MM', month).replace('dd', day);
+};
+// Midnight of a day ('yyyy-MM-dd') in the zone, as the instant it is.
+function parseDate(text, zone) {
+  const local = Date.parse(text + 'T00:00:00Z');
+  const offsetAt = (instant) => {
+    const p = zoneParts(new Date(instant), zone);
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - instant;
+  };
+  const guess = local - offsetAt(local);
+  return new Date(local - offsetAt(guess));
+}
+// The script's own Date, with a clock that stands still when the test says so.
+const clockAt = (now) =>
+  now
+    ? class extends Date {
+        constructor(...args) {
+          super(...(args.length ? args : [now]));
+        }
+        static now() {
+          return Date.parse(now);
+        }
+      }
+    : Date;
+function gateway(now) {
   const cache = new Map(),
     lifetimes = new Map(),
     props = new Map([
@@ -14,7 +55,7 @@ function gateway() {
   let reads = 0,
     fetches = 0;
   const context = vm.createContext({
-    Date,
+    Date: clockAt(now),
     console,
     FEEDBACK_SHEET_ID: 'test',
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props.get(k) }) },
@@ -36,9 +77,8 @@ function gateway() {
       computeDigest: (_, v) => [...createHash('sha256').update(v).digest()],
       getUuid: randomUUID,
       sleep() {},
-      formatDate: (d, zone, pattern) =>
-        pattern === 'yyyy' ? String(d.getUTCFullYear()) : d.toISOString().slice(0, 10),
-      parseDate: (s) => new Date(s + 'T00:00:00Z'),
+      formatDate,
+      parseDate,
     },
     SpreadsheetApp: {
       openById: () => {
@@ -191,14 +231,34 @@ test('a site with no TEIKAS paths returns genuine zero without a broad stats que
 });
 
 test('the password year follows the Riga calendar year without changing its prefix', () => {
-  const g = gateway(),
-    year = new Date().getUTCFullYear();
+  // 31 December 22:30 in UTC is already 1 January in Riga (UTC+2): the new year's password counts.
+  const g = gateway('2026-12-31T22:30:00Z');
   g.props.set('TEIKAS_STATS_PASSWORD', 'test-prefix-2000');
-  assert.equal(g.post({ action: 'stats-login', password: 'test-prefix-' + year }).data.ok, true);
+  assert.equal(g.post({ action: 'stats-login', password: 'test-prefix-2027' }).data.ok, true);
   assert.equal(
-    g.post({ action: 'stats-login', password: 'test-prefix-' + (year - 1) }).data.code,
+    g.post({ action: 'stats-login', password: 'test-prefix-2026' }).data.code,
     'unauthorized',
   );
+  // An hour earlier, it is still the old year in Riga.
+  const before = gateway('2026-12-31T21:30:00Z');
+  before.props.set('TEIKAS_STATS_PASSWORD', 'test-prefix-2000');
+  assert.equal(before.post({ action: 'stats-login', password: 'test-prefix-2026' }).data.ok, true);
+});
+
+test('the days of the visit statistics are Riga days: they start and end at Riga midnight', () => {
+  // 21:30 UTC on 15 June is 00:30 on 16 June in Riga (UTC+3 in summer).
+  const { context: c } = gateway('2026-06-15T21:30:00Z');
+  let range;
+  c.statsPathIds = () => [1];
+  c.statsApi = (_, params) => {
+    range = params;
+    return { hits: [{ path: '/teikas/', count: 1, stats: [] }] };
+  };
+  const result = c.statsVisits(7);
+  assert.equal(range.start, '2026-06-09T21:00:00.000Z');
+  assert.equal(range.end, '2026-06-16T21:00:00.000Z');
+  assert.equal(result.daily.at(-1).day, '2026-06-16');
+  assert.equal(result.daily.length, 7);
 });
 
 test('all-time visits start when counting began, not decades earlier, and fill missing days', () => {
@@ -223,7 +283,8 @@ test('all-time visits start when counting began, not decades earlier, and fill m
     };
   };
   const result = c.statsVisits(0);
-  assert.equal(requestedStart, '2026-08-01T00:00:00.000Z');
+  // Counting began on 1 August, Riga midnight (UTC+3).
+  assert.equal(requestedStart, '2026-07-31T21:00:00.000Z');
   assert.equal(result.total, 8);
   assert.equal(result.daily[0].day, '2026-08-03');
   assert.equal(result.daily[1].count, 0);

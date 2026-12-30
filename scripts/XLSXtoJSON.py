@@ -1,4 +1,4 @@
-import argparse, hashlib, json, math, os, re, sys
+import argparse, hashlib, json, math, os, re, sys, unicodedata
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
@@ -29,10 +29,23 @@ ID_COLUMNS = {"legend_id", "collector_id", "narrator_id", "place_id",
     "source_id", "relation_id", "volume"}
 FAR_KM = 30
 
-def clean(value):
-    # An editorial placeholder means the same as an empty cell.
-    if isinstance(value, str) and (not value.strip()
-            or re.fullmatch(r"<\s*missing\s*>", value.strip(), re.I)):
+# Characters that nobody sees but that break a search or a comparison: soft hyphen,
+# zero-width space, word joiner and byte order mark.
+INVISIBLE = dict.fromkeys(map(ord, "\u00ad\u200b\u2060\ufeff"))
+# The texts of the legends keep their no-break spaces, which can be typography ("§ 5").
+TEXT_COLUMNS = {"text_lv", "text_de"}
+
+def clean(value, column=None):
+    """The text of a cell as it is published: composed (NFC), without invisible characters,
+    spaces at the ends, or (outside the legend texts) no-break spaces, which come from a copy
+    out of Word. An empty cell and an editorial placeholder mean the same: None."""
+    if not isinstance(value, str):
+        return value
+    value = unicodedata.normalize("NFC", value).translate(INVISIBLE)
+    if column not in TEXT_COLUMNS:
+        value = value.replace("\u00a0", " ")
+    value = value.strip()
+    if not value or re.fullmatch(r"<\s*missing\s*>", value, re.I):
         return None
     return value
 
@@ -50,7 +63,7 @@ def records(sheet, values):
     for number, values_row in enumerate(values, start=2):
         if not any(v is not None and str(v).strip() for v in values_row):
             continue
-        record = {k: clean(v) for k, v in zip(headers, values_row)}
+        record = {k: clean(v, k) for k, v in zip(headers, values_row)}
         for column, value in record.items():
             if value is not None and not isinstance(value, (str, int, float)):
                 raise ValueError(f"{sheet} row {number}, column {column}: {value} is a "
@@ -205,6 +218,9 @@ def review(datasets):
             if text is None:
                 notes.append(f"Legend {legend['id']}: no text ({language})")
         own, place = legend["originalCoordinates"], places.get(legend["placeId"])
+        if own and not (place and place["coordinates"]):
+            notes.append(f"Legend {legend['id']}: has coordinates of its own, but no place with "
+                "coordinates, so it is not on the map")
         if own and place and place["coordinates"]:
             km = distance(own, place["coordinates"])
             if km >= FAR_KM:

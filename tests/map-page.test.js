@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { filterParams } from '../src/map/filter-url.js';
 import { compactCode } from './compact.js';
+import { builtMapData } from './built-data.js';
 
 // The source is compared without formatting, so the patterns below have no spaces.
 const source = compactCode(readFileSync('src/map/main.ts', 'utf8')),
-  map = JSON.parse(readFileSync('src/data/map-data.json', 'utf8'));
+  map = builtMapData();
 const records = [
   ...map.legends.features.map((feature) => feature.properties),
   ...map.unmappedLegends,

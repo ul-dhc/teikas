@@ -6,6 +6,7 @@ import { nameForId } from '../src/lib/link-filter.ts';
 import { sectionTitle } from '../src/lib/section-scope.ts';
 import { readSelection, watchSelection } from '../src/lib/selection.js';
 import { compactCode } from './compact.js';
+import { builtMapData } from './built-data.js';
 
 const read = (file) => readFileSync(new URL('../' + file, import.meta.url), 'utf8'),
   ui = JSON.parse(read('src/i18n/ui.json')),
@@ -110,9 +111,7 @@ test('a search or filter on the persons page drops the single person, and each s
   assert.match(read('build/personas/index.html'), /data-person-scope[^>]* hidden/);
 });
 test('a subsection is named by its shared title, in German where there is one, and by its ID when unknown', () => {
-  const records = JSON.parse(read('src/data/map-data.json')).legends.features.map(
-    (feature) => feature.properties,
-  );
+  const records = builtMapData().legends.features.map((feature) => feature.properties);
   assert.equal(sectionTitle(records, '130101', 'lv'), 'Dievs rada pasauli');
   assert.equal(sectionTitle(records, '130101', 'de'), 'Gott erschafft die Welt');
   assert.equal(sectionTitle(records, '999999', 'lv'), '999999');

@@ -1,12 +1,13 @@
 // Full-text search of the list of texts.
 import type { Legend } from './data';
 
-// Makes matching ignore case, diacritics (ā = a) and repeated spaces.
+// Makes matching ignore case, diacritics (ā = a), repeated spaces and invisible characters: a soft
+// hyphen inside a word ("Fel\u00adder") is in some texts of the corpus and must not hide the word.
 export const normalizeSearch = (value: string) =>
   value
     .toLocaleLowerCase('lv')
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u0300-\u036f\u00ad\u200b\u2060\ufeff]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 // The words and quoted phrases of the search field, as typed. Curly, German and French quotation

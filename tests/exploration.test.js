@@ -13,12 +13,7 @@ import {
 } from '../src/map/networks.js';
 import { treemap } from '../src/ml-index/treemap.js';
 import { chapterLookup } from '../src/lib/chapter-options.ts';
-const embedded = (file, id) =>
-  JSON.parse(
-    readFileSync(file, 'utf8').match(
-      new RegExp(`<script[^>]*id="${id}"[^>]*>(.*?)</script>`, 's'),
-    )[1],
-  );
+import { embedded } from './built-data.js';
 const dashboard = embedded('build/dati/index.html', 'overview-data');
 const map = embedded('build/karte/index.html', 'corpus-map-data');
 const rows = flattenTypes(dashboard.types);
@@ -36,7 +31,6 @@ const networkContext = {
     })),
   ),
 };
-const originalMap = JSON.parse(readFileSync('src/data/map-data.json', 'utf8'));
 const source = JSON.parse(readFileSync('teikas_json/legends.json', 'utf8'));
 test('chapter mosaic preserves counts as non-overlapping proportional areas', () => {
   const items = dashboard.types.map((type) => ({ id: type.id, count: type.records.length }));
@@ -70,9 +64,23 @@ test('both explorers preserve every source ID once, including unlocated records'
   const mapped = [...map.legends.features.map((f) => f.properties), ...map.unmappedLegends];
   assert.equal(mapped.length, source.length);
   assert.equal(new Set(mapped.map((r) => r.id)).size, source.length);
-  const originalCoordinates = new Map(originalMap.legends.features.map((f) => [f.id, f.geometry]));
-  for (const feature of map.legends.features)
-    assert.deepEqual(feature.geometry, originalCoordinates.get(feature.id));
+  // A tale is drawn at its own coordinates, or else at its place; a tale without a located place is not drawn.
+  const located = new Map(
+    JSON.parse(readFileSync('teikas_json/places.json', 'utf8'))
+      .filter((place) => place.coordinates)
+      .map((place) => [place.id, place.coordinates]),
+  );
+  const drawn = source.filter((legend) => located.has(legend.placeId));
+  assert.deepEqual(
+    map.legends.features.map((f) => f.id),
+    drawn.map((legend) => legend.id),
+  );
+  assert.equal(map.unmappedLegends.length, source.length - drawn.length);
+  for (const [index, feature] of map.legends.features.entries()) {
+    const { longitude, latitude } =
+      drawn[index].originalCoordinates ?? located.get(drawn[index].placeId);
+    assert.deepEqual(feature.geometry, { type: 'Point', coordinates: [longitude, latitude] });
+  }
   const byId = new Map(rows.map((r) => [r.id, r]));
   for (const record of mapped) {
     assert.equal(record.year || '', byId.get(record.id).year);

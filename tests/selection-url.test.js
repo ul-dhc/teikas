@@ -13,11 +13,12 @@ import {
 import { selectionLink } from '../src/lib/statistics.js';
 import { explorationHrefs, textsHref } from '../src/persons/model.js';
 import { compactCode } from './compact.js';
+import { builtMapData } from './built-data.js';
 
 const legends = JSON.parse(
   readFileSync(new URL('../teikas_json/legends.json', import.meta.url), 'utf8'),
 );
-const map = JSON.parse(readFileSync(new URL('../src/data/map-data.json', import.meta.url), 'utf8')),
+const map = builtMapData(),
   mapped = map.legends.features.map((feature) => feature.properties);
 const at = (href) => new URL(href, 'https://dhc.lu.lv');
 const same = (href, records) =>

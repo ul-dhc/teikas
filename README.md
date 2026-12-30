@@ -21,7 +21,7 @@ npm run format:check
 npm test            # node --test tests/*.test.js
 ```
 
-Most Node tests read the built pages, so run `npm run build` before `npm test` on a clean checkout. `npm run test:exploration` builds first and runs only the exploration test.
+Most Node tests read the built pages. `npm test` stops with a message when `build/` is missing or older than `src/`, `teikas_json/` or `public/`, so run `npm run build` first. `npm run test:exploration` builds first and runs only the exploration test.
 
 ## Generated files
 
@@ -30,18 +30,27 @@ Do not edit these by hand; change the source and run the command.
 | Files | Source | Command |
 | --- | --- | --- |
 | `teikas_json/` | the workbook | `npm run data:generate` (check with `npm run test:data`) |
-| `src/data/map-data.json` | `teikas_json/` | `npm run map:generate` |
-| `src/data/home-map.json` | outline downloaded from Natural Earth | `node scripts/generate-home-map.mjs` |
-| `src/data/garamantas-links.json` | reviewed links | `python3 scripts/import-garamantas-links.py` |
+| `public/data/map/northern-europe.json` | Natural Earth, release 5.1.2 | `npm run basemap:fetch` (the background of the map; only when it is to change) |
+| `src/data/garamantas-links.json` | `src/data/garamantas-review.json` and the review folder (outside the repository) | `python3 scripts/import-garamantas-links.py REVIEW_FOLDER` (check with `python3 scripts/garamantas-test/test_import.py`) |
 | `src/i18n/ui.json` | `translations/ui-translations.csv` and the committed `ui.json` | `npm run i18n:generate` |
+
+The points of the map and the dots on the home page are computed from `teikas_json/` at every build (`src/map/derive.js`, `src/map/home-points.js`); there is nothing to regenerate after a corpus update.
 
 ## Interface translations
 
 Interface texts live in `src/i18n/ui.json`. `npm run i18n:export` writes them to `translations/ui-translations.csv`, which is the sheet the translators edit. The deployment downloads the published Google Sheet (`npm run i18n:fetch`, address in the `UI_TRANSLATIONS_CSV_URL` variable of the workflow) over that CSV and then runs `npm run i18n:generate`. A key that is in the sheet therefore overrides the same key in the repository: change a text in the sheet as well as in `ui.json`, or the next deployment brings the sheet's text back.
 
+What the deployment does with the sheet:
+
+- A row that is not usable yet (a language still empty, `<` or `>` in a text, a placeholder such as `{count}` that differs from the code) is skipped: the committed text stays, and the run shows a warning with the row. The same holds when the sheet cannot be downloaded (three attempts, 30 s each): the committed CSV is used and the run shows a warning.
+- A fault that means the sheet and the code do not match stops the build: a key that is not in `ui.json`, a key twice, text without a key, or a first row that does not start with `key,lv,de,en`. Columns to the right of the four are ignored.
+- The summary of the run lists the texts that differ from the committed `ui.json`, and the artifact `interface-translations` of the run holds the CSV and the `ui.json` that were published.
+- A manual run (Actions, "Run workflow") has the switch `download_translations`. Off, it builds from the committed `translations/ui-translations.csv` and `src/i18n/ui.json` only, which publishes an earlier state again exactly.
+- `tests/ui-i18n.test.js` fails when the committed CSV and `ui.json` give different texts, so a text changed in only one of the two files cannot be undone by the next deployment unnoticed.
+
 ## Deployment
 
-Every push to `main` runs `.github/workflows/deploy-pages.yml`: install, translations, check, build, tests, and publication to GitHub Pages. The feedback and statistics backend (Google Apps Script) is not part of this deployment; it is deployed by hand, see `scripts/feedback/README.md`.
+Every push to `main` runs `.github/workflows/deploy-pages.yml`: install, translations, Python checks, check, build, tests, and publication to GitHub Pages. The build job may only read the repository; the deploy job alone has the rights to publish. The actions are pinned to commits (the version is in the comment); when one is updated, take the commit of the new release tag. The feedback and statistics backend (Google Apps Script) is not part of this deployment; it is deployed by hand, see `scripts/feedback/README.md`.
 
 ## More
 
@@ -49,3 +58,4 @@ Every push to `main` runs `.github/workflows/deploy-pages.yml`: install, transla
 - `docs/NETWORK_PORT.md`: how the network view was brought over from the Norwegian project.
 - `scripts/feedback/README.md`: feedback form and private statistics page.
 - `scripts/XLSXtoJSON-test/README.md`: tests of the converter.
+- `scripts/import-garamantas-links.py`: the first lines say what the review folder holds and how a pair is decided.

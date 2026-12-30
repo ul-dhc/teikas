@@ -395,7 +395,10 @@ class ConverterValidationTests(unittest.TestCase):
     def test_valid_fixture_converts_and_preserves_unicode_and_nulls(self):
         output = self.run_fixture()
         legend = json.loads((output / "legends.json").read_text(encoding="utf-8"))[0]
-        self.assertEqual("Virsraksts", legend["title"]["lv"], "Latvian Unicode text was altered.")
+        self.assertEqual("Nodaļa", legend["chapter"]["lv"], "Latvian Unicode text was altered.")
+        # The files hold the letters themselves, not escape sequences such as \\u013c.
+        for name, text in (("legends.json", "Nodaļa"), ("narrators.json", "Teicēja"), ("places.json", "Rīga")):
+            self.assertIn(text.encode("utf-8"), (output / name).read_bytes(), f"{name} lost the text {text!r}.")
         self.assertIsNone(legend["comments"], "A blank XLSX cell must become JSON null.")
         self.assertEqual(
             {"latitude": 56.95, "longitude": 24.1}, legend["originalCoordinates"],

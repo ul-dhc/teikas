@@ -127,3 +127,11 @@ test('splitSearchTerms keeps a phrase in quotes together, in any kind of quotati
   assert.deepEqual(splitSearchTerms('  '), []);
   assert.deepEqual(splitSearchTerms('""'), []);
 });
+test('a soft hyphen or a zero-width character inside a word does not hide the word', () => {
+  assert.equal(normalizeSearch('Fel\u00adder'), 'felder');
+  assert.equal(normalizeSearch('Fel\u200bder\ufeff'), 'felder');
+  // The German text of legend 130115018 (as of the first corpus) had a soft hyphen inside 'Felder'.
+  const text = { lv: '', de: 'Auf den Fel\u00adder wächst Korn.' };
+  assert.ok(matchesLegendSearch(record, [normalizeSearch('Felder')], text, 'de'));
+  assert.ok(matchesLegendSearch(record, [normalizeSearch('Fel\u00adder')], text, 'de'));
+});

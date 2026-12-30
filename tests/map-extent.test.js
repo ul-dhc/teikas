@@ -5,9 +5,10 @@ import assert from 'node:assert/strict';
 import { latviaBounds } from '../src/map/latvia-view.ts';
 import { read } from './source-files.js';
 import { compactCode } from './compact.js';
+import { builtMapData } from './built-data.js';
 
 const [[west, south], [east, north]] = latviaBounds;
-const data = JSON.parse(read('src/data/map-data.json'));
+const data = builtMapData();
 
 test('the opening view is a box around Latvia', () => {
   // Latvia reaches about 21.0-28.2 E and 55.7-58.0 N.

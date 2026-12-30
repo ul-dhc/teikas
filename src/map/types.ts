@@ -1,4 +1,4 @@
-// Shapes of the map data (data/map-data.json) and of the network built from it.
+// Shapes of the map data (map/data.ts) and of the network built from it.
 export type PlaceGeography = {
   verification: string;
   precision: string;
@@ -20,10 +20,6 @@ export type PlaceProperties = {
   id: string;
   name: string;
   count: number;
-  yearFrom: number | null;
-  yearTo: number | null;
-  collectorCount: number;
-  narratorCount: number;
   legendIds: string;
   geography?: PlaceGeography;
 };
@@ -43,8 +39,15 @@ export type LegendProperties = {
   collector: string;
   narrator: string;
   year: string | null;
-  coordinateSource: 'original' | 'place';
+  // Where the point of the tale is: its own coordinates, its place, or nowhere (an unmapped tale).
+  coordinateSource: 'original' | 'place' | 'none';
 };
+
+// What the map derives from the catalogue alone (map/derive.js); the rest of LegendProperties is added from lib/data.
+export type LegendPoint = Omit<
+  LegendProperties,
+  'collector' | 'narrator' | 'collectorId' | 'narratorId' | 'year' | 'translation'
+>;
 
 export type PlaceFeature = {
   type: 'Feature';
@@ -91,7 +94,6 @@ export type MapDataset = {
   places: { type: 'FeatureCollection'; features: PlaceFeature[] };
   legends: FeatureCollection;
   unmappedLegends: LegendProperties[];
-  networks: Record<string, FeatureCollection>;
   unmappedPlaceCount: number;
   unmappedLegendCount: number;
 };
