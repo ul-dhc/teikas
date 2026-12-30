@@ -134,6 +134,14 @@
   top: 1rem;
 }
 
+/* On a short window the sidebar scrolls inside itself instead of leaving its lower part below the fold. */
+@media (min-width: 851px) {
+  .browser-layout .filter-sidebar {
+    max-height: calc(100dvh - 2rem);
+    overflow: auto;
+  }
+}
+
 .filter-sidebar form {
   display: grid;
   gap: 1.15rem;
@@ -348,26 +356,6 @@
   ) {
   grid-column: auto;
   margin: 0;
-}
-
-.browser[data-view='grid'] .result-narrator:before {
-  content: 'Teicējs · ';
-  color: var(--muted);
-}
-
-.browser[data-view='grid'] .result-collector:before {
-  content: 'Pierakstītājs · ';
-  color: var(--muted);
-}
-
-.browser[data-view='grid'] .result-place:before {
-  content: 'Vieta · ';
-  color: var(--muted);
-}
-
-.browser[data-view='grid'] .result-year:before {
-  content: 'Gads · ';
-  color: var(--muted);
 }
 
 .browser[data-view='grid'] .result-card.is-pinned {
@@ -612,12 +600,6 @@
     box-shadow 0.18s ease;
 }
 
-.daily-section:hover .daily-icon {
-  transform: translateY(-2px);
-  border-color: var(--accent);
-  box-shadow: 0 12px 30px color-mix(in srgb, var(--navy), transparent 90%);
-}
-
 .daily-legend h2 a {
   transition: color 0.18s ease;
 }
@@ -639,8 +621,7 @@
 }
 
 .stat:hover,
-.feature:hover,
-.information:hover {
+.feature:hover {
   transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--accent), var(--line) 25%);
   box-shadow: 0 12px 32px color-mix(in srgb, var(--navy), transparent 91%);
@@ -1210,10 +1191,6 @@ body {
 :root[data-theme='dark'][data-ui-lang='de'] .institution-logo .logo-dark.logo-en,
 :root[data-theme='dark'][data-ui-lang='en'] .institution-logo .logo-dark.logo-en {
   display: block;
-}
-
-:root[data-theme='dark'] .funding-logos {
-  background: rgba(14, 31, 48, 0.52);
 }
 
 .about-bottom {
@@ -2290,11 +2267,6 @@ body {
   box-shadow:
     0 0 0 1.5px var(--focus),
     0 0 14px color-mix(in srgb, var(--focus), transparent 68%);
-}
-
-:root[data-theme='dark'] .browser-layout .undated-toggle {
-  background: rgba(15, 40, 61, 0.42);
-  border-color: rgba(145, 180, 205, 0.14);
 }
 
 /* ---- Opened card: "read the full text" link and the narrator / collector panel ---- */
@@ -3729,7 +3701,7 @@ body {
 .browser-main .search-field input::placeholder {
   font-size: var(--text-sm);
   font-weight: 400;
-  color: color-mix(in srgb, var(--muted), transparent 24%);
+  color: var(--muted);
   opacity: 1;
 }
 
@@ -4162,14 +4134,6 @@ body {
 
 /* ---- Page of one text: "Information" panel, more metadata, citation window,
         previous / next links ---- */
-.detail {
-  --browse-green: #168c78;
-}
-
-:root[data-theme='dark'] .detail {
-  --browse-green: #61c3aa;
-}
-
 .information > summary {
   font: 400 var(--text-lg)/1.3 var(--sans);
 }
@@ -4493,13 +4457,16 @@ body {
 }
 
 .browser[data-view='grid'] .result-card:hover {
-  transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--browse-green), var(--line) 35%);
   box-shadow: 0 18px 44px color-mix(in srgb, var(--browse-green), transparent 88%);
 }
-/* Preserve the pinned outline over the dark collection surface and hover styles. */
-:root[data-theme='dark'] .legend-browser .result-card.is-pinned {
+/* A hovered pinned card keeps its yellow outline: interactions.css paints the border of every
+   hovered card with --interaction-line, so a pinned card sets that to the pin colour. */
+.result-card.is-pinned {
   --interaction-line: color-mix(in srgb, var(--pin), transparent 25%);
+}
+
+:root[data-theme='dark'] .legend-browser .result-card.is-pinned {
   border-color: var(--interaction-line);
 }
 
@@ -4712,10 +4679,6 @@ body {
   opacity: 1;
 }
 
-:root[data-theme='dark'] .page-size-options {
-  background: rgba(16, 43, 66, 0.96);
-}
-
 @media (max-width: 760px) {
   .pagination-row {
     padding-bottom: 1rem;
@@ -4728,7 +4691,7 @@ body {
   }
 }
 
-.pagination-row:has(.pagination:empty) {
+.pagination-row:has(.pagination:empty) > :is(.pagination, .page-jump, .page-label) {
   display: none;
 }
 
@@ -4898,10 +4861,6 @@ body {
 
 .sort-menu-options button[aria-pressed='true'] .lucide {
   opacity: 1;
-}
-
-:root[data-theme='dark'] .sort-menu-options {
-  background: rgba(16, 43, 66, 0.94);
 }
 
 .sort-direction {
@@ -5216,7 +5175,6 @@ body {
 
   .site-header nav a:hover {
     color: var(--interaction-green);
-    transform: scale(1.055);
   }
 }
 
@@ -5786,8 +5744,12 @@ body {
   text-decoration: none;
 }
 
+.legend-browser .legend-context-actions {
+  --link-hover-color: var(--pin);
+}
+
 .legend-browser .legend-context-actions a:is(:hover, :focus-visible) {
-  color: var(--palette-ochre);
+  color: var(--pin);
   text-decoration: none;
 }
 

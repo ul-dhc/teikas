@@ -25,7 +25,7 @@
 :root body input[type='search']::placeholder {
   font-size: var(--text-sm);
   font-weight: 400;
-  color: color-mix(in srgb, var(--muted), transparent 24%);
+  color: var(--muted);
   opacity: 1;
 }
 
