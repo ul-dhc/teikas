@@ -1,12 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import {
-  relatedLegendRecords,
-  legendDataHref,
-  legendBranches,
-  legendOverview,
-} from '../src/lib/legend-context.js';
+import { legendDataHref, legendBranches, legendOverview } from '../src/lib/legend-context.js';
 const rows = [
   { id: '130101001', topic: '13', collector: 'c1', narrator: 'n1' },
   { id: '130101002', topic: '13', collector: 'c1', narrator: 'n2' },
@@ -52,14 +47,17 @@ test('entry links identify only the focal legend and view, without expanding per
 });
 test('person identity, not matching display names, determines related records', () => {
   const records = [
-    { id: 'one', collector: 'Same name', collectorId: 'c1', narrator: '' },
-    { id: 'two', collector: 'Same name', collectorId: 'c2', narrator: '' },
-    { id: 'three', collector: 'Same name', collectorId: 'c1', narrator: '' },
+    { id: 'one', topic: '1', collector: 'Same name', collectorId: 'c1', narrator: '' },
+    { id: 'two', topic: '1', collector: 'Same name', collectorId: 'c2', narrator: '' },
+    { id: 'three', topic: '1', collector: 'Same name', collectorId: 'c1', narrator: '' },
   ];
+  const [branch] = legendBranches(records, 'one');
   assert.deepEqual(
-    relatedLegendRecords(records, 'one').map((r) => r.id),
-    ['one', 'three'],
+    branch.records.map((record) => record.id),
+    ['three'],
   );
+  assert.equal(branch.value, 'Same name');
+  assert.equal(legendOverview(records, 'one').relatedCount, 1);
 });
 test('reported 13-record case now has one focal legend, twelve related legends, and exact hierarchy counts', () => {
   const html = readFileSync(new URL('../build/dati/index.html', import.meta.url), 'utf8');

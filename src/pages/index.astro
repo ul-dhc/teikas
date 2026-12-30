@@ -4,17 +4,16 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import {
   legends,
-  dailyLegends,
+  dailyBrowseRecords,
   collectors,
   narrators,
   places,
-  resolveLegend,
-  legendYear,
   displayPersonName,
 } from '../lib/data';
-import homeMap from '../data/home-map.json';
+import { homeMapPoints, homeMapSize } from '../map/home-points.js';
 import HomeTopics from '../components/HomeTopics.astro';
 const base = import.meta.env.BASE_URL;
+const homeMap = { ...homeMapSize, points: homeMapPoints(places) };
 // The day is counted in Riga time, so the tale changes at midnight in Latvia.
 const todayParts = new Intl.DateTimeFormat('lv-LV', {
   timeZone: 'Europe/Riga',
@@ -30,35 +29,32 @@ const dayNumber = Math.floor(
   Date.UTC(Number(todayPart('year')), Number(todayPart('month')) - 1, Number(todayPart('day'))) /
     86400000,
 );
-const daily = dailyLegends[dayNumber % dailyLegends.length];
-const dailyExcerpt =
-  (daily.text.lv ?? '').replace(/\s+/g, ' ').slice(0, 520).trimEnd() +
-  ((daily.text.lv?.length ?? 0) > 520 ? '…' : '');
-const dailyExcerptDe =
-  (daily.text.de ?? '').replace(/\s+/g, ' ').slice(0, 520).trimEnd() +
-  ((daily.text.de?.length ?? 0) > 520 ? '…' : '');
-const dailyData = resolveLegend(daily);
-const dailyYear = legendYear(daily);
-const dailyPlaceYear = [dailyData.place?.name, dailyYear].filter(Boolean).join(', ');
-const dailyNarrator = displayPersonName(dailyData.narrator),
-  dailyCollector = displayPersonName(dailyData.collector);
+// The tale of the day comes from the same records as daily/<number>.json, which the script below
+// loads on any other day, so that both show the same excerpt and the same attribution.
+const daily = dailyBrowseRecords[dayNumber % dailyBrowseRecords.length];
+const dailyPlaceYear = [daily.place, daily.year].filter(Boolean).join(', ');
 const dailyAttribution = [
   dailyPlaceYear ? `${dailyPlaceYear}.` : '',
-  dailyNarrator ? `Stāstīja: ${dailyNarrator.replace(/[.\s]+$/, '')}.` : '',
-  dailyCollector ? `Pierakstīja: ${dailyCollector.replace(/[.\s]+$/, '')}.` : '',
+  daily.narrator ? `Stāstīja: ${daily.narrator.replace(/[.\s]+$/, '')}.` : '',
+  daily.collector ? `Pierakstīja: ${daily.collector.replace(/[.\s]+$/, '')}.` : '',
 ]
   .filter(Boolean)
   .join(' ');
-const dailyPublicUrl = new URL(`${base}teksti/${daily.id}/`, Astro.site ?? Astro.url.origin).href;
+// The public address of the site: the copied link must not depend on the host that serves the page.
+const siteOrigin = (Astro.site ?? Astro.url).origin;
+const dailyPublicUrl = new URL(`${base}teksti/${daily.id}/`, siteOrigin).href;
 const dailyShareText = [
   `Dienas teika. ${today}.`,
-  daily.title.lv || 'Bez nosaukuma',
-  dailyExcerpt || 'Teksts nav norādīts.',
+  daily.titleLv || 'Bez nosaukuma',
+  daily.excerptLv || 'Teksts nav norādīts.',
   dailyAttribution,
   dailyPublicUrl,
 ]
   .filter(Boolean)
   .join('\n\n');
+// The statistics count named people: the placeholder "Nezināms" is missing information, not a person.
+const named = (people: Parameters<typeof displayPersonName>[0][]) =>
+  people.filter((person) => displayPersonName(person)).length;
 ---
 
 <BaseLayout active="home">
@@ -109,12 +105,12 @@ const dailyShareText = [
       <h1 class="display" data-i18n="home.title">
         Teikas
       </h1>
-      <p class="lede">
+      <p class="lede" data-i18n="home.intro">
         Latviešu tautas teikas, ko apkopojis Pēteris Šmits “Latviešu pasaku un teiku” (1925–1937)
         13.–15. sējumā.
       </p>
       <form class="hero-search" action={`${base}teksti/`} method="get">
-        <label class="sr-only" for="home-search">
+        <label class="sr-only" for="home-search" data-i18n="home.searchLabel">
           Meklēt kolekcijā
         </label>
         <input
@@ -122,13 +118,14 @@ const dailyShareText = [
           name="q"
           type="search"
           placeholder="Meklēt pēc atslēgvārda, teicēja vārda vai vietas…"
+          data-i18n-placeholder="home.searchPlaceholder"
         />
-        <button class="button primary" type="submit">
+        <button class="button primary" type="submit" data-i18n="common.search">
           Meklēt
         </button>
       </form>
       <div class="hero-actions">
-        <a class="button icon-link" href={`${base}teksti/`}>
+        <a class="button icon-link" href={`${base}teksti/`} data-i18n="home.openBrowser">
           Atvērt teiku pārlūku <i data-lucide="arrow-right"></i>
         </a>
       </div>
@@ -146,12 +143,12 @@ const dailyShareText = [
     </a>
     <a class="stat" href={`${base}personas/?role=collector`}>
       <i data-lucide="notebook-pen"></i>
-      <strong data-count-up={collectors.length}>{collectors.length.toLocaleString('lv-LV')}</strong>
+      <strong data-count-up={named(collectors)}>{named(collectors).toLocaleString('lv-LV')}</strong>
       <span data-i18n="stats.collectors">pierakstītāji</span>
     </a>
     <a class="stat" href={`${base}personas/?role=narrator`}>
       <i data-lucide="users-round"></i>
-      <strong data-count-up={narrators.length}>{narrators.length.toLocaleString('lv-LV')}</strong>
+      <strong data-count-up={named(narrators)}>{named(narrators).toLocaleString('lv-LV')}</strong>
       <span data-i18n="stats.narrators">teicēji</span>
     </a>
     <a class="stat" href={`${base}karte/?mode=places`}>
@@ -186,7 +183,9 @@ const dailyShareText = [
     </div>
     <article class="daily-legend">
       <div class="daily-heading">
-        <div class="eyebrow">Dienas teika</div>
+        <div class="eyebrow" data-i18n="daily.legend">
+          Dienas teika
+        </div>
         <div
           class="daily-nav"
           aria-label="Dienas teiku navigācija"
@@ -229,6 +228,8 @@ const dailyShareText = [
           data-daily-copy={dailyShareText}
           aria-label="Kopēt dienas teiku"
           data-tooltip="Kopēt dienas teiku"
+          data-i18n-aria-label="daily.copy"
+          data-i18n-data-tooltip="daily.copy"
         >
           <i data-copy-icon data-lucide="copy"></i>
           <span data-copy-status aria-live="polite"></span>
@@ -236,12 +237,20 @@ const dailyShareText = [
       </div>
       <h2>
         <a data-daily-title href={`${base}teksti/${daily.id}/`}>
-          {daily.title.lv || 'Bez nosaukuma'}
+          {daily.titleLv || 'Bez nosaukuma'}
         </a>
       </h2>
-      <p class="daily-excerpt">{dailyExcerpt || 'Teksts nav norādīts.'}</p>
-      {dailyAttribution && <p class="daily-attribution">{dailyAttribution}</p>}
-      <a class="button icon-link" data-daily-link href={`${base}teksti/${daily.id}/`}>
+      <p class="daily-excerpt">{daily.excerptLv || 'Teksts nav norādīts.'}</p>
+      <p class="daily-attribution" hidden={!dailyAttribution}>
+        {dailyAttribution}
+      </p>
+      <p class="daily-status" data-daily-status role="status" hidden></p>
+      <a
+        class="button icon-link"
+        data-daily-link
+        href={`${base}teksti/${daily.id}/`}
+        data-i18n="daily.read"
+      >
         Lasīt teiku <i data-lucide="arrow-right"></i>
       </a>
     </article>
@@ -252,17 +261,18 @@ const dailyShareText = [
   <script
     is:inline
     define:vars={{
-      dailyTitleLv: daily.title.lv || 'Bez nosaukuma',
-      dailyTitleDe: daily.title.de || 'Ohne Titel',
-      dailyExcerptLv: dailyExcerpt || 'Teksts nav norādīts.',
-      dailyExcerptDe: dailyExcerptDe || 'Text nicht angegeben.',
+      dailyTitleLv: daily.titleLv,
+      dailyTitleDe: daily.titleDe,
+      dailyExcerptLv: daily.excerptLv,
+      dailyExcerptDe: daily.excerptDe,
       dailyPlaceYearValue: dailyPlaceYear,
-      dailyNarratorValue: dailyNarrator,
-      dailyCollectorValue: dailyCollector,
+      dailyNarratorValue: daily.narrator,
+      dailyCollectorValue: daily.collector,
       todayValue: today,
       initialDayNumber: dayNumber,
-      legendCount: dailyLegends.length,
+      legendCount: dailyBrowseRecords.length,
       baseUrl: base,
+      siteOriginValue: siteOrigin,
     }}
   >
     let dailyState = {
@@ -277,7 +287,8 @@ const dailyShareText = [
     };
     let selectedDayNumber = initialDayNumber,
       knownTodayDayNumber = initialDayNumber,
-      requestedDayNumber = initialDayNumber;
+      requestedDayNumber = initialDayNumber,
+      dailyFailed = false;
     const dailyElements = () => ({
       title: document.querySelector('[data-daily-title]'),
       text: document.querySelector('.daily-excerpt'),
@@ -288,6 +299,7 @@ const dailyShareText = [
       previous: document.querySelector('[data-daily-prev]'),
       today: document.querySelector('[data-daily-today]'),
       next: document.querySelector('[data-daily-next]'),
+      status: document.querySelector('[data-daily-status]'),
     });
     // teikasT comes from BaseLayout's deferred module, so the first call here uses the Latvian fallbacks;
     // the module then fires 'ui-language-change', which renders this block again.
@@ -310,15 +322,23 @@ const dailyShareText = [
       const german = lang === 'de',
         elements = dailyElements(),
         isToday = selectedDayNumber === knownTodayDayNumber;
+      const untitled = translate('daily.untitled', 'Bez nosaukuma'),
+        noText = translate('daily.noText', 'Teksts nav norādīts.');
       if (elements.title)
-        elements.title.textContent = german
-          ? dailyState.titleDe || 'Ohne Titel'
-          : dailyState.titleLv || 'Bez nosaukuma';
+        elements.title.textContent = (german ? dailyState.titleDe : dailyState.titleLv) || untitled;
       if (elements.text)
-        elements.text.textContent = german
-          ? dailyState.excerptDe || 'Text nicht angegeben.'
-          : dailyState.excerptLv || 'Teksts nav norādīts.';
-      if (elements.attribution) elements.attribution.textContent = attributionText();
+        elements.text.textContent =
+          (german ? dailyState.excerptDe : dailyState.excerptLv) || noText;
+      if (elements.attribution) {
+        elements.attribution.textContent = attributionText();
+        elements.attribution.hidden = !elements.attribution.textContent;
+      }
+      if (elements.status) {
+        elements.status.textContent = dailyFailed
+          ? translate('daily.loadFailed', 'Izvēlētās dienas teiku neizdevās ielādēt.')
+          : '';
+        elements.status.hidden = !dailyFailed;
+      }
       if (elements.date) elements.date.textContent = dailyState.date + (lang === 'lv' ? '.' : '');
       if (elements.icon) {
         // Both labels of the card are always in it (the card is as wide as the longer one); CSS shows one.
@@ -373,6 +393,8 @@ const dailyShareText = [
         date = `${current.day}.${current.month}.${current.year}`,
         index = ((dayNumber % legendCount) + legendCount) % legendCount;
       if (dayNumber === selectedDayNumber && date === dailyState.date) {
+        dailyFailed = false;
+        showDailyLanguage(document.documentElement.dataset.uiLang);
         syncDailyControls();
         return;
       }
@@ -392,6 +414,7 @@ const dailyShareText = [
             .filter(Boolean)
             .join(' ');
         selectedDayNumber = dayNumber;
+        dailyFailed = false;
         dailyState = {
           titleLv: record.titleLv,
           titleDe: record.titleDe,
@@ -415,7 +438,7 @@ const dailyShareText = [
             record.titleLv || 'Bez nosaukuma',
             record.excerptLv || 'Teksts nav norādīts.',
             attribution,
-            new URL(href, location.origin).href,
+            new URL(href, siteOriginValue).href,
           ]
             .filter(Boolean)
             .join('\n\n');
@@ -424,6 +447,8 @@ const dailyShareText = [
       } catch {
         if (dayNumber === requestedDayNumber) {
           requestedDayNumber = selectedDayNumber;
+          dailyFailed = true;
+          showDailyLanguage(document.documentElement.dataset.uiLang);
           syncDailyControls();
         }
       }
@@ -433,16 +458,19 @@ const dailyShareText = [
         todayNumber = Math.floor(
           Date.UTC(Number(current.year), Number(current.month) - 1, Number(current.day)) / 86400000,
         ),
-        wasToday = requestedDayNumber === knownTodayDayNumber;
+        wasToday = requestedDayNumber === knownTodayDayNumber,
+        changed = todayNumber !== knownTodayDayNumber;
       knownTodayDayNumber = todayNumber;
-      if (wasToday) loadDaily(todayNumber);
-      else {
+      // The tale on show belongs to an earlier day: it loses the label "today" at once, before the new one has arrived.
+      if (changed) {
         showDailyLanguage(document.documentElement.dataset.uiLang);
         syncDailyControls();
       }
+      if (wasToday) loadDaily(todayNumber);
     };
-    dailyElements().previous?.addEventListener('click', () => loadDaily(selectedDayNumber - 1));
-    dailyElements().next?.addEventListener('click', () => loadDaily(selectedDayNumber + 1));
+    // The arrows count from the day asked for last, so that quick clicks add up.
+    dailyElements().previous?.addEventListener('click', () => loadDaily(requestedDayNumber - 1));
+    dailyElements().next?.addEventListener('click', () => loadDaily(requestedDayNumber + 1));
     dailyElements().today?.addEventListener('click', () => loadDaily(knownTodayDayNumber));
     const picker = dailyElements().picker,
       openPicker = () => {
@@ -467,6 +495,8 @@ const dailyShareText = [
     setInterval(refreshDaily, 60000);
   </script>
   <script>
+    import '../scripts/home-map';
+    import { copyText } from '../lib/copy-text';
     // The counters count up when they come into view.
     const counters = [...document.querySelectorAll<HTMLElement>('[data-count-up]')];
     const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -503,27 +533,16 @@ const dailyShareText = [
       );
       counters.forEach((counter) => observer.observe(counter));
     } else counters.forEach(animateCounter);
-    import '../scripts/home-map';
     const dailyCopy = document.querySelector<HTMLButtonElement>('[data-daily-copy]');
     dailyCopy?.addEventListener('click', async () => {
-      const text = dailyCopy.dataset.dailyCopy || '';
-      try {
-        await navigator.clipboard.writeText(text);
-      } catch {
-        const area = document.createElement('textarea');
-        area.value = text;
-        area.style.position = 'fixed';
-        area.style.opacity = '0';
-        document.body.append(area);
-        area.select();
-        document.execCommand('copy');
-        area.remove();
-      }
+      const copied = await copyText(dailyCopy.dataset.dailyCopy || '');
       const icon = dailyCopy.querySelector<HTMLElement>('[data-copy-icon]')!,
         status = dailyCopy.querySelector<HTMLElement>('[data-copy-status]')!;
-      icon.dataset.lucide = 'check';
-      status.textContent = (window as any).teikasT?.('daily.copied') ?? 'Nokopēts';
-      dailyCopy.classList.add('copied');
+      icon.dataset.lucide = copied ? 'check' : 'copy';
+      status.textContent = copied
+        ? ((window as any).teikasT?.('daily.copied') ?? 'Nokopēts')
+        : ((window as any).teikasT?.('daily.copyFailed') ?? 'Nokopēt neizdevās');
+      dailyCopy.classList.toggle('copied', copied);
       (window as any).renderLucideIcons?.();
       setTimeout(() => {
         icon.dataset.lucide = 'copy';

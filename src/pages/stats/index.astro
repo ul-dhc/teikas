@@ -19,7 +19,8 @@ const endpoint =
     data-i18n-skip
   >
     <h1 data-stat-copy="title">Platformas statistika</h1>
-    <form class="stats-login" data-stats-login>
+    {/* Until the script handles the form, the browser would send it itself, with the password in the address. */}
+    <form class="stats-login" method="post" data-stats-login>
       <label class="field">
         <span data-stat-copy="password">Parole</span>
         <input
@@ -30,7 +31,7 @@ const endpoint =
           autocomplete="current-password"
         />
       </label>
-      <button class="button" type="submit" data-stat-copy="signIn">
+      <button class="button" type="submit" disabled data-stat-copy="signIn">
         Atvērt statistiku
       </button>
     </form>

@@ -131,6 +131,31 @@ export const cameraPoint = (point, zoom, pan) => ({
   x: 450 + (point.x - 450) * zoom + pan.x,
   y: 285 + (point.y - 285) * zoom + pan.y,
 });
+/**
+ * The link nearest to a point of the drawing, for clicks beside the thin lines of a large network.
+ * @param {{source: string, target: string}[]} edges @param {(id: string) => {x: number, y: number}} position
+ * @param {{x: number, y: number}} point @param {number} limit the farthest distance that still counts
+ * @returns {number} the index of the link, or -1 when none is within the limit
+ */
+export function nearestEdge(edges, position, point, limit) {
+  let index = -1;
+  edges.forEach((edge, i) => {
+    const a = position(edge.source),
+      b = position(edge.target),
+      dx = b.x - a.x,
+      dy = b.y - a.y,
+      t = Math.max(
+        0,
+        Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy || 1)),
+      ),
+      d = Math.hypot(point.x - a.x - t * dx, point.y - a.y - t * dy);
+    if (d < limit) {
+      limit = d;
+      index = i;
+    }
+  });
+  return index;
+}
 // Number of steps from the selected nodes to every node reachable from them.
 export function echoDistances(graph, selected) {
   const neighbours = new Map(graph.nodes.map((node) => [node.id, []]));
@@ -148,9 +173,11 @@ export function echoDistances(graph, selected) {
       }
   return distances;
 }
-// "Scatter": spreads the nodes and pushes overlapping ones apart, keeping the layout's
-// columns or rows.
-export function scatterNetwork(graph, current, layout, scale) {
+// "Spread nodes": spreads the nodes and pushes overlapping ones apart, keeping the layout's
+// columns or rows. Overlap is measured with the size the nodes are drawn with (`sizeMode`,
+// `scale`). Only nodes in neighbouring cells of a grid are compared: a pair farther apart than
+// its reach does not push, so the result is the one of comparing all pairs.
+export function scatterNetwork(graph, current, layout, scale, sizeMode) {
   const positions = graph.nodes.map((node) => ({ ...current.get(node.id) }));
   if (!positions.length) return new Map();
   const center = {
@@ -163,33 +190,47 @@ export function scatterNetwork(graph, current, layout, scale) {
     p.y =
       layout === 'hierarchical' ? current.get(graph.nodes[i].id).y : 285 + (p.y - center.y) * 1.24;
   });
+  const radii = graph.nodes.map((node) => nodeRadius(node, layout, sizeMode)),
+    gap = layout === 'free' ? 9 : 5,
+    reach = layout === 'free' ? 34 : 14,
+    cellSize = 2 * radii.reduce((most, radius) => Math.max(most, radius), 0) * scale + gap + reach;
   for (let iteration = 0; iteration < 64; iteration++) {
-    const shifts = positions.map(() => ({ x: 0, y: 0 }));
-    for (let i = 0; i < positions.length; i++)
-      for (let j = i + 1; j < positions.length; j++) {
-        let dx = positions[j].x - positions[i].x,
-          dy = positions[j].y - positions[i].y,
-          distance = Math.hypot(dx, dy);
-        const minimum =
-            (nodeRadius(graph.nodes[i], layout) + nodeRadius(graph.nodes[j], layout)) * scale +
-            (layout === 'free' ? 9 : 5),
-          influence = minimum + (layout === 'free' ? 34 : 14);
-        if (distance >= influence) continue;
-        if (distance < 0.01) {
-          const angle =
-            (Math.abs(motionHash(`${graph.nodes[i].id}:${graph.nodes[j].id}`)) % 628) / 100;
-          dx = Math.cos(angle);
-          dy = Math.sin(angle);
-          distance = 1;
-        }
-        const overlap = Math.max(0, minimum - distance),
-          proximity = Math.max(0, (influence - distance) / influence),
-          push = Math.min(9, overlap * 0.38 + proximity * proximity * 2.4);
-        shifts[i].x -= (dx / distance) * push;
-        shifts[i].y -= (dy / distance) * push;
-        shifts[j].x += (dx / distance) * push;
-        shifts[j].y += (dy / distance) * push;
-      }
+    const shifts = positions.map(() => ({ x: 0, y: 0 })),
+      cells = new Map();
+    positions.forEach((p, i) => {
+      const key = `${Math.floor(p.x / cellSize)},${Math.floor(p.y / cellSize)}`;
+      if (!cells.has(key)) cells.set(key, []);
+      cells.get(key).push(i);
+    });
+    for (let i = 0; i < positions.length; i++) {
+      const cx = Math.floor(positions[i].x / cellSize),
+        cy = Math.floor(positions[i].y / cellSize);
+      for (let x = cx - 1; x <= cx + 1; x++)
+        for (let y = cy - 1; y <= cy + 1; y++)
+          for (const j of cells.get(`${x},${y}`) || []) {
+            if (j <= i) continue;
+            let dx = positions[j].x - positions[i].x,
+              dy = positions[j].y - positions[i].y,
+              distance = Math.hypot(dx, dy);
+            const minimum = (radii[i] + radii[j]) * scale + gap,
+              influence = minimum + reach;
+            if (distance >= influence) continue;
+            if (distance < 0.01) {
+              const angle =
+                (Math.abs(motionHash(`${graph.nodes[i].id}:${graph.nodes[j].id}`)) % 628) / 100;
+              dx = Math.cos(angle);
+              dy = Math.sin(angle);
+              distance = 1;
+            }
+            const overlap = Math.max(0, minimum - distance),
+              proximity = Math.max(0, (influence - distance) / influence),
+              push = Math.min(9, overlap * 0.38 + proximity * proximity * 2.4);
+            shifts[i].x -= (dx / distance) * push;
+            shifts[i].y -= (dy / distance) * push;
+            shifts[j].x += (dx / distance) * push;
+            shifts[j].y += (dy / distance) * push;
+          }
+    }
     for (const edge of layout === 'free' ? graph.edges : []) {
       const i = indices.get(edge.source),
         j = indices.get(edge.target),

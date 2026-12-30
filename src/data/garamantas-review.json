@@ -3,263 +3,332 @@
   "accepted": [
     {
       "personId": "collector-0002",
-      "garamantasId": "869269"
+      "garamantasId": "869269",
+      "corpusName": "Abuls, Pēteris (Tālivaldis)"
     },
     {
       "personId": "collector-0008",
-      "garamantasId": "876128"
+      "garamantasId": "876128",
+      "corpusName": "Aizsils, Arvīds"
     },
     {
       "personId": "narrator-0002",
-      "garamantasId": "876128"
+      "garamantasId": "876128",
+      "corpusName": "Aizsils, Arvīds"
     },
     {
       "personId": "collector-0012",
-      "garamantasId": "872195"
+      "garamantasId": "872195",
+      "corpusName": "Alksnis, Kristaps (Naudižnieks, Zundulis)"
     },
     {
       "personId": "collector-0019",
-      "garamantasId": "872223"
+      "garamantasId": "872223",
+      "corpusName": "Andžāne, M."
     },
     {
       "personId": "narrator-0015",
-      "garamantasId": "1395149"
+      "garamantasId": "1395149",
+      "corpusName": "Antēns, Pēteris"
     },
     {
       "personId": "collector-0032",
-      "garamantasId": "869564"
+      "garamantasId": "869564",
+      "corpusName": "Apšenieks, C."
     },
     {
       "personId": "collector-0042",
-      "garamantasId": "872274"
+      "garamantasId": "872274",
+      "corpusName": "Auniņš, Roberts"
     },
     {
       "personId": "collector-0045",
-      "garamantasId": "875046"
+      "garamantasId": "875046",
+      "corpusName": "Avotiņš, J."
     },
     {
       "personId": "collector-0062",
-      "garamantasId": "873280"
+      "garamantasId": "873280",
+      "corpusName": "Bankins, Jānis"
     },
     {
       "personId": "collector-0064",
-      "garamantasId": "871639"
+      "garamantasId": "871639",
+      "corpusName": "Bauģis, P."
     },
     {
       "personId": "collector-0080",
-      "garamantasId": "872354"
+      "garamantasId": "872354",
+      "corpusName": "Birznieks-Upītis, Ernests"
     },
     {
       "personId": "narrator-0041",
-      "garamantasId": "1396996"
+      "garamantasId": "1396996",
+      "corpusName": "Bitniece, Anna"
     },
     {
       "personId": "collector-0085",
-      "garamantasId": "1794519"
+      "garamantasId": "1794519",
+      "corpusName": "Blaus, Kārlis"
     },
     {
       "personId": "collector-0085",
-      "garamantasId": "872363"
+      "garamantasId": "872363",
+      "corpusName": "Blaus, Kārlis"
     },
     {
       "personId": "collector-0093",
-      "garamantasId": "867067"
+      "garamantasId": "867067",
+      "corpusName": "Borozinska, Ģertrūde"
     },
     {
       "personId": "collector-0101",
-      "garamantasId": "885100"
+      "garamantasId": "885100",
+      "corpusName": "Briedis, Augusts (Piperu Augusts)"
     },
     {
       "personId": "collector-0108",
-      "garamantasId": "872389"
+      "garamantasId": "872389",
+      "corpusName": "Brīvzemnieks, Fricis"
     },
     {
       "personId": "collector-0125",
-      "garamantasId": "864029"
+      "garamantasId": "864029",
+      "corpusName": "Bērziņš, Jānis"
     },
     {
       "personId": "collector-0126",
-      "garamantasId": "872339"
+      "garamantasId": "872339",
+      "corpusName": "Bērziņš, Ludis (Pabērzis)"
     },
     {
       "personId": "collector-0127",
-      "garamantasId": "1411865"
+      "garamantasId": "1411865",
+      "corpusName": "Bērziņš, Mārtiņš"
     },
     {
       "personId": "collector-0127",
-      "garamantasId": "868721"
+      "garamantasId": "868721",
+      "corpusName": "Bērziņš, Mārtiņš"
     },
     {
       "personId": "collector-0128",
-      "garamantasId": "872341"
+      "garamantasId": "872341",
+      "corpusName": "Bērziņš, Roberts (Upciemu Milda-Skaidrīte)"
     },
     {
       "personId": "collector-0132",
-      "garamantasId": "872347"
+      "garamantasId": "872347",
+      "corpusName": "Bīlenšteins, Augusts"
     },
     {
       "personId": "collector-0159",
-      "garamantasId": "872773"
+      "garamantasId": "872773",
+      "corpusName": "Dinsberģis, Ernests"
     },
     {
       "personId": "collector-0253",
-      "garamantasId": "872966"
+      "garamantasId": "872966",
+      "corpusName": "Ilsters, Jānis"
     },
     {
       "personId": "narrator-0150",
-      "garamantasId": "880610"
+      "garamantasId": "880610",
+      "corpusName": "Jakovičs, Kārlis"
     },
     {
       "personId": "collector-0264",
-      "garamantasId": "961996"
+      "garamantasId": "961996",
+      "corpusName": "Jansons, Kārlis",
+      "evidence": {
+        "lv": "Plāņu pagasts / Veckanaži; Kārļa Jansona vēstule Šmitam.",
+        "de": "Plāņu pagasts / Veckanaži; Brief von Kārlis Jansons an Šmits.",
+        "en": "Plāņu pagasts / Veckanaži; a letter from Kārlis Jansons to Šmits."
+      }
     },
     {
       "personId": "collector-0267",
-      "garamantasId": "872982"
+      "garamantasId": "872982",
+      "corpusName": "Janševskis, Jēkabs"
     },
     {
       "personId": "collector-0332",
-      "garamantasId": "866086"
+      "garamantasId": "866086",
+      "corpusName": "Korsaks, A."
     },
     {
       "personId": "collector-0334",
-      "garamantasId": "1559020"
+      "garamantasId": "1559020",
+      "corpusName": "Krasovska, V."
     },
     {
       "personId": "narrator-0208",
-      "garamantasId": "1396644"
+      "garamantasId": "1396644",
+      "corpusName": "Kuplā, Marta"
     },
     {
       "personId": "collector-0387",
-      "garamantasId": "1602057"
+      "garamantasId": "1602057",
+      "corpusName": "Lapsiņš, P."
     },
     {
       "personId": "collector-0390",
-      "garamantasId": "2057322"
+      "garamantasId": "2057322",
+      "corpusName": "Launadziņš, L."
     },
     {
       "personId": "collector-0405",
-      "garamantasId": "869094"
+      "garamantasId": "869094",
+      "corpusName": "Lerhis-Puškaitis, Anss"
     },
     {
       "personId": "collector-0446",
-      "garamantasId": "1882754"
+      "garamantasId": "1882754",
+      "corpusName": "Mazulis, K."
     },
     {
       "personId": "collector-0465",
-      "garamantasId": "872735"
+      "garamantasId": "872735",
+      "corpusName": "Mierkalns, Fricis"
     },
     {
       "personId": "narrator-0254",
-      "garamantasId": "864226"
+      "garamantasId": "864226",
+      "corpusName": "Miezone, Ilze"
     },
     {
       "personId": "collector-0469",
-      "garamantasId": "864227"
+      "garamantasId": "864227",
+      "corpusName": "Miezone, Marija"
     },
     {
       "personId": "narrator-0272",
-      "garamantasId": "865990"
+      "garamantasId": "865990",
+      "corpusName": "Ozoliņa, Kristīna"
     },
     {
       "personId": "collector-0545",
-      "garamantasId": "1408862"
+      "garamantasId": "1408862",
+      "corpusName": "Plaudis, Jānis"
     },
     {
       "personId": "collector-0553",
-      "garamantasId": "1792500"
+      "garamantasId": "1792500",
+      "corpusName": "Poriete, E."
     },
     {
       "personId": "collector-0568",
-      "garamantasId": "868948"
+      "garamantasId": "868948",
+      "corpusName": "Punka, Jānis (Raudaviete)"
     },
     {
       "personId": "collector-0579",
-      "garamantasId": "872651"
+      "garamantasId": "872651",
+      "corpusName": "Pētersons, Kārlis"
     },
     {
       "personId": "collector-0591",
-      "garamantasId": "872600"
+      "garamantasId": "872600",
+      "corpusName": "Rancāns, Nikodems"
     },
     {
       "personId": "narrator-0317",
-      "garamantasId": "2060933"
+      "garamantasId": "2060933",
+      "corpusName": "Raudupe, Ede"
     },
     {
       "personId": "narrator-0349",
-      "garamantasId": "870751"
+      "garamantasId": "870751",
+      "corpusName": "Rumaka, Broņislava"
     },
     {
       "personId": "collector-0650",
-      "garamantasId": "868698"
+      "garamantasId": "868698",
+      "corpusName": "Skujiņš, Hugo (Andrs Ziemelis)"
     },
     {
       "personId": "collector-0651",
-      "garamantasId": "1367917"
+      "garamantasId": "1367917",
+      "corpusName": "Skujiņš, Kārlis"
     },
     {
       "personId": "narrator-0368",
-      "garamantasId": "957210"
+      "garamantasId": "957210",
+      "corpusName": "Sprancis, Pēteris"
     },
     {
       "personId": "collector-0660",
-      "garamantasId": "872495"
+      "garamantasId": "872495",
+      "corpusName": "Sproģis, J."
     },
     {
       "personId": "collector-0662",
-      "garamantasId": "1421536"
+      "garamantasId": "1421536",
+      "corpusName": "Spuriņš, Artūrs"
     },
     {
       "personId": "narrator-0397",
-      "garamantasId": "1396654"
+      "garamantasId": "1396654",
+      "corpusName": "Turķis, Pēteris"
     },
     {
       "personId": "narrator-0428",
-      "garamantasId": "1468440"
+      "garamantasId": "1468440",
+      "corpusName": "Vāczeme, Katrīna"
     },
     {
       "personId": "collector-0748",
-      "garamantasId": "864248"
+      "garamantasId": "864248",
+      "corpusName": "Vītols, Kārlis"
     },
     {
       "personId": "collector-0775",
-      "garamantasId": "1409164"
+      "garamantasId": "1409164",
+      "corpusName": "Zvirbulis, L."
     },
     {
       "personId": "narrator-0457",
-      "garamantasId": "1397094"
+      "garamantasId": "1397094",
+      "corpusName": "Ādernieks, K."
     },
     {
       "personId": "collector-0789",
-      "garamantasId": "868910"
+      "garamantasId": "868910",
+      "corpusName": "Ārons, Matīss"
     },
     {
       "personId": "collector-0804",
-      "garamantasId": "872456"
+      "garamantasId": "872456",
+      "corpusName": "Širmanis, J."
     },
     {
       "personId": "collector-0806",
-      "garamantasId": "872449"
+      "garamantasId": "872449",
+      "corpusName": "Šmits, Pēteris"
     },
     {
       "personId": "narrator-0480",
-      "garamantasId": "957230"
+      "garamantasId": "957230",
+      "corpusName": "Ždanovska, B."
     }
   ],
   "rejected": [
     {
       "personId": "collector-0520",
       "garamantasId": "870194",
+      "corpusName": "Ozoliņš, J.",
       "reason": "Lietotāja norādījusi neiekļaut šo sasaisti."
     },
     {
       "personId": "collector-0525",
       "garamantasId": "1358160",
+      "corpusName": "Ozols, J.",
       "reason": "Lietotāja norādījusi neiekļaut šo sasaisti."
     },
     {
       "personId": "collector-0673",
       "garamantasId": "872474",
+      "corpusName": "Strods, V.",
       "reason": "Lietotāja norādījusi neiekļaut šo sasaisti."
     }
   ]

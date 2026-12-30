@@ -159,7 +159,15 @@
     min-height: 44px;
   }
 
-  :root :is(.icon-control, .pin-button, .theme-toggle, .pagination button) {
+  :root
+    :is(
+      .icon-control,
+      .pin-button,
+      .theme-toggle,
+      .pagination button,
+      .daily-nav button,
+      .sort-direction
+    ) {
     min-width: 44px;
   }
 

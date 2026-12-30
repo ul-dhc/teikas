@@ -16,7 +16,7 @@ const { coordinates, placeName, href, uncertain = false } = Astro.props;
   data-base={import.meta.env.BASE_URL}
   data-coordinates={coordinates ? JSON.stringify(coordinates) : undefined}
   aria-label="Karte"
-  data-i18n-ariaLabel="nav.map"
+  data-i18n-aria-label="nav.map"
 >
   <header class="legend-location-heading">
     <div>{placeName && <p>{placeName}</p>}</div>
@@ -37,7 +37,7 @@ const { coordinates, placeName, href, uncertain = false } = Astro.props;
         data-profile-map-canvas
         role="region"
         aria-label="Karte"
-        data-i18n-ariaLabel="nav.map"
+        data-i18n-aria-label="nav.map"
       ></div>
       {uncertain && (
         <p class="legend-location-note" data-profile-map-uncertain>
@@ -111,9 +111,10 @@ const { coordinates, placeName, href, uncertain = false } = Astro.props;
     let loading = false;
     const style = () =>
       `${section.dataset.base}data/map/openfreemap-${document.documentElement.dataset.theme === 'dark' ? 'dark' : 'positron'}.json`;
-    const showError = () => {
-      section.querySelector<HTMLElement>('[data-profile-map-error]')!.hidden = false;
+    const setError = (shown: boolean) => {
+      section.querySelector<HTMLElement>('[data-profile-map-error]')!.hidden = !shown;
     };
+    const showError = () => setError(true);
     const load = async () => {
       if (loading) return;
       loading = true;
@@ -146,7 +147,15 @@ const { coordinates, placeName, href, uncertain = false } = Astro.props;
           map?.resize();
           section.dataset.mapReady = 'true';
         });
-        map.on('error', showError);
+        // MapLibre reports every failed tile, font or icon as an error as well. The map still
+        // works then, so only a style that did not load is a failure; the message goes away
+        // when the map has loaded.
+        map.on('error', () => {
+          if (!map?.isStyleLoaded()) showError();
+        });
+        map.on('idle', () => {
+          if (map?.isStyleLoaded()) setError(false);
+        });
         const theme = new MutationObserver(() => map?.setStyle(style()));
         theme.observe(document.documentElement, {
           attributes: true,

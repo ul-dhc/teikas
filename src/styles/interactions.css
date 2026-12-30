@@ -2,7 +2,8 @@
  * interactions.css: what happens on hover, focus and press, site-wide:
  * a quiet border and a light neutral wash, nothing moves.
  */
-:root {
+:root,
+.map-stage[data-map-theme] {
   --hover-wash: color-mix(in srgb, var(--ink), transparent 97%);
   --hover-line: color-mix(in srgb, var(--blue), var(--line) 65%);
   --hover-shadow: none;
@@ -10,7 +11,8 @@
   --interaction-line: color-mix(in srgb, var(--blue), var(--line) 65%);
 }
 
-:root[data-theme='dark'] {
+:root[data-theme='dark'],
+.map-stage[data-map-theme='dark'] {
   --hover-wash: color-mix(in srgb, var(--ink), transparent 96%);
   --hover-line: color-mix(in srgb, var(--blue), var(--line) 65%);
   --hover-shadow: none;
@@ -90,12 +92,19 @@
   border-color: var(--line) !important;
 }
 
-:root body :is(button, a, summary, input, select):focus-visible {
+:root body :is(button, a, summary, input, select):focus-visible,
+:root body .result-card:focus-visible {
   outline: 2px solid var(--blue) !important;
-  outline-offset: 2px !important;
+  outline-offset: var(--focus-ring-offset, 2px) !important;
 }
 
-:root body :is(.ml-facet-track > span, .range-track, .ml-timeline-track > span) {
+/* These two clip their content (rounded corners), and their focusable children fill them edge to
+   edge, so the ring is drawn inside. */
+:root body :is(.prev-next a, .information > summary) {
+  --focus-ring-offset: -2px;
+}
+
+:root body :is(.ml-facet-track > span, .range-track) {
   filter: none !important;
 }
 
@@ -135,5 +144,9 @@
       .ml-dash-card
     ) {
     transition: none;
+  }
+
+  html {
+    scroll-behavior: auto;
   }
 }

@@ -15,10 +15,12 @@ const base = import.meta.env.BASE_URL;
 >
   <header class="about-hero">
     <div class="shell about-shell">
-      <a class="back-link icon-link" href={base}>
+      <a class="back-link icon-link" href={base} data-i18n="common.back">
         <i data-lucide="arrow-left"></i> Atpakaļ
       </a>
-      <div class="eyebrow">Par projektu</div>
+      <div class="eyebrow" data-i18n="about.label">
+        Par projektu
+      </div>
       <h1 data-i18n="about.title">Latviešu teiku digitālā platforma</h1>
     </div>
   </header>
@@ -33,7 +35,7 @@ const base = import.meta.env.BASE_URL;
         angļu valodā.
       </p>
 
-      <h2>Projekta mērķis</h2>
+      <h2 data-i18n="about.goalTitle">Projekta mērķis</h2>
       <p>
         <span data-i18n="about.goalText">
           Projekta mērķis ir izstrādāt jaunu digitālo versiju Pētera Šmita “Latviešu pasaku un
@@ -47,7 +49,7 @@ const base = import.meta.env.BASE_URL;
         .
       </p>
 
-      <h2>Tulkojums vācu valodā</h2>
+      <h2 data-i18n="about.translationTitle">Tulkojums vācu valodā</h2>
       <p>
         <span data-i18n="about.translationBefore">
           Krājumam pastāv pilns tulkojums vācu valodā, kas glabājas Vācijā Getingenas Zinātņu
@@ -62,7 +64,7 @@ const base = import.meta.env.BASE_URL;
         </span>
       </p>
 
-      <h2>Iepriekšējās digitālās versijas</h2>
+      <h2 data-i18n="about.previousTitle">Iepriekšējās digitālās versijas</h2>
       <p>
         <span data-i18n="about.previousFirst">
           Pētera Šmita “Latviešu pasakām un teikām” ir izstrādātas vairākas digitālās versijas.
@@ -97,7 +99,7 @@ const base = import.meta.env.BASE_URL;
         <span data-i18n="feedback.open">Ziņot par kļūdu vai ieteikt uzlabojumu</span>
       </button>
 
-      <h2>Veidotāji un atbalsts</h2>
+      <h2 data-i18n="about.supportTitle">Veidotāji un atbalsts</h2>
       <p>
         <span data-i18n="about.supportBefore">
           Digitālā teiku platforma tiek veidota LU Humanitāro zinātņu fakultātes Digitālo humanitāro
@@ -173,7 +175,7 @@ const base = import.meta.env.BASE_URL;
 
     <div class="about-bottom">
       <section class="about-resource">
-        <h2>Datu kopas</h2>
+        <h2 data-i18n="about.datasets">Datu kopas</h2>
         <p>
           Reinsone, Sanita; Kaščejeva, Simona; Spektors, Andrejs and Pakalns, Guntis, 2025,{' '}
           <cite>Latvian Folk Legend Corpus of LPT (in Latvian)</cite>, CLARIN-LV digital library at
@@ -184,12 +186,13 @@ const base = import.meta.env.BASE_URL;
           href="http://hdl.handle.net/20.500.12574/147"
           target="_blank"
           rel="noopener noreferrer"
+          data-i18n="about.openDataset"
         >
           Atvērt datu kopu <i data-lucide="arrow-right"></i>
         </a>
       </section>
       <section class="about-resource">
-        <h2>Kontakti</h2>
+        <h2 data-i18n="about.contacts">Kontakti</h2>
         <a href="mailto:dhc@lu.lv" target="_blank" rel="noopener noreferrer">
           dhc@lu.lv
         </a>

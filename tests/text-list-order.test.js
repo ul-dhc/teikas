@@ -29,6 +29,6 @@ test('the browser may not restore an old choice that the list does not follow', 
 test('a column heading keeps the sort menu in step', () => {
   assert.match(
     source,
-    /sortKey=k;cardSort\.value=k;updateSortState\(\);syncCustomSort\(\);render\(\)/,
+    /sortKey=k;cardSort\.value=k;page=1;updateSortState\(\);syncCustomSort\(\);render\(\)/,
   );
 });

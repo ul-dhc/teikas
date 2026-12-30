@@ -1,6 +1,5 @@
-// Network tab: filtering and counting of tale records.
-// (ml-index/statistics.js is a near copy used by the Overview tab.)
-import { encodeSelection } from '../lib/selection.js';
+// Filtering and counting of tale records, for the Network and the Overview tab of dati/.
+import { selectionHref } from './selection.js';
 export const UNKNOWN = '__unknown__';
 export function flattenTypes(types) {
   return types.flatMap((type) =>
@@ -61,5 +60,8 @@ export function countsBy(records, field) {
 export function selectionLink(base, records) {
   // The explorer already supports explicit record selections. Preserve the exact
   // intersection, including unknown metadata and letter-suffixed ML types.
-  return `${base}teksti/?selection=${encodeURIComponent(encodeSelection(records.map((record) => record.id)))}`;
+  return selectionHref(
+    `${base}teksti/`,
+    records.map((record) => record.id),
+  );
 }

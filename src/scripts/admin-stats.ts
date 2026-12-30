@@ -1,9 +1,16 @@
 // The statistics page stats/ (for the site's team, password protected). It asks a Google
 // Apps Script (scripts/feedback/Stats.gs) for visit counts and submitted reports.
+import {
+  expectedStatsVersion,
+  isScriptEndpoint,
+  isStatsOrigin,
+  statsAddress,
+} from '../lib/endpoints.js';
 import { normalizeDisplayDashes } from '../lib/typography.js';
 type VisitPage = { path: string; title: string; count: number };
 type Dimension = { id: string; name: string; count: number };
 type Visits = {
+  days?: number;
   screens?: Dimension[] | null;
   countries?: Dimension[] | null;
   sections: { key: string; count: number }[];
@@ -16,6 +23,7 @@ type Visits = {
 type Report = { date: string; kind: string; description: string; page: string; status: string };
 type Response = {
   ok: boolean;
+  version?: number;
   asOf?: string;
   code?: string;
   token?: string;
@@ -42,16 +50,26 @@ let token = '',
   days = 7,
   activeTab = 'visits',
   state: Response | null = null,
+  // Counts what makes an answer out of date: a sign-in, a sign-out and every new read. A read that is
+  // not the newest uses no answer and does not release the busy state.
   generation = 0,
-  busy = false;
+  busy = false,
+  statusKey = '';
 const pending = new Map<
   string,
   { resolve: (data: Response) => void; reject: (error: Error) => void; cleanup: () => void }
 >();
 
 // One request: a form posted into a hidden frame; the answer arrives as a message.
-function send(action: string, values: Record<string, string> = {}): Promise<Response> {
+function send(
+  action: string,
+  values: Record<string, string> = {},
+  timeout = 90000,
+): Promise<Response> {
   return new Promise((resolve, reject) => {
+    // The password and the session token go only to a Google Apps Script address, never to a mistyped
+    // or test address that a build variable may hold.
+    if (!isScriptEndpoint(root.dataset.endpoint)) return reject(new Error('unavailable'));
     const id = crypto.randomUUID(),
       frame = document.createElement('iframe'),
       form = document.createElement('form');
@@ -79,7 +97,7 @@ function send(action: string, values: Record<string, string> = {}): Promise<Resp
     const timer = window.setTimeout(() => {
       cleanup();
       reject(new Error('unavailable'));
-    }, 90000);
+    }, timeout);
     const cleanup = () => {
       window.clearTimeout(timer);
       pending.delete(id);
@@ -116,8 +134,17 @@ window.addEventListener('message', (event) => {
     : request.reject(new Error(event.data.code || 'unavailable'));
 });
 
+// The line under the title. Its text is made again when the language changes.
 function message(key: string) {
-  el('[data-stats-status]').textContent = key ? tr(key) : '';
+  statusKey = key;
+  const status = el('[data-stats-status]');
+  status.textContent = key ? tr(key) : '';
+  if (key === 'wrongAddress') {
+    const link = document.createElement('a');
+    link.href = statsAddress;
+    link.textContent = statsAddress;
+    status.append(' ', link);
+  }
 }
 function translate() {
   root
@@ -127,6 +154,7 @@ function translate() {
   el('[data-stats-period-label]').textContent = tr('days' + days);
   el('[data-stats-tabs]').setAttribute('aria-label', tr('title'));
   el('[data-stats-day]').setAttribute('aria-label', tr('day'));
+  if (statusKey) message(statusKey);
   if (state) render();
 }
 function setBusy(value: boolean) {
@@ -156,27 +184,65 @@ function clearPrivate() {
   el('[data-stats-report-note]').textContent = '';
   el<HTMLInputElement>('[data-stats-report-search]').value = '';
 }
-async function load() {
+// The period is changed when its figures have arrived: a failed read leaves the old period and its figures.
+function applyPeriod(value: number) {
+  days = value;
+  el('[data-stats-period-label]').textContent = tr('days' + days);
+  root
+    .querySelectorAll('[data-stats-days]')
+    .forEach((item) =>
+      item.setAttribute(
+        'aria-pressed',
+        String(Number((item as HTMLElement).dataset.statsDays) === days),
+      ),
+    );
+}
+async function load(requested = days) {
   if (!token || busy) return;
   const current = token,
-    version = generation;
+    version = ++generation;
   setBusy(true);
   message('loading');
+  // Reports do not wait for GoatCounter, which can take minutes. A receiver that does not know `part` returns both at once.
+  const read = async (part: string, timeout?: number) => {
+    const data = await send(
+      'stats-read',
+      { token: current, days: String(requested), part },
+      timeout,
+    );
+    if (version !== generation || token !== current) return null;
+    // A period that is not the one asked for would show figures under the wrong label.
+    if (data.visits && typeof data.visits.days === 'number' && data.visits.days !== requested)
+      throw new Error('unavailable');
+    state = { ...state, ...data };
+    return data;
+  };
   try {
-    const data = await send('stats-read', { token: current, days: String(days) });
-    if (version !== generation || token !== current) return;
-    state = data;
-    message('');
+    const first = await read('reports');
+    if (!first) return;
     render();
+    if (!('visits' in first)) {
+      if (!(await read('visits', 330000))) return;
+    }
+    applyPeriod(requested);
+    render();
+    // A script that is older than the page works, but lacks what the page offers.
+    message((state?.version ?? 0) < expectedStatsVersion ? 'scriptOld' : '');
   } catch (error) {
     if (version !== generation) return;
     const code = (error as Error).message;
     if (code === 'unauthorized') {
       clearPrivate();
       message('expired');
-    } else message('unavailable');
+    } else {
+      message('unavailable');
+      if (state && !state.visits) {
+        state.visits = null;
+        render();
+      }
+    }
   } finally {
-    setBusy(false);
+    if (version === generation) setBusy(false);
   }
 }
 el<HTMLFormElement>('[data-stats-login]').addEventListener('submit', async (event) => {
@@ -186,15 +252,9 @@ el<HTMLFormElement>('[data-stats-login]').addEventListener('submit', async (even
     password = input.value;
   setBusy(true);
   message('signingIn');
+  let data: Response;
   try {
-    const data = await send('stats-login', { password });
-    input.value = '';
-    token = data.token || '';
-    generation++;
-    el('[data-stats-login]').hidden = true;
-    el('[data-stats-workspace]').hidden = false;
-    setBusy(false);
-    await load();
+    data = await send('stats-login', { password });
   } catch (error) {
     const code = (error as Error).message;
     message(
@@ -204,12 +264,22 @@ el<HTMLFormElement>('[data-stats-login]').addEventListener('submit', async (even
           ? 'setup'
           : code === 'busy'
             ? 'tooMany'
-            : 'unavailable',
+            : code === 'locked'
+              ? 'tooManyLater'
+              : 'unavailable',
     );
     input.focus();
-  } finally {
     setBusy(false);
+    return;
   }
+  input.value = '';
+  token = data.token || '';
+  generation++;
+  el('[data-stats-login]').hidden = true;
+  el('[data-stats-workspace]').hidden = false;
+  // The busy state of the read that follows belongs to that read: nothing here may release it later.
+  setBusy(false);
+  await load();
 });
 el('[data-stats-logout]').addEventListener('click', () => {
   const previous = token;
@@ -222,13 +292,8 @@ el('[data-stats-logout]').addEventListener('click', () => {
 el('[data-stats-refresh]').addEventListener('click', () => void load());
 root.querySelectorAll<HTMLButtonElement>('[data-stats-days]').forEach((button) =>
   button.addEventListener('click', () => {
-    days = Number(button.dataset.statsDays);
     el<HTMLDetailsElement>('[data-stats-period-menu]').open = false;
-    el('[data-stats-period-label]').textContent = tr('days' + days);
-    root
-      .querySelectorAll('[data-stats-days]')
-      .forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
-    void load();
+    void load(Number(button.dataset.statsDays));
   }),
 );
 function tab(name: string) {
@@ -264,18 +329,20 @@ el('[data-stats-tabs]').addEventListener('keydown', (event) => {
 
 function rows(items: { label: string; count: number; path?: string }[], heading = tr('page')) {
   return items.length
-    ? `<table><thead><tr><th scope="col">${esc(heading)}</th><th scope="col">${tr('visits')}</th></tr></thead><tbody>${items.map((item) => `<tr><td>${item.path ? `<a href="https://dhc.lu.lv${esc(item.path)}" target="_blank" rel="noopener noreferrer">${esc(normalizeDisplayDashes(item.label))}</a>` : esc(normalizeDisplayDashes(item.label))}</td><td>${format(item.count)}</td></tr>`).join('')}</tbody></table>`
-    : `<p class="search-help">${tr('noVisits')}</p>`;
+    ? `<table><thead><tr><th scope="col">${esc(heading)}</th><th scope="col">${esc(tr('visits'))}</th></tr></thead><tbody>${items.map((item) => `<tr><td>${item.path ? `<a href="https://dhc.lu.lv${esc(item.path)}" target="_blank" rel="noopener noreferrer">${esc(normalizeDisplayDashes(item.label))}</a>` : esc(normalizeDisplayDashes(item.label))}</td><td>${format(item.count)}</td></tr>`).join('')}</tbody></table>`
+    : `<p class="search-help">${esc(tr('noVisits'))}</p>`;
 }
 function dimensionRows(items: Dimension[] | null | undefined, kind: 'screens' | 'countries') {
-  if (!items) return `<p class="search-help">${tr('breakdownUnavailable')}</p>`;
+  if (!items) return `<p class="search-help">${esc(tr('breakdownUnavailable'))}</p>`;
   const regions = new Intl.DisplayNames([lang()], { type: 'region' });
   return rows(
     items
       .map((item) => {
         let label = item.name || tr('unknown');
         if (kind === 'screens')
-          label = ['phone', 'tablet', 'desktop', 'desktophd', 'unknown'].includes(item.id)
+          label = ['phone', 'largephone', 'tablet', 'desktop', 'desktophd', 'unknown'].includes(
+            item.id,
+          )
             ? tr('screen_' + item.id)
             : item.name || item.id || tr('unknown');
         else if (/^[A-Za-z]{2}$/.test(item.id)) label = regions.of(item.id.toUpperCase()) || label;
@@ -292,7 +359,7 @@ function render() {
   el('[data-stats-total]').textContent = visits ? format(visits.total) : '–';
   el('[data-stats-pages]').textContent = visits ? format(visits.pageCount) : '–';
   el('[data-stats-report-count]').textContent = format(state.reports?.total || 0);
-  el('[data-stats-visits-status]').textContent = visits ? '' : tr('visitsUnavailable');
+  el('[data-stats-visits-status]').textContent = visits === null ? tr('visitsUnavailable') : '';
   const updatedAt = visits?.asOf || state.asOf;
   el('[data-stats-freshness]').textContent = updatedAt
     ? tr('updated') +
@@ -352,8 +419,10 @@ function render() {
     );
     el('[data-stats-day-label]').textContent = '';
   }
-  el('[data-stats-screens]').innerHTML = dimensionRows(visits?.screens, 'screens');
-  el('[data-stats-countries]').innerHTML = dimensionRows(visits?.countries, 'countries');
+  el('[data-stats-screens]').innerHTML =
+    visits === undefined ? '' : dimensionRows(visits?.screens, 'screens');
+  el('[data-stats-countries]').innerHTML =
+    visits === undefined ? '' : dimensionRows(visits?.countries, 'countries');
   renderReports();
   window.dispatchEvent(new Event('lucide-refresh'));
 }
@@ -407,8 +476,16 @@ function renderReports() {
           return `<article><div class="stats-report-meta"><time>${esc(new Date(item.date).toLocaleString(lang(), { timeZone: 'Europe/Riga' }))}</time><span>${esc(item.kind)}</span><span>${esc(item.status)}</span></div><p class="stats-report-text">${esc(item.description)}</p><p class="stats-report-link">${href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(item.page)}</a>` : esc(item.page)}</p></article>`;
         })
         .join('')
-    : `<p class="search-help">${tr('noReports')}</p>`;
+    : `<p class="search-help">${esc(tr('noReports'))}</p>`;
 }
 el('[data-stats-report-search]').addEventListener('input', renderReports);
 window.addEventListener('ui-language-change', translate);
 translate();
+if (isStatsOrigin(location.origin))
+  el<HTMLButtonElement>('[data-stats-login] button').disabled = false;
+else {
+  // The gateway answers only at the address of the site. From another address (the GitHub Pages copy, say)
+  // it would never answer, and the form would wait for a minute and a half before it gave up.
+  el('[data-stats-login]').hidden = true;
+  message('wrongAddress');
+}

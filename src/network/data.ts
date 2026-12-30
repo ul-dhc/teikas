@@ -75,3 +75,19 @@ export const types = [...grouped].map(([id, items]) => {
     }),
   };
 });
+// A chapter is grouped by volume and title, but the code of its first record is the key in links and in
+// the chapter menu. If two chapters shared a title, or one chapter had two titles, a link would open
+// the wrong group without any error, so the build stops here.
+const codeOwners = new Map<string, string>();
+for (const type of types) {
+  const prefixes = new Set(type.records.map((record) => record.id.slice(0, 4)));
+  if (prefixes.size > 1)
+    throw new Error(
+      `Chapter "${type.lv}" mixes the legend ID prefixes ${[...prefixes].join(', ')}.`,
+    );
+  if (codeOwners.has(type.code))
+    throw new Error(
+      `The chapters "${codeOwners.get(type.code)}" and "${type.lv}" have the same code ${type.code}.`,
+    );
+  codeOwners.set(type.code, type.lv);
+}

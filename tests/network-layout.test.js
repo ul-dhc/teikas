@@ -8,6 +8,7 @@ import {
   echoDistances,
   scatterNetwork,
   forceSettings,
+  nearestEdge,
 } from '../src/network/network-layout.js';
 import { relationshipSelection } from '../src/network/network-data.js';
 const graph = {
@@ -143,4 +144,55 @@ test('the force layout is loose for a small graph and unchanged from 300 nodes o
     middle.linkStrength < original.linkStrength && middle.linkStrength > small.linkStrength,
   );
   assert.deepEqual(forceSettings(5), small);
+});
+
+test('spreading nodes keeps the gaps of the size mode that is drawn, with a grid or without', () => {
+  const nodes = [
+    { id: 'a', field: 'county', degree: 400, connectionShare: 0 },
+    { id: 'b', field: 'county', degree: 400, connectionShare: 0 },
+  ];
+  const current = new Map([
+    ['a', { x: 450, y: 285 }],
+    ['b', { x: 456, y: 285 }],
+  ]);
+  const gap = (sizeMode) => {
+    const spread = scatterNetwork({ nodes, edges: [] }, current, 'free', 1, sizeMode);
+    return Math.hypot(spread.get('a').x - spread.get('b').x, spread.get('a').y - spread.get('b').y);
+  };
+  // Drawn small (6 + 6 + 9) the nodes need less room than the degree formula (27 + 27 + 9) says.
+  assert.ok(gap('connections') < gap('degree') - 10);
+  assert.ok(gap('connections') >= 21 - 1e-9);
+  // Far apart nodes never meet in a grid cell, and stay where the scaling puts them.
+  const far = [
+    { id: 'p', field: 'county', degree: 1, connectionShare: 0 },
+    { id: 'q', field: 'county', degree: 1, connectionShare: 0 },
+  ];
+  const moved = scatterNetwork(
+    { nodes: far, edges: [] },
+    new Map([
+      ['p', { x: 100, y: 100 }],
+      ['q', { x: 800, y: 500 }],
+    ]),
+    'free',
+    1,
+    'uniform',
+  );
+  assert.ok(
+    Math.hypot(moved.get('p').x - moved.get('q').x, moved.get('p').y - moved.get('q').y) > 700,
+  );
+});
+
+test('the nearest link is the one within the limit, measured to the line segment', () => {
+  const at = { a: { x: 0, y: 0 }, b: { x: 10, y: 0 }, c: { x: 0, y: 10 } };
+  const edges = [
+    { source: 'a', target: 'b' },
+    { source: 'a', target: 'c' },
+  ];
+  const position = (id) => at[id];
+  assert.equal(nearestEdge(edges, position, { x: 5, y: 1 }, 3), 0);
+  assert.equal(nearestEdge(edges, position, { x: 1, y: 5 }, 3), 1);
+  // Beyond the end of the segment the distance is to its end point, not to the line.
+  assert.equal(nearestEdge(edges, position, { x: 14, y: 0 }, 3), -1);
+  assert.equal(nearestEdge(edges, position, { x: 5, y: 5 }, 3), -1);
+  assert.equal(nearestEdge([], position, { x: 0, y: 0 }, 3), -1);
 });

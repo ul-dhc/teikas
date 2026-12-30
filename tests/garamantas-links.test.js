@@ -3,14 +3,33 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const links = read('../src/data/garamantas-links.json');
-const people = new Set(
+const decisions = read('../src/data/garamantas-review.json');
+const names = new Map(
   ['collectors', 'narrators'].flatMap((role) =>
-    read(`../teikas_json/${role}.json`).map((p) => p.id),
+    read(`../teikas_json/${role}.json`).map((p) => [p.id, p.fullName]),
   ),
 );
+const people = new Set(names.keys());
 const legends = new Set(read('../teikas_json/legends.json').map((l) => l.id));
-test('published people links exclude the three rejected identities and retain evidence', () => {
-  const rejected = new Set(['870194', '1358160', '872474']);
+const pair = ({ personId, garamantasId }) => `${personId} ${garamantasId}`;
+test('the published links are the accepted pairs of the review, and none of the rejected ones', () => {
+  const published = Object.entries(links.persons).flatMap(([id, rows]) =>
+    rows.map((row) => `${id} ${row.id}`),
+  );
+  assert.deepEqual([...published].sort(), decisions.accepted.map(pair).sort());
+  assert.equal(new Set(published).size, published.length);
+  for (const item of decisions.rejected) assert.ok(!published.includes(pair(item)), pair(item));
+  assert.equal(links.reviewedAt, decisions.reviewedAt);
+});
+test('a reviewed pair still belongs to the person the reviewer saw', () => {
+  // The IDs of the corpus are numbers. If a person is added and the IDs are numbered again, every link
+  // would sit on a neighbour; the name of the person at the time of the review shows it.
+  for (const item of [...decisions.accepted, ...decisions.rejected])
+    assert.equal(names.get(item.personId), item.corpusName, item.personId);
+});
+test('published people links exclude the rejected identities and retain evidence', () => {
+  const rejected = new Set(decisions.rejected.map((item) => item.garamantasId));
+  assert.equal(rejected.size, 3);
   for (const [id, rows] of Object.entries(links.persons)) {
     assert.ok(people.has(id));
     for (const row of rows) {

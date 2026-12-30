@@ -74,6 +74,11 @@
     "de": "Dunkelmodus einschalten",
     "en": "Turn on dark mode"
   },
+  "header.navigation": {
+    "lv": "Galvenā navigācija",
+    "de": "Hauptnavigation",
+    "en": "Main navigation"
+  },
   "header.light": {
     "lv": "Ieslēgt gaišo režīmu",
     "de": "Hellmodus einschalten",
@@ -124,6 +129,11 @@
     "de": "Sammlungsstatistik",
     "en": "Collection statistics"
   },
+  "home.searchLabel": {
+    "lv": "Meklēt kolekcijā",
+    "de": "In der Sammlung suchen",
+    "en": "Search the collection"
+  },
   "stats.legends": {
     "lv": "teikas",
     "de": "Sagen",
@@ -168,6 +178,11 @@
     "lv": "Nokopēts",
     "de": "Kopiert",
     "en": "Copied"
+  },
+  "daily.untitled": {
+    "lv": "Bez nosaukuma",
+    "de": "Ohne Titel",
+    "en": "Untitled"
   },
   "daily.navigation": {
     "lv": "Dienas teiku navigācija",
@@ -218,6 +233,11 @@
     "lv": "Personu pārlūks",
     "de": "Personenbrowser",
     "en": "Person browser"
+  },
+  "browser.introPersons": {
+    "lv": "Meklējiet, salīdziniet un piespraudiet personas, pie kurām vēlaties atgriezties.",
+    "de": "Suchen, vergleichen und merken Sie Personen, zu denen Sie zurückkehren möchten.",
+    "en": "Search, compare and pin persons you would like to revisit."
   },
   "browser.personThemeCount": {
     "lv": "Tēmas",
@@ -399,6 +419,11 @@
     "de": "Link kopiert",
     "en": "Link copied"
   },
+  "browser.copyFailed": {
+    "lv": "Neizdevās nokopēt",
+    "de": "Kopieren fehlgeschlagen",
+    "en": "Copy failed"
+  },
   "browser.download": {
     "lv": "Lejupielādēt",
     "de": "Herunterladen",
@@ -408,6 +433,11 @@
     "lv": "Lai lejupielādētu, vispirms veiciet atlasi.",
     "de": "Treffen Sie vor dem Herunterladen eine Auswahl.",
     "en": "Make a selection before downloading."
+  },
+  "browser.textsFailed": {
+    "lv": "Teiku tekstus neizdevās ielādēt. Pārbaudiet savienojumu un mēģiniet vēlreiz.",
+    "de": "Die Texte konnten nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+    "en": "The texts could not be loaded. Check your connection and try again."
   },
   "browser.perPage": {
     "lv": "Rādīt lappusē",
@@ -428,6 +458,11 @@
     "lv": "Atsauce",
     "de": "Zitierhinweis",
     "en": "Citation"
+  },
+  "browser.citationAccessed": {
+    "lv": "Skatīts: {date}",
+    "de": "Abgerufen am {date}",
+    "en": "Accessed {date}"
   },
   "browser.sort": {
     "lv": "Kārtot",
@@ -664,6 +699,21 @@
     "de": "Ohne undatierte Texte",
     "en": "Without undated texts"
   },
+  "browser.selectionTag": {
+    "lv": "Teiku atlase ({count})",
+    "de": "Sagenauswahl ({count})",
+    "en": "Selected legends ({count})"
+  },
+  "browser.pinnedTag": {
+    "lv": "Tikai piespraustās teikas",
+    "de": "Nur gemerkte Sagen",
+    "en": "Pinned legends only"
+  },
+  "browser.countTag": {
+    "lv": "{label}: {count} no {total}",
+    "de": "{label}: {count} von {total}",
+    "en": "{label}: {count} of {total}"
+  },
   "browser.expand": {
     "lv": "Izvērst teiku: {value}",
     "de": "Sage erweitern: {value}",
@@ -699,6 +749,11 @@
     "de": "Parallel",
     "en": "Parallel"
   },
+  "detail.languageView": {
+    "lv": "Šīs teikas valodas skats",
+    "de": "Sprachansicht dieser Sage",
+    "en": "Language view of this legend"
+  },
   "detail.information": {
     "lv": "Informācija",
     "de": "Informationen",
@@ -724,6 +779,11 @@
     "de": "Redaktionelle Anmerkungen",
     "en": "Editorial notes"
   },
+  "detail.editorialInfo": {
+    "lv": "Redakcionālā informācija",
+    "de": "Redaktionelle Angaben",
+    "en": "Editorial information"
+  },
   "detail.previous": {
     "lv": "Iepriekšējā teika",
     "de": "Vorherige Sage",
@@ -733,6 +793,21 @@
     "lv": "Nākamā teika",
     "de": "Nächste Sage",
     "en": "Next legend"
+  },
+  "detail.previousResult": {
+    "lv": "Iepriekšējā teika rezultātos",
+    "de": "Vorherige Sage in den Ergebnissen",
+    "en": "Previous legend in the results"
+  },
+  "detail.nextResult": {
+    "lv": "Nākamā teika rezultātos",
+    "de": "Nächste Sage in den Ergebnissen",
+    "en": "Next legend in the results"
+  },
+  "detail.neighbours": {
+    "lv": "Blakus teikas",
+    "de": "Benachbarte Sagen",
+    "en": "Neighbouring legends"
   },
   "detail.copy": {
     "lv": "Kopēt teiku",
@@ -844,10 +919,20 @@
     "de": "Gehe zu",
     "en": "Go to"
   },
+  "pagination.currentOf": {
+    "lv": "Pašreizējā lapa no {total}",
+    "de": "Aktuelle Seite von {total}",
+    "en": "Current page of {total}"
+  },
   "pagination.pageAbbr": {
     "lv": "lpp.",
     "de": "S.",
     "en": "p."
+  },
+  "pagination.label": {
+    "lv": "Rezultātu lapas",
+    "de": "Ergebnisseiten",
+    "en": "Result pages"
   },
   "map.title": {
     "lv": "Teiku karte",
@@ -1003,6 +1088,11 @@
     "lv": "{places} vietām un {legends} teikām nav kartējamu koordinātu.",
     "de": "Für {places} Orte und {legends} Sagen fehlen kartierbare Koordinaten.",
     "en": "{places} places and {legends} legends have no mappable coordinates."
+  },
+  "map.accessibleAlternative": {
+    "lv": "Izmantojiet tekstu pārlūku kā kartes tekstuālo alternatīvu.",
+    "de": "Nutzen Sie den Textbrowser als textuelle Alternative zur Karte.",
+    "en": "Use the text browser as a textual alternative to the map."
   },
   "map.openBrowser": {
     "lv": "Atvērt tekstu pārlūku",
@@ -1474,6 +1564,16 @@
     "de": "Für diese Auswahl wurden keine Sagen gefunden.",
     "en": "No legends were found for this selection."
   },
+  "map.loadFailed": {
+    "lv": "Karti neizdevās ielādēt.",
+    "de": "Die Karte konnte nicht geladen werden.",
+    "en": "The map could not be loaded."
+  },
+  "map.retry": {
+    "lv": "Mēģināt vēlreiz",
+    "de": "Erneut versuchen",
+    "en": "Try again"
+  },
   "map.exportCsv": {
     "lv": "Eksportēt CSV",
     "de": "CSV exportieren",
@@ -1488,6 +1588,11 @@
     "lv": "Atlasē: {count} teikas",
     "de": "Auswahl: {count} Sagen",
     "en": "Selection: {count} legends"
+  },
+  "map.sectionTag": {
+    "lv": "Apakšnodaļa: {value}",
+    "de": "Unterkapitel: {value}",
+    "en": "Subsection: {value}"
   },
   "map.filterSummary": {
     "lv": "Atlasītie filtri: {from}–{to}, aktīvas kategorijas: {filters}",
@@ -1788,6 +1893,11 @@
     "lv": "Kopīgi temati",
     "de": "Gemeinsame Themen",
     "en": "Shared themes"
+  },
+  "map.networkSamePoint": {
+    "lv": "Citas vietas šajā punktā",
+    "de": "Weitere Orte an diesem Punkt",
+    "en": "Other places at this point"
   },
   "map.strongestMatches": {
     "lv": "Spēcīgākās sakritības",
@@ -2420,9 +2530,9 @@
     "de": "Anordnungen, Farben und Bewegung"
   },
   "guide.layoutsText": {
-    "lv": "Brīvais, hierarhiskais un divdaļu izkārtojums piedāvā atšķirīgus vienu un to pašu saistību lasīšanas veidus. Mezgla novietojums pats par sevi nenorāda ģeogrāfiju vai hronoloģiju. Krāsas atšķir metadatu kategorijas; paletes “Mežs” (noklusējums), “Purvs”, “Krustceles” un “Krēsla” maina izskatu, nevis datus. Animācijas palīdz sekot atlasītajām saistībām un nav vēsturisku procesu attēlojums.",
-    "en": "Free, hierarchical and bipartite layouts offer different ways to read the same connections. A node’s position does not itself indicate geography or chronology. Colours distinguish metadata categories; the palettes Mežs (default), Purvs, Krustceles and Krēsla change appearance, not data. Animations help trace selected connections and do not represent historical processes.",
-    "de": "Freie, hierarchische und zweiteilige Anordnungen bieten verschiedene Lesarten derselben Verbindungen. Die Position eines Knotens bezeichnet für sich genommen weder Geografie noch Chronologie. Farben unterscheiden Metadatenkategorien; die Paletten Mežs (Standard), Purvs, Krustceles und Krēsla ändern die Darstellung, nicht die Daten. Animationen helfen, ausgewählten Verbindungen zu folgen, und stellen keine historischen Prozesse dar."
+    "lv": "Brīvais, hierarhiskais un divdaļu izkārtojums piedāvā atšķirīgus vienu un to pašu saistību lasīšanas veidus. Mezgla novietojums pats par sevi nenorāda ģeogrāfiju vai hronoloģiju. Krāsas atšķir metadatu kategorijas; paletes “Mežs” (noklusējums), “Vadātājs”, “Krustceles” un “Krēsla” maina izskatu, nevis datus. Animācijas palīdz sekot atlasītajām saistībām un nav vēsturisku procesu attēlojums.",
+    "en": "Free, hierarchical and bipartite layouts offer different ways to read the same connections. A node’s position does not itself indicate geography or chronology. Colours distinguish metadata categories; the palettes Mežs (default), Vadātājs, Krustceles and Krēsla change appearance, not data. Animations help trace selected connections and do not represent historical processes.",
+    "de": "Freie, hierarchische und zweiteilige Anordnungen bieten verschiedene Lesarten derselben Verbindungen. Die Position eines Knotens bezeichnet für sich genommen weder Geografie noch Chronologie. Farben unterscheiden Metadatenkategorien; die Paletten Mežs (Standard), Vadātājs, Krustceles und Krēsla ändern die Darstellung, nicht die Daten. Animationen helfen, ausgewählten Verbindungen zu folgen, und stellen keine historischen Prozesse dar."
   },
   "guide.selectionTitle": {
     "lv": "No vizualizācijas pie teksta",
@@ -2854,6 +2964,11 @@
     "de": "Auswahllink kopieren",
     "en": "Copy selection link"
   },
+  "persons.selectionTag": {
+    "lv": "Personu atlase ({count})",
+    "de": "Personenauswahl ({count})",
+    "en": "Selected people ({count})"
+  },
   "persons.export": {
     "lv": "Lejupielādēt CSV",
     "de": "CSV herunterladen",
@@ -3043,6 +3158,31 @@
     "lv": "Saiti neizdevās nokopēt. To var kopēt no pārlūka adreses joslas.",
     "de": "Der Link konnte nicht kopiert werden. Kopieren Sie ihn aus der Adressleiste.",
     "en": "The link could not be copied. Copy it from the browser address bar."
+  },
+  "persons.copyFailedField": {
+    "lv": "Saiti neizdevās nokopēt. Nokopējiet to no lauka zemāk.",
+    "de": "Der Link konnte nicht kopiert werden. Kopieren Sie ihn aus dem Feld darunter.",
+    "en": "The link could not be copied. Copy it from the field below."
+  },
+  "persons.person": {
+    "lv": "personas ieraksts",
+    "de": "Personeneintrag",
+    "en": "person record"
+  },
+  "persons.excerptsLoading": {
+    "lv": "Teikas tiek ielādētas…",
+    "de": "Die Sagen werden geladen …",
+    "en": "Loading the legends…"
+  },
+  "persons.excerptsFailed": {
+    "lv": "Teikas neizdevās ielādēt.",
+    "de": "Die Sagen konnten nicht geladen werden.",
+    "en": "The legends could not be loaded."
+  },
+  "persons.retry": {
+    "lv": "Mēģināt vēlreiz",
+    "de": "Erneut versuchen",
+    "en": "Try again"
   },
   "persons.storageFailed": {
     "lv": "Šajā pārlūkā piespraudes nav iespējams saglabāt.",
@@ -3364,6 +3504,11 @@
     "de": "Zu viele Versuche. Bitte in einer Minute erneut versuchen.",
     "en": "Too many attempts. Try again in a minute."
   },
+  "adminStats.tooManyLater": {
+    "lv": "Pārāk daudz nepareizu paroļu. Mēģini vēlreiz vēlāk.",
+    "de": "Zu viele falsche Passwörter. Bitte später erneut versuchen.",
+    "en": "Too many wrong passwords. Try again later."
+  },
   "adminStats.page": {
     "lv": "Lapa",
     "de": "Seite",
@@ -3509,6 +3654,11 @@
     "de": "Smartphones",
     "en": "Phones"
   },
+  "adminStats.screen_largephone": {
+    "lv": "Lielie telefoni un mazie planšetdatori",
+    "de": "Große Smartphones, kleine Tablets",
+    "en": "Large phones, small tablets"
+  },
   "adminStats.screen_tablet": {
     "lv": "Planšetdatori",
     "de": "Tablets",
@@ -3558,5 +3708,50 @@
     "lv": "Sāciet no sākumlapas vai atrodiet teikas sarakstā.",
     "de": "Beginnen Sie auf der Startseite oder suchen Sie die Sagen in der Liste.",
     "en": "Start from the home page or find legends in the list."
+  },
+  "pagination.enterNumber": {
+    "lv": "Ievadiet lapas numuru no 1 līdz {total}",
+    "de": "Geben Sie eine Seitenzahl von 1 bis {total} ein",
+    "en": "Enter a page number from 1 to {total}"
+  },
+  "data.loading": {
+    "lv": "Ielādē datus…",
+    "de": "Daten werden geladen…",
+    "en": "Loading the data…"
+  },
+  "data.loadFailed": {
+    "lv": "Datu skatu neizdevās ielādēt. Pārbaudiet savienojumu un mēģiniet vēlreiz.",
+    "de": "Die Datenansicht konnte nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+    "en": "The data view could not be loaded. Check your connection and try again."
+  },
+  "header.homeLink": {
+    "lv": "Teikas – sākumlapa",
+    "de": "Teikas – Startseite",
+    "en": "Teikas – home page"
+  },
+  "daily.noText": {
+    "lv": "Teksts nav norādīts.",
+    "de": "Text nicht angegeben.",
+    "en": "No text given."
+  },
+  "daily.loadFailed": {
+    "lv": "Izvēlētās dienas teiku neizdevās ielādēt.",
+    "de": "Die Sage des gewählten Tages konnte nicht geladen werden.",
+    "en": "The legend of the selected day could not be loaded."
+  },
+  "daily.copyFailed": {
+    "lv": "Nokopēt neizdevās",
+    "de": "Kopieren fehlgeschlagen",
+    "en": "Copying failed"
+  },
+  "adminStats.wrongAddress": {
+    "lv": "Statistika darbojas tikai adresē",
+    "de": "Die Statistik funktioniert nur unter",
+    "en": "The statistics page only works at"
+  },
+  "adminStats.scriptOld": {
+    "lv": "Statistikas skripts ir novecojis. Jāizvieto jaunākā versija (scripts/feedback/README.md).",
+    "de": "Das Statistik-Skript ist veraltet. Die neueste Version muss bereitgestellt werden (scripts/feedback/README.md).",
+    "en": "The statistics script is out of date. Deploy the latest version (scripts/feedback/README.md)."
   }
 }

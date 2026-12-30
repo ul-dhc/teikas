@@ -18,6 +18,7 @@ import '../styles/mobile.css';
 import uiTranslations from '../i18n/ui.json';
 import Feedback from '../components/Feedback.astro';
 import { canonicalUrl, pageMetadata } from '../lib/seo.js';
+import { embedJson } from '../lib/embed-json.js';
 const defaults = pageMetadata(Astro.url.pathname);
 const {
   title = defaults.title,
@@ -80,8 +81,15 @@ const base = import.meta.env.BASE_URL;
           s = localStorage;
         d.dataset.theme = s.getItem('teikas-theme') || 'light';
         d.dataset.contentMode = s.getItem('teikas-content-mode') || 'parallel';
-        d.dataset.uiLang = s.getItem('teikas-ui-lang') || 'lv';
-        d.style.setProperty('--font-scale', s.getItem('teikas-font-scale') || '1');
+        // A stored value that this site did not write (another program on the same host, an older
+        // version) must not leave the language undefined or the text size unusable.
+        const lang = s.getItem('teikas-ui-lang'),
+          scale = parseFloat(s.getItem('teikas-font-scale'));
+        d.dataset.uiLang = ['lv', 'de', 'en'].includes(lang) ? lang : 'lv';
+        d.style.setProperty(
+          '--font-scale',
+          String(Number.isFinite(scale) ? Math.min(1.2, Math.max(0.9, scale)) : 1),
+        );
         // Pages are built in Latvian and translated by the script at the end of this file. Until
         // that has run, the content is hidden (see the style below), so that a reader of another
         // language does not see Latvian for a moment on every page.
@@ -139,11 +147,7 @@ const base = import.meta.env.BASE_URL;
     <meta property="og:url" content={canonical} />
     <meta property="og:locale" content="lv_LV" />
     <meta name="twitter:card" content="summary" />
-    <script
-      type="application/ld+json"
-      is:inline
-      set:html={JSON.stringify(schema).replace(/</g, '\\u003c')}
-    />
+    <script type="application/ld+json" is:inline set:html={embedJson(schema)} />
   </head>
   <body>
     {/* Page-specific styles that must apply from the first frame. They come after the layout's
@@ -153,32 +157,43 @@ const base = import.meta.env.BASE_URL;
       type="application/json"
       id="ui-translations"
       is:inline
-      set:html={JSON.stringify(uiTranslations).replace(/</g, '\u003c')}
+      set:html={embedJson(uiTranslations)}
     />
     {/* The icon runtime: it has to run before the scripts of the pages, which draw icons of their
         own while they render (modules run in the order of the tags). */}
     <script>
       import '../scripts/icons';
     </script>
-    <a class="skip-link" href="#saturs">
+    <a class="skip-link" href="#saturs" data-i18n="skip.content">
       Pāriet uz saturu
     </a>
     <header class="site-header">
       {active === 'home' ? (
         <span class="wordmark-placeholder" aria-hidden="true"></span>
       ) : (
-        <a class="wordmark" href={base} aria-label="Teikas – sākumlapa">
+        <a
+          class="wordmark"
+          href={base}
+          aria-label="Teikas – sākumlapa"
+          data-i18n-aria-label="header.homeLink"
+        >
           Teikas
         </a>
       )}
-      <nav aria-label="Galvenā navigācija">
-        <a class:list={[{ active: active === 'home' }]} href={base} data-nav-key="home">
+      <nav aria-label="Galvenā navigācija" data-i18n-aria-label="header.navigation">
+        <a
+          class:list={[{ active: active === 'home' }]}
+          href={base}
+          data-nav-key="home"
+          data-i18n="nav.home"
+        >
           Sākums
         </a>
         <a
           class:list={[{ active: active === 'browse' }]}
           href={`${base}teksti/`}
           data-nav-key="texts"
+          data-i18n="nav.texts"
         >
           Teksti
         </a>
@@ -190,13 +205,19 @@ const base = import.meta.env.BASE_URL;
         >
           Tēmas
         </a>
-        <a class:list={[{ active: active === 'map' }]} href={`${base}karte/`} data-nav-key="map">
+        <a
+          class:list={[{ active: active === 'map' }]}
+          href={`${base}karte/`}
+          data-nav-key="map"
+          data-i18n="nav.map"
+        >
           Karte
         </a>
         <a
           class:list={[{ active: active === 'persons' }]}
           href={`${base}personas/`}
           data-nav-key="persons"
+          data-i18n="nav.persons"
         >
           Personas
         </a>
@@ -204,6 +225,7 @@ const base = import.meta.env.BASE_URL;
           class:list={[{ active: active === 'data' }]}
           href={`${base}dati/#network`}
           data-nav-key="data"
+          data-i18n="nav.data"
         >
           Dati
         </a>
@@ -211,12 +233,17 @@ const base = import.meta.env.BASE_URL;
           class:list={[{ active: active === 'about' }]}
           href={`${base}par-projektu/`}
           data-nav-key="about"
+          data-i18n="nav.about"
         >
           Par projektu
         </a>
       </nav>
       <div class="header-tools">
-        <div class="mini-switch" aria-label="Saskarnes valoda">
+        <div
+          class="mini-switch"
+          aria-label="Saskarnes valoda"
+          data-i18n-aria-label="header.interfaceLanguage"
+        >
           <button type="button" aria-pressed="true" data-ui-lang="lv">
             LV
           </button>
@@ -227,12 +254,22 @@ const base = import.meta.env.BASE_URL;
             EN
           </button>
         </div>
-        <div class="font-tools" aria-label="Teksta izmērs">
-          <button type="button" data-font-down aria-label="Samazināt burtus">
+        <div class="font-tools" aria-label="Teksta izmērs" data-i18n-aria-label="header.textSize">
+          <button
+            type="button"
+            data-font-down
+            aria-label="Samazināt burtus"
+            data-i18n-aria-label="header.decreaseText"
+          >
             <span aria-hidden="true">A</span>
             <i data-lucide="minus"></i>
           </button>
-          <button type="button" data-font-up aria-label="Palielināt burtus">
+          <button
+            type="button"
+            data-font-up
+            aria-label="Palielināt burtus"
+            data-i18n-aria-label="header.increaseText"
+          >
             <span aria-hidden="true">A</span>
             <i data-lucide="plus"></i>
           </button>
@@ -254,6 +291,8 @@ const base = import.meta.env.BASE_URL;
           data-tooltip="Ziņot par kļūdu vai ieteikt uzlabojumu"
           aria-haspopup="dialog"
           aria-controls="feedback-dialog"
+          data-i18n-aria-label="feedback.open"
+          data-i18n-data-tooltip="feedback.open"
         >
           <i data-lucide="circle-alert"></i>
         </button>
@@ -264,6 +303,7 @@ const base = import.meta.env.BASE_URL;
         aria-controls="mobile-menu"
         aria-expanded="false"
         aria-label="Galvenā navigācija"
+        data-i18n-aria-label="header.navigation"
       >
         <i data-lucide="menu"></i>
       </button>
@@ -275,7 +315,12 @@ const base = import.meta.env.BASE_URL;
     <Feedback />
     <footer class="site-footer">
       <div class="institution-credit">
-        <a href="https://ul-dhc.github.io/" target="_blank" rel="noopener noreferrer">
+        <a
+          href="https://ul-dhc.github.io/"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-i18n="header.institution"
+        >
           LU Digitālo humanitāro zinātņu centrs
         </a>
         <span>, 2026</span>
@@ -285,6 +330,8 @@ const base = import.meta.env.BASE_URL;
       import { registerPopover, dismissOtherPopovers } from '../scripts/popovers';
       import { attachPlatformTooltips } from '../scripts/tooltips';
       import { translateKey } from '../lib/ui-text';
+      import { readStored, writeStored } from '../lib/storage.js';
+      import { createTranslator } from '../lib/translate.js';
       attachPlatformTooltips();
       const syncAuthorityEvidence = () => {
         const lang = document.documentElement.dataset.uiLang || 'lv';
@@ -294,8 +341,7 @@ const base = import.meta.env.BASE_URL;
       };
       window.addEventListener('ui-language-change', syncAuthorityEvidence);
       syncAuthorityEvidence();
-      const doc = document.documentElement,
-        store = localStorage;
+      const doc = document.documentElement;
       const header = document.querySelector<HTMLElement>('.site-header')!;
       const menuButton = header.querySelector<HTMLButtonElement>('.mobile-menu-toggle')!;
       const menu = header.querySelector<HTMLElement>('#mobile-menu')!;
@@ -344,26 +390,14 @@ const base = import.meta.env.BASE_URL;
       syncHeader();
       doc.classList.remove('header-pending');
 
-      const themeButton = document.querySelector<HTMLButtonElement>('[data-theme-toggle]')!;
-      // Light / dark theme.
-      const applyTheme = (theme: string) => {
-        doc.dataset.theme = theme;
-        store.setItem('teikas-theme', theme);
-        themeButton.setAttribute(
-          'aria-label',
-          theme === 'dark' ? 'Ieslēgt gaišo režīmu' : 'Ieslēgt tumšo režīmu',
-        );
-      };
-      applyTheme(doc.dataset.theme || 'light');
-      themeButton.addEventListener('click', () =>
-        applyTheme(doc.dataset.theme === 'dark' ? 'light' : 'dark'),
-      );
       // A- / A+ text size, between 90% and 120%.
-      let scale = Number(store.getItem('teikas-font-scale') || 1);
+      const clampScale = (value: number) =>
+        Number.isFinite(value) ? Math.max(0.9, Math.min(1.2, value)) : 1;
+      let scale = clampScale(parseFloat(readStored('teikas-font-scale', '1')));
       const applyScale = (value: number) => {
-        scale = Math.max(0.9, Math.min(1.2, value));
+        scale = clampScale(value);
         doc.style.setProperty('--font-scale', String(scale));
-        store.setItem('teikas-font-scale', String(scale));
+        writeStored('teikas-font-scale', String(scale));
       };
       document
         .querySelector('[data-font-down]')
@@ -379,36 +413,40 @@ const base = import.meta.env.BASE_URL;
       const ui = JSON.parse(
           document.querySelector('#ui-translations')!.textContent || '{}',
         ) as Record<string, Entry>,
-        byAny = new Map<string, string>();
-      Object.entries(ui).forEach(([key, value]) =>
-        (['lv', 'de', 'en'] as UiLang[]).forEach((lang) => byAny.set(value[lang], key)),
-      );
+        translated = createTranslator(ui);
       // window.teikasT(key, values): the translation for scripts that build text themselves.
-      (window as any).teikasT = (key: string, values: Record<string, string | number> = {}) =>
+      const text = (key: string, values: Record<string, string | number> = {}) =>
         translateKey(ui, doc.dataset.uiLang || 'lv', key, values);
+      (window as any).teikasT = text;
+      // Light / dark theme. The button names the mode it switches to; its key is kept on the button,
+      // so that a change of language translates the name again.
+      const themeButton = document.querySelector<HTMLButtonElement>('[data-theme-toggle]')!;
+      const applyTheme = (theme: string) => {
+        doc.dataset.theme = theme;
+        writeStored('teikas-theme', theme);
+        const key = theme === 'dark' ? 'header.light' : 'header.dark';
+        themeButton.dataset.i18nAriaLabel = key;
+        themeButton.setAttribute('aria-label', text(key));
+      };
+      applyTheme(doc.dataset.theme || 'light');
+      themeButton.addEventListener('click', () =>
+        applyTheme(doc.dataset.theme === 'dark' ? 'light' : 'dark'),
+      );
       const skipTranslation = (node: Node) => {
         const el = node.parentElement;
         return (
           !el ||
           !!el.closest(
-            'script,style,.wordmark,[data-i18n-skip],.legend-text,[data-title-lang],.result-card h2,.result-excerpt,.meta-value,.source-list',
+            'script,style,.wordmark,[data-i18n-skip],.legend-text,[data-title-lang],.result-card h2,.result-excerpt,.result-narrator,.result-collector,.result-place,.result-year,.legend-nav-title,.meta-value,.source-list',
           )
         );
       };
-      // The key found for a piece of text is remembered: a translated word is often shared by several keys
-      // (German "Erzähler" is both one narrator and many), so looking it up again could pick another one.
-      const resolved = new WeakMap<Node, Record<string, { key: string; text: string }>>();
-      const keyFor = (node: Node, slot: string, text: string) => {
-        const last = resolved.get(node)?.[slot];
-        return last?.text === text ? last.key : byAny.get(text);
-      };
-      const remember = (node: Node, slot: string, key: string, text: string) =>
-        resolved.set(node, { ...resolved.get(node), [slot]: { key, text: text.trim() } });
       // Ends by firing "ui-language-change", which scripts listen to in order to redraw.
-      const applyTranslations = (lang: UiLang) => {
+      const applyTranslations = (requested: UiLang) => {
+        const lang: UiLang = (['lv', 'de', 'en'] as const).includes(requested) ? requested : 'lv';
         doc.dataset.uiLang = lang;
         doc.lang = lang;
-        store.setItem('teikas-ui-lang', lang);
+        writeStored('teikas-ui-lang', lang);
         document
           .querySelectorAll<HTMLButtonElement>('button[data-ui-lang]')
           .forEach((item) =>
@@ -419,26 +457,22 @@ const base = import.meta.env.BASE_URL;
         while ((node = walker.nextNode())) {
           if (skipTranslation(node)) continue;
           const raw = node.textContent || '',
-            trimmed = raw.trim();
-          if (!trimmed) continue;
-          const key = node.parentElement?.dataset.i18n || keyFor(node, '', trimmed);
-          if (!key || !ui[key]) continue;
-          node.textContent = raw.replace(trimmed, ui[key][lang]);
-          remember(node, '', key, ui[key][lang]);
+            trimmed = raw.trim(),
+            text = translated(node, 'text', trimmed, node.parentElement?.dataset.i18n, lang);
+          if (text !== null) node.textContent = raw.replace(trimmed, () => text);
         }
         document.querySelectorAll<HTMLElement>('*').forEach((el) => {
           for (const attr of ['placeholder', 'aria-label', 'title', 'data-tooltip'] as const) {
-            const value = el.getAttribute(attr),
-              key =
-                value &&
-                (el.dataset[
-                  `i18n${attr.replace(/(^|-)([a-z])/g, (_, _separator, c) => c.toUpperCase())}`
-                ] ||
-                  keyFor(el, attr, value.trim()));
-            if (key && ui[key]) {
-              el.setAttribute(attr, ui[key][lang]);
-              remember(el, attr, key, ui[key][lang]);
-            }
+            const text = translated(
+              el,
+              attr,
+              el.getAttribute(attr) || '',
+              el.dataset[
+                `i18n${attr.replace(/(^|-)([a-z])/g, (_, _separator, c) => c.toUpperCase())}`
+              ],
+              lang,
+            );
+            if (text !== null) el.setAttribute(attr, text);
           }
         });
         // Let the browser apply the pressed state now, while transitions are still off (see the style in the head).

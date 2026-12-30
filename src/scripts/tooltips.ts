@@ -45,6 +45,9 @@ export function showPlatformTooltip(content: string | string[], anchor: Anchor, 
   hidePlatformTooltip();
   const tip = surface();
   tip.replaceChildren();
+  // Above a fullscreen element or an open dialog the browser paints only what is inside it.
+  const host = element?.closest('dialog[open]') ?? document.fullscreenElement ?? document.body;
+  if (tip.parentElement !== host) host.append(tip);
   for (const [index, text] of (Array.isArray(content) ? content : [content]).entries()) {
     const line = document.createElement(Array.isArray(content) && index === 0 ? 'strong' : 'span');
     line.textContent = text;

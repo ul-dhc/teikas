@@ -81,24 +81,9 @@
   transition: color 0.18s ease;
 }
 
-.map-filter-collapse::before {
-  content: '«';
-  display: block;
-  font: 400 var(--text-2xl)/1 var(--sans);
-  letter-spacing: -2px;
-  transform: translateX(-1px);
-  transition:
-    transform 0.18s ease,
-    text-shadow 0.18s ease;
-}
-
 .map-filter-collapse:hover {
   background: none !important;
   color: var(--interaction-green);
-}
-
-.map-filter-collapse:hover::before {
-  transform: translateX(-3px);
 }
 
 .map-filter-collapse:active {
@@ -108,10 +93,6 @@
 .map-filter-collapse:focus-visible {
   outline: 0;
   color: var(--interaction-green);
-}
-
-.map-filter-collapse:focus-visible::before {
-  text-shadow: 0 0 8px color-mix(in srgb, var(--interaction-green), transparent 45%);
 }
 
 .map-filters .filter-title {
@@ -148,15 +129,6 @@
   left: 20px;
 }
 
-.map-workspace.filters-collapsed .map-filter-collapse::before {
-  content: '»';
-  transform: translateX(-1px);
-}
-
-.map-workspace.filters-collapsed .map-filter-collapse:hover::before {
-  transform: translateX(1px);
-}
-
 .map-workspace .filter-sidebar > .download-menu {
   margin-top: 1rem;
 }
@@ -170,36 +142,18 @@
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--navy);
-  box-shadow: 0 12px 34px color-mix(in srgb, var(--navy), transparent 88%);
+  box-shadow: none;
+  --interaction-green: var(--blue);
 }
 
+/* The colours of the map (--ink, --paper, --blue and the rest) are set in palette.css. */
 .map-stage[data-map-theme='light'] {
-  --ink: #17243a;
-  --muted: #65738a;
-  --blue: #0a4d96;
-  --accent: #5468f2;
-  --focus: #20bfa9;
-  --line: #d6dfeb;
-  --paper: #fff;
-  --surface: #f4f7fb;
-  --raised: #fff;
-  --navy: #07182d;
   --map-control-filter: none;
   color-scheme: light;
   color: var(--ink);
 }
 
 .map-stage[data-map-theme='dark'] {
-  --ink: #eef3fb;
-  --muted: #9aa8bf;
-  --blue: #76aef8;
-  --accent: #8b7cf6;
-  --focus: #42d6bd;
-  --line: #263754;
-  --paper: #070d1c;
-  --surface: #0b172b;
-  --raised: #101d35;
-  --navy: #050916;
   --map-control-filter: invert(1) brightness(1.5);
   color-scheme: dark;
   color: var(--ink);
@@ -237,6 +191,13 @@
 
 .map-empty-state[hidden] {
   display: none !important;
+}
+
+.map-empty-state a {
+  display: block;
+  margin-top: 0.7rem;
+  color: var(--interaction-green);
+  font: var(--text-sm)/1.5 var(--sans);
 }
 
 .corpus-map {
@@ -462,9 +423,19 @@
 }
 
 .layer-panel {
+  --settings-heading: #1f396c;
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  left: 0;
+  z-index: 10;
   width: min(300px, calc(100vw - 1.5rem));
+  max-height: min(600px, calc(100dvh - 180px));
   padding: 0.8rem;
-  border-top: 1px solid var(--line);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--raised);
+  font: var(--text-sm)/1.45 var(--sans);
 }
 
 .layer-group + .layer-group {
@@ -1048,8 +1019,11 @@
   z-index: 3;
   left: 1rem;
   bottom: 0.75rem;
-  width: min(330px, calc(100vw - 2rem));
-  padding: 0.65rem 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: min(780px, calc(100% - 2rem));
+  padding: 0.6rem 0.8rem;
   border: 1px solid color-mix(in srgb, var(--line), transparent 18%);
   border-radius: 15px;
   background: color-mix(in srgb, var(--raised), transparent 25%);
@@ -1150,13 +1124,13 @@
   z-index: 4;
   top: 4.4rem;
   left: 1rem;
-  right: 1rem;
-  display: flex;
-  align-items: end;
-  gap: 0.55rem;
-  padding: 0.55rem 0.65rem;
+  display: block;
+  width: 245px;
+  max-width: calc(100% - 2rem);
+  max-height: none;
+  padding: 0;
   border: 1px solid color-mix(in srgb, var(--line), transparent 18%);
-  border-radius: 16px;
+  border-radius: 18px;
   background: color-mix(in srgb, var(--raised), transparent 22%);
   box-shadow: 0 12px 28px color-mix(in srgb, var(--navy), transparent 88%);
   backdrop-filter: blur(12px) saturate(110%);
@@ -1380,9 +1354,6 @@
   .network-toolbar {
     top: 7.4rem;
     left: 0.75rem;
-    right: 0.75rem;
-    flex-wrap: wrap;
-    align-items: center;
   }
 
   .network-toolbar p {
@@ -1430,8 +1401,6 @@
   .network-toolbar {
     top: 8.2rem;
     left: 0.5rem;
-    right: 0.5rem;
-    max-height: 220px;
   }
 
   .network-toolbar > button {
@@ -1486,40 +1455,9 @@
   background: color-mix(in srgb, var(--raised), transparent 40%);
 }
 
-/* Second colour set for the map and restyled Lucide controls; overrides the rules above. */
-:root .map-stage[data-map-theme='light'] {
-  --ink: #1c2638;
-  --muted: #697387;
-  --blue: #1f396c;
-  --accent: #304d8a;
-  --line: #e2dfd7;
-  --paper: #fcfaf6;
-  --surface: #f6f3ed;
-  --raised: #fff;
-  --navy: #1f396c;
-}
-
-:root .map-stage[data-map-theme='dark'] {
-  --ink: #f8f4ee;
-  --muted: #b9c6dc;
-  --blue: #b9cae7;
-  --accent: #b9cae7;
-  --line: #35445c;
-  --paper: #171d2b;
-  --surface: #202a3d;
-  --raised: #28354c;
-  --navy: #111a2a;
-}
-
-.map-stage {
-  box-shadow: none;
-}
-
-.map-filter-collapse::before {
-  display: none !important;
-}
-
+/* The arrow of the button that folds the filter panel. */
 .map-filter-collapse .lucide {
+  display: block;
   width: 20px;
   height: 20px;
 }
@@ -1567,27 +1505,6 @@
     font-size: var(--text-xs);
     padding: 0 0.55rem;
   }
-
-  .layer-panel {
-    max-height: 420px;
-    overflow: auto;
-  }
-}
-
-.map-stage {
-  --interaction-green: var(--blue);
-}
-
-.layer-panel {
-  position: absolute;
-  top: calc(100% + 0.4rem);
-  left: 0;
-  z-index: 10;
-  background: var(--raised);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  max-height: min(600px, calc(100dvh - 180px));
-  overflow: auto;
 }
 
 .basemap-options button[aria-checked='true']::before {
@@ -1719,14 +1636,6 @@
   }
 }
 
-@media (min-width: 851px) {
-  .network-toolbar {
-    right: auto;
-    width: max-content;
-    max-width: calc(100% - 2rem);
-  }
-}
-
 .map-palette label[hidden] {
   display: none;
 }
@@ -1798,18 +1707,12 @@
 
 .network-category-chart li {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: 1fr auto;
   column-gap: 0.5rem;
   row-gap: 0.2rem;
   align-items: baseline;
   font-size: var(--text-xs);
   line-height: 1.4;
-}
-
-.network-category-code {
-  font-size: var(--text-xs);
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .network-category-name {
@@ -1825,7 +1728,7 @@
 }
 
 .network-category-track {
-  grid-column: 2/-1;
+  grid-column: 1/-1;
   height: 4px;
   border-radius: 4px;
   background: color-mix(in srgb, var(--line), transparent 50%);
@@ -2042,16 +1945,6 @@
   z-index: 12;
 }
 
-.network-toolbar {
-  display: block;
-  width: 245px;
-  max-width: calc(100% - 2rem);
-  right: auto;
-  padding: 0;
-  max-height: none;
-  border-radius: 18px;
-}
-
 .network-settings-toggle {
   display: flex;
   align-items: center;
@@ -2143,10 +2036,7 @@
 
 @media (max-width: 720px) {
   .network-toolbar {
-    width: 245px;
     max-width: calc(100% - 1rem);
-    right: auto;
-    max-height: none;
   }
 
   .network-settings-toggle {
@@ -2406,15 +2296,7 @@
   grid-column: 1 / -1;
 }
 
-/* Keep density adjustments in a compact bar across the map. */
-.heat-controls {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  width: min(780px, calc(100% - 2rem));
-  padding: 0.6rem 0.8rem;
-}
-
+/* The density controls are a compact bar across the map. */
 .heat-controls[hidden] {
   display: none;
 }
@@ -2586,6 +2468,14 @@ body.map-fullscreen-active {
   gap: 0.5rem;
 }
 
+.map-scopes {
+  padding: 0 1.6rem 0.7rem 0;
+}
+
+.map-scopes[hidden] {
+  display: none;
+}
+
 .network-active-filters {
   display: flex;
   align-items: center;
@@ -2733,11 +2623,6 @@ body.map-fullscreen-active {
 }
 
 /* A shared type hierarchy for the settings panel in every map view. */
-.layer-panel {
-  --settings-heading: #1f396c;
-  font: var(--text-sm)/1.45 var(--sans);
-}
-
 .map-stage[data-map-theme='dark'] .layer-panel {
   --settings-heading: #f3df91;
 }

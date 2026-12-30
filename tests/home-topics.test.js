@@ -58,13 +58,18 @@ test('homepage cards activate existing theme filter values and preserve every in
   for (const card of cards) {
     const topic = getHomeTopic(card.id),
       url = new URL(card.href, 'https://example.org');
-    const titles = new Set(url.searchParams.getAll('theme'));
-    assert.ok(titles.size, card.id);
+    // The list filters by chapter ID, because two chapters can share a title.
+    const ids = new Set(url.searchParams.getAll('theme'));
+    assert.ok(ids.size, card.id);
+    assert.ok(
+      [...ids].every((id) => /^\d{4}$/.test(id)),
+      `${card.id}: chapter IDs`,
+    );
     assert.equal(url.searchParams.has('topic'), false, 'no independent homepage filter');
     assert.equal(url.searchParams.has('section'), false, 'no hidden chapter restriction');
     assert.equal(url.searchParams.has('selection'), false, 'no hidden record selection');
     const actual = records
-      .filter((record) => titles.has(record.chapter.lv))
+      .filter((record) => ids.has(record.id.slice(0, 4)))
       .map((record) => record.id);
     const expected = records
       .filter((record) => matchesHomeTopic(record, topic))
@@ -75,17 +80,16 @@ test('homepage cards activate existing theme filter values and preserve every in
     cards.find((card) => card.id === 'vilkaci-vadataji-lietuveni').href,
     'https://example.org',
   );
-  assert.deepEqual(
-    creatures.searchParams.getAll('theme').sort(),
-    ['Vilkati', 'Vadātāji', 'Lietuvēni'].sort(),
-  );
+  assert.deepEqual(creatures.searchParams.getAll('theme').sort(), ['1502', '1404', '1405'].sort());
   const waters = new URL(
     cards.find((card) => card.id === 'udeni-kalni-akmeni').href,
     'https://example.org',
   );
-  assert.equal(
-    waters.searchParams.getAll('theme').length,
-    1,
-    'commas in a chapter title are not separators',
+  assert.deepEqual(
+    waters.searchParams.getAll('theme'),
+    getHomeTopic('udeni-kalni-akmeni').chapters.filter((id) =>
+      records.some((record) => record.id.startsWith(id)),
+    ),
+    'one value per chapter of the topic',
   );
 });

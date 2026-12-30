@@ -23,6 +23,12 @@
   grid-template-columns: 1fr;
 }
 
+.people-workspace [data-feedback] input {
+  display: block;
+  width: 100%;
+  margin-top: 0.4rem;
+}
+
 .people-workspace [data-feedback]:empty {
   display: none;
 }
@@ -159,10 +165,6 @@
 
   .people-workspace .person-detail-grid {
     grid-template-columns: 1fr;
-  }
-
-  .people-workspace.browser[data-view='list'] .person-table-row.list-head {
-    display: grid !important;
   }
 }
 

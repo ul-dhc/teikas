@@ -1,6 +1,12 @@
 /*
  * search.css: every search field looks like the one on the home page,
- * including the compact ones inside filter panels.
+ * including the compact ones inside filter panels and the menus of the network.
+ *
+ * The selectors carry ":root body" on purpose: the field is also styled by the page it sits in
+ * (.hero-search input, .ml-select-search input ...), and this file is what makes them alike.
+ * The border on hover comes from interactions.css. A focused search field shows one indicator,
+ * the outline of interactions.css; the glow that global.css and polish.css add to every other
+ * input is switched off here.
  */
 :root body input[type='search'] {
   width: 100%;
@@ -25,7 +31,7 @@
 :root body input[type='search']::placeholder {
   font-size: var(--text-sm);
   font-weight: 400;
-  color: color-mix(in srgb, var(--muted), transparent 24%);
+  color: var(--muted);
   opacity: 1;
 }
 
@@ -38,15 +44,8 @@
   color: color-mix(in srgb, var(--muted), transparent 18%);
 }
 
-:root body input[type='search']:hover {
-  border-color: color-mix(in srgb, var(--accent), var(--line) 35%);
-  box-shadow: none;
-}
-
 :root body input[type='search']:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent), transparent 86%);
-  outline: 0;
+  box-shadow: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

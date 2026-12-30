@@ -1,14 +1,23 @@
 // The Overview tab: figures, charts by volume, chapter, place and person, and a panel
 // with the texts of the current selection. Loaded through ml-index/data-main.ts.
-import { comparePersonNames } from '../lib/person-name-order.js';
 import { formatPersonName } from '../lib/person-names.js';
 import { registerPopover, dismissOtherPopovers } from '../scripts/popovers';
 import { scopeRecordsToSelection } from '../lib/selection.js';
-import { scopeRecordsToSection } from '../lib/section-scope';
+import { readStoredTextMode, writeStored } from '../lib/storage.js';
+import { scopeRecordsToSection, sectionScope, sectionTitle } from '../lib/section-scope';
 import { hidePlatformTooltip as hideTooltip } from '../scripts/tooltips';
 import { dashboardCopy } from './dashboard-copy';
 import { treemap } from './treemap.js';
-import { flattenTypes, selectRecords, countsBy, selectionLink, UNKNOWN } from './statistics.js';
+import { compareFacets, percentOf as percentFor } from './facet-order.js';
+import {
+  flattenTypes,
+  selectRecords,
+  countsBy,
+  selectionLink,
+  UNKNOWN,
+} from '../lib/statistics.js';
+import { legendCsv, type LegendCsvRow } from '../lib/legend-csv';
+import { resolveEntityValue } from '../lib/entity-filter';
 import type { types as sourceTypes, topics as sourceTopics } from './data';
 
 type Type = (typeof sourceTypes)[number];
@@ -24,9 +33,9 @@ type Row = Type['records'][number] & {
 };
 type Scope = { topic?: Topic; type?: Type };
 type Options = {
-  section?: string;
   types: Type[];
   topics: Topic[];
+  metadataLabels: Record<string, Record<string, string>>;
   base: string;
   lang: () => 'lv' | 'de' | 'en';
   scopeChange: (topic?: Topic, type?: Type) => void;
@@ -34,7 +43,7 @@ type Options = {
 };
 // Returns read (state from the address), write (state to the address) and render.
 export function createDashboard(options: Options) {
-  const { types, topics, base, lang } = options;
+  const { types, topics, metadataLabels, base, lang } = options;
   const all = flattenTypes(types) as Row[];
   const root = document.getElementById('ml-dashboard-content')!;
   const tr = (key: keyof typeof dashboardCopy.en) => dashboardCopy[lang()][key];
@@ -44,6 +53,8 @@ export function createDashboard(options: Options) {
       (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
     );
   const name = (type: Type) => (lang() === 'de' ? type.de || type.lv : type.lv);
+  // The place, collector and narrator of a tale are IDs; this is how they are called.
+  const named = (field: string, value: string) => metadataLabels[field]?.[value] || value;
   const key = (type: Type) => type.id;
   type Sort = 'count-desc' | 'count-asc' | 'name' | 'code';
   const sortFields = ['type', 'county', 'collector'];
@@ -54,19 +65,41 @@ export function createDashboard(options: Options) {
   let previewSize = 12;
   let typeQuery = '';
   const expandedLists = new Set<string>();
-  let textMode = localStorage.getItem('teikas-content-mode') || 'parallel';
-  let recordSelection: string | null = null;
+  let textMode: string = readStoredTextMode('teikas-content-mode');
+  let recordSelection: string | null = null,
+    section = '';
   const cohort = (skip = '') =>
     selectRecords(
-      scopeRecordsToSection(scopeRecordsToSelection(all, recordSelection), options.section || ''),
+      scopeRecordsToSection(scopeRecordsToSelection(all, recordSelection), section),
       { topic: scope.topic?.id, type: scope.type?.id },
       filters,
       skip,
     ) as Row[];
   const countUnique = (rows: Row[], field: 'county' | 'collector' | 'narrator' | 'typeId') =>
     new Set(rows.map((row) => row[field]).filter(Boolean)).size;
+  // The ID that an address means by a place, collector or narrator. An older address names them by
+  // name; that is the one with the name. If several have it, the address does not say which, and the
+  // value stays as it is: a filter that matches no tale.
+  function entityId(field: 'county' | 'collector' | 'narrator', value: string) {
+    const records = all.map((row) => ({
+        narrator: named('narrator', row.narrator),
+        narratorId: row.narrator,
+        collector: named('collector', row.collector),
+        collectorId: row.collector,
+        place: named('county', row.county),
+        placeId: row.county,
+      })),
+      ids = resolveEntityValue(
+        records,
+        field === 'county' ? 'place' : field,
+        value,
+        field === 'county' ? undefined : formatPersonName,
+      );
+    return ids.length === 1 ? ids[0] : value;
+  }
   function read(params: URLSearchParams) {
     recordSelection = params.get('selection');
+    section = sectionScope(params.get('section'));
     filters = {};
     sorts = {};
     for (const field of sortFields) {
@@ -79,18 +112,9 @@ export function createDashboard(options: Options) {
     }
     for (const field of ['county', 'collector', 'narrator', 'translation'] as Filter[]) {
       const rawValue = params.get(field);
-      const value =
-        rawValue && (field === 'collector' || field === 'narrator')
-          ? formatPersonName(rawValue)
-          : rawValue;
-      if (!value) continue;
+      if (!rawValue) continue;
+      const value = field === 'translation' ? rawValue : entityId(field, rawValue);
       if (field === 'translation' && !['translated', 'original'].includes(value)) continue;
-      if (
-        ['county', 'collector', 'narrator'].includes(field) &&
-        value !== UNKNOWN &&
-        !all.some((row) => (row as any)[field] === value)
-      )
-        continue;
       filters[field] = value;
     }
     panelOpen = params.get('texts') === '1';
@@ -98,16 +122,16 @@ export function createDashboard(options: Options) {
     previewSize = 12;
   }
   function write(params: URLSearchParams) {
+    if (section) params.set('section', section);
     if (recordSelection !== null) params.set('selection', recordSelection);
     for (const [field, value] of Object.entries(filters)) if (value) params.set(field, value);
     if (panelOpen) params.set('texts', '1');
     for (const [field, value] of Object.entries(sorts))
       if (value !== 'count-desc') params.set(`sort_${field}`, value);
   }
+  const percentOf = (count: number, total: number) => percentFor(count, total, lang());
   function ring(value: number, total: number, label: string, tone = 'blue') {
-    const percent = new Intl.NumberFormat(lang(), { maximumFractionDigits: 1 }).format(
-      total ? (value / total) * 100 : 0,
-    );
+    const percent = percentOf(value, total);
     return `<div class="ml-ring tone-${tone}" style="--ring-share:${total ? (value / total) * 100 : 0}%" role="img" aria-label="${esc(label)}: ${value} / ${total}"><div><strong>${percent}%</strong></div></div>`;
   }
   function metrics(rows: Row[]) {
@@ -116,7 +140,7 @@ export function createDashboard(options: Options) {
         label: tr('selection'),
         value: rows.length,
         icon: 'file-stack',
-        note: `${Math.round((rows.length / all.length) * 100)}% ${tr('fullCollection')}`,
+        note: `${percentOf(rows.length, all.length)}% ${tr('fullCollection')}`,
         tone: 'blue',
       },
       {
@@ -156,26 +180,18 @@ export function createDashboard(options: Options) {
     const current = sorts[field] || 'count-desc';
     return `<div class="ml-facet-sort"><button type="button" data-sort="${field}" aria-haspopup="menu" aria-expanded="false" aria-controls="ml-sort-${field}" aria-label="${tr('sort')}: ${label}"><span>${choices.find(([value]) => value === current)![1]}</span><i data-lucide="chevron-down"></i></button><div class="ml-sort-menu" id="ml-sort-${field}" role="menu" aria-label="${tr('sort')}: ${label}" hidden>${choices.map(([value, text]) => `<button type="button" role="menuitemradio" aria-checked="${current === value}" data-sort-option="${field}" data-sort-value="${value}" tabindex="-1"><span>${text}</span><i data-lucide="check"></i></button>`).join('')}</div></div>`;
   }
-  function compare(
+  const compare = (
     field: string,
     a: { count: number; label: string; code?: string },
     b: { count: number; label: string; code?: string },
-  ) {
-    const alphabetical = () =>
-      field === 'collector' || field === 'narrator'
-        ? comparePersonNames(a.label, b.label)
-        : a.label.localeCompare(b.label, lang(), { numeric: true });
-    switch (sorts[field] || 'count-desc') {
-      case 'name':
-        return alphabetical();
-      case 'code':
-        return (a.code || '').localeCompare(b.code || '', lang(), { numeric: true });
-      case 'count-asc':
-        return a.count - b.count || alphabetical();
-      default:
-        return b.count - a.count || alphabetical();
-    }
-  }
+  ) =>
+    compareFacets(
+      sorts[field] || 'count-desc',
+      field === 'collector' || field === 'narrator',
+      lang(),
+      a,
+      b,
+    );
   function rowButton(
     field: string,
     value: string,
@@ -194,10 +210,7 @@ export function createDashboard(options: Options) {
     const ordered = [...topics].sort((a, b) => a.id.localeCompare(b.id, lang(), { numeric: true }));
     const max = Math.max(...counts.values(), 1);
     const tone = (topic: Topic) => `ml-volume-${topics.indexOf(topic) % 3}`;
-    const percent = (count: number) =>
-      new Intl.NumberFormat(lang(), { maximumFractionDigits: 1 }).format(
-        total ? (count / total) * 100 : 0,
-      );
+    const percent = (count: number) => percentOf(count, total);
     const description = (topic: Topic, count: number) =>
       `${topic[lang()]}: ${count} ${lang() === 'de' ? tr('corpus') : tr('corpus').toLowerCase()} (${percent(count)}%)`;
     let angle = -Math.PI / 2;
@@ -262,8 +275,8 @@ export function createDashboard(options: Options) {
     const sorted = [...counts].sort((a, b) =>
       compare(
         field,
-        { count: a[1], label: a[0] === UNKNOWN ? tr('unknown') : a[0] },
-        { count: b[1], label: b[0] === UNKNOWN ? tr('unknown') : b[0] },
+        { count: a[1], label: a[0] === UNKNOWN ? tr('unknown') : named(field, a[0]) },
+        { count: b[1], label: b[0] === UNKNOWN ? tr('unknown') : named(field, b[0]) },
       ),
     );
     const entries = field === 'county' ? sorted.filter(([value]) => value !== UNKNOWN) : sorted;
@@ -275,8 +288,15 @@ export function createDashboard(options: Options) {
     const bars = shown
       .map(([value, count]) =>
         field === 'collector'
-          ? `<li><button type="button" class="ml-collector-bar ${filters[field] === value ? 'is-selected' : ''}" data-facet="${field}" data-value="${esc(value)}" aria-pressed="${filters[field] === value}" style="--bar-share:${(count / max) * 100}%"><span class="ml-collector-fill" aria-hidden="true"></span><span class="ml-collector-name">${esc(value === UNKNOWN ? tr('unknown') : value)}</span><b>${count}</b></button></li>`
-          : rowButton(field, value, value, count, max, filters[field] === value),
+          ? `<li><button type="button" class="ml-collector-bar ${filters[field] === value ? 'is-selected' : ''}" data-facet="${field}" data-value="${esc(value)}" aria-pressed="${filters[field] === value}" style="--bar-share:${(count / max) * 100}%"><span class="ml-collector-fill" aria-hidden="true"></span><span class="ml-collector-name">${esc(value === UNKNOWN ? tr('unknown') : named(field, value))}</span><b>${count}</b></button></li>`
+          : rowButton(
+              field,
+              value,
+              value === UNKNOWN ? tr('unknown') : named(field, value),
+              count,
+              max,
+              filters[field] === value,
+            ),
       )
       .join('');
     return `<section class="ml-dash-card ml-${field}-chart ${expanded ? 'is-expanded' : ''}">${chartHeading(label, sortControl(field, label))}${field === 'county' ? `<p class="ml-chart-subtitle">${tr('placesCaption')}</p>` : ''}<ol class="ml-facet-list ${field === 'collector' ? 'ml-collector-bars' : ''}">${bars}</ol>${field === 'county' ? `<button class="ml-undated-choice ${filters.county === UNKNOWN ? 'is-selected' : ''}" type="button" data-facet="county" data-value="${UNKNOWN}" aria-pressed="${filters.county === UNKNOWN}">${tr('unknownPlace')} <strong>${counts.get(UNKNOWN) || 0}</strong></button>` : ''}<div class="ml-chart-details"><button type="button" data-toggle-chart-list="${field}" aria-expanded="${expanded}"><i data-lucide="chevron-down"></i>${field === 'county' ? tr('allPlaces') : tr('allCollectors')} (${entries.length})</button></div></section>`;
@@ -291,7 +311,7 @@ export function createDashboard(options: Options) {
   function label(field: Filter, value: string) {
     if (value === UNKNOWN) return tr('unknown');
     if (field === 'translation') return tr(value as 'translated' | 'original');
-    return value;
+    return named(field, value);
   }
   function chips() {
     const choices: Array<{ field: string; value: string; label: string }> = [];
@@ -299,6 +319,18 @@ export function createDashboard(options: Options) {
       choices.push({ field: 'topic', value: scope.topic.id, label: scope.topic[lang()] });
     if (scope.type)
       choices.push({ field: 'type', value: key(scope.type), label: name(scope.type) });
+    if (section)
+      choices.push({
+        field: 'section',
+        value: section,
+        label: `${tr('sectionTag')}: ${sectionTitle(all, section, lang())}`,
+      });
+    if (recordSelection !== null)
+      choices.push({
+        field: 'selection',
+        value: '',
+        label: `${tr('selectionTag')} (${scopeRecordsToSelection(all, recordSelection).length.toLocaleString(lang())})`,
+      });
     for (const [field, value] of Object.entries(filters))
       choices.push({ field, value: value!, label: label(field as Filter, value!) });
     return `<div class="ml-dashboard-filters" aria-label="${tr('active')}">${choices.length ? choices.map((choice) => `<button type="button" data-remove-filter="${choice.field}" aria-label="${esc(tr('remove') + ': ' + choice.label)}">${esc(choice.label)}<i data-lucide="x"></i></button>`).join('') : ''}${choices.length ? `<button type="button" data-reset-stats class="ml-reset">${tr('reset')}<i data-lucide="rotate-ccw"></i></button>` : ''}</div>`;
@@ -324,7 +356,7 @@ export function createDashboard(options: Options) {
             .slice(0, previewSize)
             .map(
               (row) =>
-                `<li><small>${esc(row.sourceTextId)} · ${esc(row.typeLv)}</small><h4><a href="${base}teksti/${row.id}/" target="_blank" rel="noopener">${esc(textMode === 'de' ? row.titleDe || row.titleLv : row.titleLv)}</a></h4><p class="ml-preview-metadata">${esc([row.place, row.year, row.collector].filter(Boolean).join(' · '))}</p>${previewText(row)}<a class="ml-read-full icon-link" href="${base}teksti/${row.id}/" target="_blank" rel="noopener">${tr('read')}<i data-lucide="external-link"></i></a></li>`,
+                `<li><small>${esc(row.sourceTextId)} · ${esc(row.typeLv)}</small><h4><a href="${base}teksti/${row.id}/" target="_blank" rel="noopener">${esc(textMode === 'de' ? row.titleDe || row.titleLv : row.titleLv)}</a></h4><p class="ml-preview-metadata">${esc([named('county', row.county), row.year, named('collector', row.collector)].filter(Boolean).join(' · '))}</p>${previewText(row)}<a class="ml-read-full icon-link" href="${base}teksti/${row.id}/" target="_blank" rel="noopener">${tr('read')}<i data-lucide="external-link"></i></a></li>`,
             )
             .join(
               '',
@@ -335,19 +367,32 @@ export function createDashboard(options: Options) {
   // Rebuilds the whole tab from the current filters.
   function render(nextScope: Scope = scope) {
     hideTooltip();
+    // The lists of a card scroll on their own: when only the filters change, each one stays where it was.
+    const listKey = (list: Element) => list.closest('.ml-dash-card')?.classList[1];
+    const scrolls = new Map(
+      scope === nextScope
+        ? [...root.querySelectorAll('.ml-facet-list')].map((list) => [
+            listKey(list),
+            list.scrollTop,
+          ])
+        : [],
+    );
     if (scope.topic !== nextScope.topic) typeQuery = '';
     if (scope.topic !== nextScope.topic || scope.type !== nextScope.type) previewSize = 12;
     scope = nextScope;
     const rows = cohort();
     const selectedRows = resultRows();
     root.innerHTML = `<div class="ml-research-dashboard ${panelOpen ? 'has-text-panel' : ''}"><div class="ml-dashboard-canvas"><header class="ml-research-heading"><div><h2 id="ml-dashboard-title" class="${root.closest('.ml-data-page') ? 'sr-only' : ''}" tabindex="-1">${tr('title')}</h2><p>${tr('hint')}</p></div><div class="ml-research-actions"><button type="button" data-export-stats ${!rows.length ? 'disabled' : ''}><i data-lucide="download"></i>${tr('csv')}</button><button type="button" data-share-stats aria-label="${tr('share')}" data-tooltip="${tr('share')}"><i data-lucide="link"></i></button><button type="button" data-toggle-texts class="ml-show-texts" aria-expanded="${panelOpen}"><i data-lucide="list"></i><span>${tr('texts')}</span><b>${selectedRows.length}</b></button></div></header><p id="ml-stats-status" role="status"></p>${chips()}${metrics(rows)}<div class="ml-research-grid">${topicsChart()}${namedChart('collector', tr('collectors'))}${typesChart()}${namedChart('county', tr('counties'))}${translationChart()}</div>${!rows.length ? `<div class="ml-zero-state" role="status"><strong>${tr('noRecords')}</strong><p>${tr('emptyHint')}</p><button type="button" data-reset-stats>${tr('reset')}</button></div>` : ''}</div>${textPanel(selectedRows)}</div>`;
+    root
+      .querySelectorAll('.ml-facet-list')
+      .forEach((list) => (list.scrollTop = scrolls.get(listKey(list)) || 0));
     const modal =
       panelOpen &&
       document.getElementById('ml-dashboard')?.hidden === false &&
       matchMedia('(max-width:950px)').matches;
     document
       .querySelectorAll<HTMLElement>(
-        '.ml-dashboard-canvas,.site-header,.ml-hero,.ml-view-switch,.ml-method,.site-footer',
+        '.ml-dashboard-canvas,.site-header,.ml-hero,.data-overview-tabs,.data-help-footer,.site-footer,.skip-link',
       )
       .forEach((element) => (element.inert = modal));
     document.body.classList.toggle('ml-panel-visible', modal);
@@ -392,7 +437,9 @@ export function createDashboard(options: Options) {
       options.scopeChange(scope.topic, undefined);
       return;
     }
-    delete filters[field as Filter];
+    if (field === 'section') section = '';
+    else if (field === 'selection') recordSelection = null;
+    else delete filters[field as Filter];
     update();
   }
   function closeSortMenus() {
@@ -497,22 +544,42 @@ export function createDashboard(options: Options) {
     if (button.dataset.facet) {
       const field = button.dataset.facet,
         value = button.dataset.value!;
+      // The pressed control is replaced by a new one: the focus goes to the one of the same kind in the same card.
+      const card = button.closest('.ml-dash-card')?.className,
+        kind = button.classList[0];
       toggle(field, value);
-      root
-        .querySelector<HTMLElement>(
+      const matches = [
+        ...root.querySelectorAll<HTMLElement>(
           `[data-facet="${CSS.escape(field)}"][data-value="${CSS.escape(value)}"]`,
-        )
-        ?.focus({ preventScroll: true });
+        ),
+      ];
+      (
+        matches.find(
+          (el) => el.classList[0] === kind && el.closest('.ml-dash-card')?.className === card,
+        ) || matches[0]
+      )?.focus({ preventScroll: true });
       return;
     }
     if (button.dataset.removeFilter) {
+      // The chip is gone: the focus goes to the chip that took its place, or to the text button.
+      const index = [...root.querySelectorAll('[data-remove-filter]')].indexOf(button);
       remove(button.dataset.removeFilter);
+      const chips = root.querySelectorAll<HTMLElement>('[data-remove-filter]');
+      (
+        chips[Math.min(index, chips.length - 1)] ||
+        root.querySelector<HTMLElement>('[data-toggle-texts]')
+      )?.focus({
+        preventScroll: true,
+      });
       return;
     }
     if (button.hasAttribute('data-reset-stats')) {
       filters = {};
       typeQuery = '';
+      section = '';
+      recordSelection = null;
       options.scopeChange(undefined, undefined);
+      root.querySelector<HTMLElement>('#ml-dashboard-title')?.focus({ preventScroll: true });
       return;
     }
     if (button.hasAttribute('data-toggle-texts') || button.hasAttribute('data-close-texts')) {
@@ -528,6 +595,7 @@ export function createDashboard(options: Options) {
     }
     if (button.dataset.previewMode) {
       textMode = button.dataset.previewMode;
+      writeStored('teikas-content-mode', textMode);
       render();
       root
         .querySelector<HTMLElement>(`[data-preview-mode="${textMode}"]`)
@@ -535,11 +603,14 @@ export function createDashboard(options: Options) {
       return;
     }
     if (button.hasAttribute('data-more-texts')) {
-      const scroll = root.querySelector('.ml-preview-scroll')?.scrollTop || 0;
+      const scroll = root.querySelector('.ml-preview-scroll')?.scrollTop || 0,
+        shown = previewSize;
       previewSize += 12;
       render();
       const panel = root.querySelector('.ml-preview-scroll');
       if (panel) panel.scrollTop = scroll;
+      // The button is gone: the keyboard continues at the first text that was added.
+      root.querySelector<HTMLElement>(`.ml-text-panel li:nth-child(${shown + 1}) a`)?.focus();
       return;
     }
     if (button.hasAttribute('data-share-stats')) {
@@ -551,54 +622,20 @@ export function createDashboard(options: Options) {
       }
       return;
     }
+    // CSV of the selected tales: the same file as on the Network tab (lib/legend-csv.ts). It is
+    // made from the rows of the Network tab, which know more about every tale (the ids of place,
+    // collector, narrator and source, the metadata line); they are read only now.
     if (button.hasAttribute('data-export-stats')) {
-      const rows = resultRows(),
-        columns = [
-          'source_id',
-          'record_id',
-          'chapter_id',
-          'chapter_lv',
-          'chapter_de',
-          'topic',
-          'title_lv',
-          'title_de',
-          'place_name',
-          'place',
-          'collector',
-          'narrator',
-          'record_or_source_year',
-          'german_translation',
-          'archive_signature',
-          'source_url',
-          'record_url',
-        ];
-      const cell = (value: unknown) => {
-        const text = String(value ?? '');
-        return `"${(/^[=+@\-\t\r]/.test(text) ? "'" + text : text).replace(/"/g, '""')}"`;
-      };
-      const values = rows.map((row: Row) => [
-        row.sourceTextId,
-        row.id,
-        row.typeId,
-        row.typeLv,
-        row.typeDe,
-        row.topic,
-        row.titleLv,
-        row.titleDe,
-        row.county,
-        row.place,
-        row.collector,
-        row.narrator,
-        row.year,
-        row.translated,
-        row.archiveSignature,
-        row.sourceUrl,
-        new URL(`${base}teksti/${row.id}/`, location.origin).href,
-      ]);
-      const blob = new Blob(
-        ['\uFEFF' + [columns, ...values].map((row) => row.map(cell).join(',')).join('\r\n')],
-        { type: 'text/csv;charset=utf-8' },
+      const payload = JSON.parse(document.getElementById('ml-data')!.textContent!),
+        byId = new Map<string, LegendCsvRow>(
+          flattenTypes(payload.types).map((row: LegendCsvRow) => [row.id, row]),
+        );
+      const csv = legendCsv(
+        resultRows().flatMap((row: Row) => byId.get(row.id) || []),
+        (field, value) => payload.metadataLabels[field]?.[value] || value,
+        (id) => new URL(`${base}teksti/${id}/`, location.origin).href,
       );
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
       const href = URL.createObjectURL(blob),
         link = document.createElement('a');
       link.href = href;

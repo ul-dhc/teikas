@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { flattenTypes, selectionLink, UNKNOWN } from '../src/network/statistics.js';
+import { flattenTypes, selectionLink, UNKNOWN } from '../src/lib/statistics.js';
+import { decodeSelection, readSelection } from '../src/lib/selection.js';
 import {
   buildRelationships,
   buildFreeNetwork,
@@ -14,7 +15,6 @@ import {
   selectionNodeIds,
 } from '../src/network/network-data.js';
 import { layoutNetwork, nodeRadius } from '../src/network/network-layout.js';
-import { decodeSelection } from '../src/lib/selection.js';
 const html = readFileSync(new URL('../build/dati/index.html', import.meta.url), 'utf8');
 const payload = JSON.parse(html.match(/<script[^>]*id="ml-data"[^>]*>([\s\S]*?)<\/script>/)[1]);
 const rows = flattenTypes(payload.types);
@@ -94,9 +94,41 @@ test('node limit, source categories and explorer URLs preserve exact selection',
   const link = new URL(selectionLink('/teikas/', selection), 'http://localhost');
   assert.equal(link.pathname, '/teikas/teksti/');
   assert.deepEqual(
-    decodeSelection(link.searchParams.get('selection'), rows).sort(),
+    decodeSelection(readSelection(link), rows).sort(),
     selection.map((r) => r.id).sort(),
   );
+});
+
+test('text links from the network use the compact selection codec', () => {
+  for (const selection of [
+    rows,
+    rows.filter((r) => r.topic === '13'),
+    rows.filter((r) => r.collector === rows.find((r) => r.collector).collector),
+  ]) {
+    const link = selectionLink('/teikas/', selection);
+    assert.deepEqual(
+      decodeSelection(readSelection(new URL(link, 'http://localhost')), rows).sort(),
+      selection.map((r) => r.id).sort(),
+    );
+  }
+  assert.ok(selectionLink('/teikas/', rows).length < 8000);
+});
+test('every page script builds selection links with the shared helper', () => {
+  for (const file of [
+    'src/lib/statistics.js',
+    'src/pages/teksti/index.astro',
+    'src/scripts/legend-exploration.ts',
+    'src/map/main.ts',
+  ]) {
+    const source = readFileSync(new URL('../' + file, import.meta.url), 'utf8');
+    assert.deepEqual(
+      source.match(
+        /selection=\$\{|\bselection['"]?\s*[:,][^;}]{0,80}(?:\.join\(|encodeSelection)/g,
+      ),
+      null,
+      file,
+    );
+  }
 });
 
 test('single-category sizes use distinct connections to hidden metadata, not visible degree or duplicate records', () => {
@@ -226,4 +258,30 @@ test('a crowded network keeps the original force layout', () => {
     [nodeId('collector', 'collector-0812'), 773.4, 97.98],
     [nodeId('county', 'place-0390'), 546.2, 55.89],
   ]);
+});
+
+test('missing metadata does not set the scale of node sizes', () => {
+  const sizes = nodeConnectionSizes(rows);
+  for (const field of ['collector', 'narrator', 'place']) {
+    const shares = [...sizes].filter(([id]) => JSON.parse(id)[0] === field);
+    assert.equal(sizes.get(nodeId(field, UNKNOWN)).connectionShare, 0, field);
+    assert.equal(Math.max(...shares.map(([, size]) => size.connectionShare)), 1, field);
+  }
+});
+test('every copy-link button of the network and the overview has a handler', () => {
+  const views = {
+    network: ['network.ts', 'dashboard.ts', 'copy.ts'],
+    'ml-index': ['dashboard.ts', 'dashboard-copy.ts'],
+  };
+  for (const [view, files] of Object.entries(views)) {
+    const source = files
+      .map((file) => readFileSync(new URL(`../src/${view}/${file}`, import.meta.url), 'utf8'))
+      .join('');
+    const buttons = [
+      ...source.matchAll(/(?:<button[^>]*?\s|toolButton\(')(data-(?:copy|share)-stats)/g),
+    ];
+    assert.ok(buttons.length > 0, view);
+    for (const [, name] of buttons)
+      assert.ok(source.includes(`hasAttribute('${name}')`), `${view}: ${name}`);
+  }
 });

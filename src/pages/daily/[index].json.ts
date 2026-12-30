@@ -12,6 +12,5 @@ export const GET: APIRoute = ({ props }) =>
   new Response(JSON.stringify(props.record), {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'public, max-age=31536000, immutable',
     },
   });

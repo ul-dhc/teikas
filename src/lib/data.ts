@@ -2,6 +2,7 @@
 // when the site is built. Almost every page takes its data from here.
 import { normalizeDisplayDashes } from './typography.js';
 import { formatPersonName } from './person-names.js';
+import { joinLabelParts, yearInMetadata } from './citation.js';
 import legendsRaw from '../../teikas_json/legends.json';
 import collectorsRaw from '../../teikas_json/collectors.json';
 import narratorsRaw from '../../teikas_json/narrators.json';
@@ -124,9 +125,13 @@ export function resolveLegend(legend: Legend) {
 
 export function sourceLabel(source: Source): string {
   return (
-    [source.authorsRaw, source.title, source.publicationPlace, source.publisher, source.year]
-      .filter(Boolean)
-      .join('. ') ||
+    joinLabelParts([
+      source.authorsRaw,
+      source.title,
+      source.publicationPlace,
+      source.publisher,
+      source.year,
+    ]) ||
     source.originalLabel ||
     source.code ||
     'Nav norādīts'
@@ -135,8 +140,8 @@ export function sourceLabel(source: Source): string {
 
 // Year of recording: from the tale's own metadata, otherwise from its source.
 export function legendYear(legend: Legend): string {
-  const match = legend.originalMetadata?.match(/\b(1[6-9]\d{2}|20\d{2})\b/);
-  if (match) return match[1];
+  const year = yearInMetadata(legend.originalMetadata);
+  if (year) return year;
   const relation = (linksByLegend.get(legend.id) ?? [])
     .map((link) => sourcesById.get(link.sourceId))
     .find((source) => source?.year);
@@ -147,6 +152,10 @@ export function displayPersonName(person: Person | null | undefined): string {
   const name = person?.fullName?.trim() ?? '';
   return /^(nezināms|unknown|unbekannt)$/iu.test(name) ? '' : formatPersonName(name);
 }
+
+// The source form "Surname, Name" for sorting and search; empty for the placeholder of an unknown person.
+export const catalogueName = (person: Person | null | undefined): string =>
+  displayPersonName(person) ? person!.fullName : '';
 
 function excerpt(value: string | null, length = 420): string {
   if (!value) return '';
@@ -168,8 +177,8 @@ export const browseRecords = legends.map((legend) => ({
   place: legend.placeId ? (placesById.get(legend.placeId)?.name ?? '') : '',
   collector: displayPersonName(collectorsById.get(legend.collectorId)),
   narrator: legend.narratorId ? displayPersonName(narratorsById.get(legend.narratorId)) : '',
-  collectorSort: collectorsById.get(legend.collectorId)?.fullName ?? '',
-  narratorSort: legend.narratorId ? (narratorsById.get(legend.narratorId)?.fullName ?? '') : '',
+  collectorSort: catalogueName(collectorsById.get(legend.collectorId)),
+  narratorSort: legend.narratorId ? catalogueName(narratorsById.get(legend.narratorId)) : '',
   year: legendYear(legend),
   excerptLv: excerpt(legend.text.lv),
   excerptDe: excerpt(legend.text.de),

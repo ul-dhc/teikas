@@ -9,9 +9,11 @@ const source = compactCode(
 );
 
 test('a click on a tale title is left to the browser', () => {
+  assert.match(source, /target\.closest\('\[data-pin\],\[data-title-link\],[^']*'\)\)return;/);
+  // Selecting text inside the card does not fold it either.
   assert.match(
     source,
-    /target\.closest\('\[data-pin\],\[data-title-link\],[^']*'\)\)return;activate\(\)/,
+    /!selection\.isCollapsed&&card\.contains\(selection\.anchorNode\)\)return;activate\(\)/,
   );
   assert.doesNotMatch(source, /data-title-link\]'\)\)event\.preventDefault/);
 });

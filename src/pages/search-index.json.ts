@@ -1,7 +1,7 @@
 // Full texts and searchable metadata of all tales (search-index.json). The list of texts loads
 // it only when somebody searches.
 import type { APIRoute } from 'astro';
-import { legends, resolveLegend, sourceLabel, legendYear } from '../lib/data';
+import { legends, resolveLegend, sourceLabel, legendYear, catalogueName } from '../lib/data';
 import { createSearchMetadata } from '../lib/search';
 
 export const GET: APIRoute = () =>
@@ -15,8 +15,8 @@ export const GET: APIRoute = () =>
           lv: legend.text.lv ?? '',
           de: legend.text.de ?? '',
           metadata: createSearchMetadata(legend, [
-            collector?.fullName,
-            narrator?.fullName,
+            catalogueName(collector),
+            catalogueName(narrator),
             place?.name,
             legendYear(legend),
             ...[...primarySources, ...secondarySources].flatMap(({ source, relation }) => [
@@ -31,7 +31,6 @@ export const GET: APIRoute = () =>
     {
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': 'public, max-age=31536000, immutable',
       },
     },
   );

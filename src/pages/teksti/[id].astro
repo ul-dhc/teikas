@@ -142,7 +142,7 @@ const parallelShareText = [
 >
   <article class="detail">
     <div class="detail-top">
-      <a class="back-link icon-link" href={`${base}teksti/`} data-back>
+      <a class="back-link icon-link" href={`${base}teksti/`} data-back data-i18n="common.back">
         <i data-lucide="arrow-left"></i> Atpakaļ
       </a>
       <div class="detail-actions">
@@ -152,8 +152,8 @@ const parallelShareText = [
             href={action.href}
             aria-label={action.label}
             data-tooltip={action.label}
-            data-i18n-ariaLabel={action.key}
-            data-i18n-dataTooltip={action.key}
+            data-i18n-aria-label={action.key}
+            data-i18n-data-tooltip={action.key}
           >
             <i data-lucide={action.icon} aria-hidden="true"></i>
           </a>
@@ -174,6 +174,8 @@ const parallelShareText = [
           data-copy-link={publicUrl}
           aria-label="Kopēt saiti"
           data-tooltip="Kopēt saiti"
+          data-i18n-aria-label="detail.copyLink"
+          data-i18n-data-tooltip="detail.copyLink"
         >
           <i data-lucide="link"></i>
         </button>
@@ -186,6 +188,8 @@ const parallelShareText = [
           data-copy-parallel={parallelShareText}
           aria-label="Kopēt teiku"
           data-tooltip="Kopēt teiku"
+          data-i18n-aria-label="detail.copy"
+          data-i18n-data-tooltip="detail.copy"
         >
           <i data-lucide="copy"></i>
         </button>
@@ -198,6 +202,8 @@ const parallelShareText = [
             aria-controls="citation-panel"
             aria-label="Citēt teiku"
             data-tooltip="Citēt teiku"
+            data-i18n-aria-label="detail.cite"
+            data-i18n-data-tooltip="detail.cite"
           >
             <i data-lucide="quote"></i>
           </button>
@@ -217,6 +223,7 @@ const parallelShareText = [
                 class="citation-close"
                 data-citation-close
                 aria-label="Aizvērt citēšanu"
+                data-i18n-aria-label="detail.closeCitation"
               >
                 <i data-lucide="x"></i>
               </button>
@@ -249,14 +256,19 @@ const parallelShareText = [
         </h1>
       </div>
     </header>
-    <div class="mode-tabs" role="tablist" aria-label="Šīs teikas valodas skats">
-      <button role="tab" data-mode="lv">
+    <div
+      class="mode-tabs"
+      role="tablist"
+      aria-label="Šīs teikas valodas skats"
+      data-i18n-aria-label="detail.languageView"
+    >
+      <button role="tab" data-mode="lv" data-i18n="detail.lv">
         Latviski
       </button>
       <button role="tab" data-mode="de">
         Deutsch
       </button>
-      <button role="tab" data-mode="parallel">
+      <button role="tab" data-mode="parallel" data-i18n="detail.parallel">
         Paralēli
       </button>
     </div>
@@ -298,7 +310,7 @@ const parallelShareText = [
                   <div class="metadata-row">
                     <dt data-i18n={key || undefined}>{label}</dt>
                     <dd>
-                      {value}
+                      <span data-i18n-skip>{value}</span>
                       {key === 'meta.narrator' && (
                         <PersonAuthorityLinks personId={data.narrator?.id} />
                       )}
@@ -350,12 +362,16 @@ const parallelShareText = [
                 <dl>
                   <div class="metadata-row">
                     <dt data-i18n="meta.volume">Sējums</dt>
-                    <dd>{legend.volume}. sējums</dd>
+                    <dd data-volume-label={legend.volume}>{legend.volume}. sējums</dd>
                   </div>
                   <div class="metadata-row">
                     <dt data-i18n="meta.theme">Tēma</dt>
                     <dd>
-                      {legend.chapter.lv || 'Nav norādīts'}
+                      {legend.chapter.lv ? (
+                        <span data-i18n-skip>{legend.chapter.lv}</span>
+                      ) : (
+                        'Nav norādīts'
+                      )}
                       {legend.chapter.de && (
                         <small lang="de">
                           <br />
@@ -406,16 +422,20 @@ const parallelShareText = [
           </details>
         </aside>
         {(legend.comments || legend.notes) && (
-          <aside class="editorial" aria-label="Redakcionālā informācija">
+          <aside
+            class="editorial"
+            aria-label="Redakcionālā informācija"
+            data-i18n-aria-label="detail.editorialInfo"
+          >
             {legend.comments && (
               <details>
-                <summary>Redaktora komentārs</summary>
+                <summary data-i18n="detail.comments">Redaktora komentārs</summary>
                 <p>{legend.comments}</p>
               </details>
             )}
             {legend.notes && (
               <details>
-                <summary>Redakcionālās piezīmes</summary>
+                <summary data-i18n="detail.notes">Redakcionālās piezīmes</summary>
                 <p>{legend.notes}</p>
               </details>
             )}
@@ -424,6 +444,7 @@ const parallelShareText = [
         <nav
           class="prev-next"
           aria-label="Blakus teikas"
+          data-i18n-aria-label="detail.neighbours"
           data-prev-next
           data-current-id={legend.id}
         >
@@ -433,7 +454,8 @@ const parallelShareText = [
             hidden={!previous}
           >
             <span class="nav-direction">
-              <i data-lucide="arrow-left"></i> Iepriekšējā teika
+              <i data-lucide="arrow-left"></i>{' '}
+              <span data-i18n="detail.previous">Iepriekšējā teika</span>
             </span>
             <span class="legend-nav-title">
               {previous ? previous.title.lv || previous.title.de || previous.id : ''}
@@ -441,7 +463,7 @@ const parallelShareText = [
           </a>
           <a href={next ? `${base}teksti/${next.id}/` : '#'} data-next hidden={!next}>
             <span class="nav-direction">
-              Nākamā teika <i data-lucide="arrow-right"></i>
+              <span data-i18n="detail.next">Nākamā teika</span> <i data-lucide="arrow-right"></i>
             </span>
             <span class="legend-nav-title">
               {next ? next.title.lv || next.title.de || next.id : ''}
@@ -452,7 +474,10 @@ const parallelShareText = [
     </div>
   </article>
   <script>
-    import { canStepBack, markFirstEntry } from '../../lib/back-link.js';
+    import { installBackLink, markFirstEntry } from '../../lib/back-link.js';
+    import { readStoredIds, writeStored } from '../../lib/storage.js';
+    import { followResults, openedFromResults, readResults } from '../../lib/result-list.js';
+    import { copyText } from '../../lib/copy-text';
     // Remembers whether this is the first page of the browser tab; "Atpakaļ" needs it.
     markFirstEntry(history);
     const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-mode]')],
@@ -485,7 +510,7 @@ const parallelShareText = [
     function setMode(mode: string, updateHash = false) {
       currentMode = mode;
       document.documentElement.dataset.contentMode = mode;
-      localStorage.setItem('teikas-content-mode', mode);
+      writeStored('teikas-content-mode', mode);
       tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.mode === mode)));
       panels.forEach((p) => (p.hidden = mode !== 'parallel' && p.dataset.lang !== mode));
       titles.forEach((t) => (t.hidden = mode !== 'parallel' && t.dataset.titleLang !== mode));
@@ -506,33 +531,21 @@ const parallelShareText = [
     setMode(modeFromHash() || document.documentElement.dataset.contentMode || 'parallel');
     window.addEventListener('hashchange', () => {
       const hashMode = modeFromHash();
-      if (hashMode) setMode(hashMode);
+      if (!hashMode) return;
+      setMode(hashMode);
+      syncNeighbours();
     });
-    window.addEventListener('content-mode-change', (event) =>
-      setMode((event as CustomEvent).detail),
-    );
     // ---- Copying, sharing, pinning, citation ----
-    async function copyText(text: string) {
-      try {
-        await navigator.clipboard.writeText(text);
-      } catch {
-        const area = document.createElement('textarea');
-        area.value = text;
-        area.style.position = 'fixed';
-        area.style.opacity = '0';
-        document.body.append(area);
-        area.select();
-        document.execCommand('copy');
-        area.remove();
-      }
-    }
-    function showCopied(button: HTMLButtonElement, restoreIcon = 'copy') {
+    const teikasT = (key: string, values?: Record<string, string | number>) =>
+      (window as any).teikasT?.(key, values) || key;
+    // Shows on the button whether the text reached the clipboard.
+    function showCopied(button: HTMLButtonElement, copied: boolean, restoreIcon = 'copy') {
       const icon = button.querySelector<HTMLElement>('[data-lucide]')!,
         label = button.querySelector<HTMLElement>('span'),
         oldLabel = label?.textContent || '';
-      button.classList.add('copied');
-      icon.dataset.lucide = 'check';
-      if (label) label.textContent = 'Nokopēts';
+      button.classList.toggle('copied', copied);
+      icon.dataset.lucide = copied ? 'check' : 'x';
+      if (label) label.textContent = teikasT(copied ? 'daily.copied' : 'browser.copyFailed');
       (window as any).renderLucideIcons?.();
       setTimeout(() => {
         button.classList.remove('copied');
@@ -551,30 +564,22 @@ const parallelShareText = [
               : currentMode === 'de'
                 ? button.dataset.copyDe
                 : button.dataset.copyParallel,
-          tr = (key: string) => (window as any).teikasT?.(key) || key;
-        await copyText(text || '');
-        button.setAttribute('aria-label', tr('detail.copied'));
-        showCopied(button);
-        setTimeout(() => button.setAttribute('aria-label', tr('detail.copy')), 1800);
+          copied = await copyText(text || '');
+        button.setAttribute('aria-label', teikasT(copied ? 'detail.copied' : 'browser.copyFailed'));
+        showCopied(button, copied);
+        setTimeout(() => button.setAttribute('aria-label', teikasT('detail.copy')), 1800);
       });
     document
       .querySelector<HTMLButtonElement>('[data-copy-link]')
       ?.addEventListener('click', async (event) => {
         const button = event.currentTarget as HTMLButtonElement,
-          tr = (key: string) => (window as any).teikasT?.(key) || key;
-        await copyText(button.dataset.copyLink || location.href);
-        button.setAttribute('aria-label', tr('detail.copied'));
-        showCopied(button, 'link');
-        setTimeout(() => button.setAttribute('aria-label', tr('detail.copyLink')), 1800);
+          copied = await copyText(button.dataset.copyLink || location.href);
+        button.setAttribute('aria-label', teikasT(copied ? 'detail.copied' : 'browser.copyFailed'));
+        showCopied(button, copied, 'link');
+        setTimeout(() => button.setAttribute('aria-label', teikasT('detail.copyLink')), 1800);
       });
     const detailPin = document.querySelector<HTMLButtonElement>('[data-detail-pin]')!;
-    const readPins = () => {
-      try {
-        return new Set<string>(JSON.parse(localStorage.getItem('teikas-pins') || '[]'));
-      } catch {
-        return new Set<string>();
-      }
-    };
+    const readPins = () => readStoredIds('teikas-pins');
     const syncDetailPin = () => {
       const pinned = readPins().has(detailPin.dataset.detailPin!);
       detailPin.setAttribute('aria-pressed', String(pinned));
@@ -588,14 +593,24 @@ const parallelShareText = [
       const pins = readPins(),
         id = detailPin.dataset.detailPin!;
       pins.has(id) ? pins.delete(id) : pins.add(id);
-      localStorage.setItem('teikas-pins', JSON.stringify([...pins]));
+      writeStored('teikas-pins', JSON.stringify([...pins]));
       syncDetailPin();
     });
+    // The volume is a number in the data and a word in the interface: "15. sējums", "Volume 15".
+    const volumeLabel = document.querySelector<HTMLElement>('[data-volume-label]');
+    const syncVolumeLabel = () => {
+      if (volumeLabel)
+        volumeLabel.textContent = teikasT('browser.volumeTag', {
+          value: volumeLabel.dataset.volumeLabel!,
+        });
+    };
     window.addEventListener('ui-language-change', syncDetailPin);
+    window.addEventListener('ui-language-change', syncVolumeLabel);
     window.addEventListener('storage', (event) => {
       if (event.key === 'teikas-pins') syncDetailPin();
     });
     syncDetailPin();
+    syncVolumeLabel();
     const citationToggle = document.querySelector<HTMLButtonElement>('[data-citation-toggle]')!,
       citationPanel = document.querySelector<HTMLElement>('[data-citation-panel]')!;
     const setCitationOpen = (open: boolean) => {
@@ -611,8 +626,7 @@ const parallelShareText = [
       ?.addEventListener('click', () => setCitationOpen(false));
     document.querySelectorAll<HTMLButtonElement>('[data-citation-copy]').forEach((button) =>
       button.addEventListener('click', async () => {
-        await copyText(button.dataset.citationCopy || '');
-        showCopied(button);
+        showCopied(button, await copyText(button.dataset.citationCopy || ''));
       }),
     );
     citationPanel.addEventListener('click', (event) => event.stopPropagation());
@@ -620,24 +634,13 @@ const parallelShareText = [
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') setCitationOpen(false);
     });
-    document.querySelector<HTMLAnchorElement>('[data-back]')?.addEventListener('click', (e) => {
-      if (canStepBack(document.referrer, location.origin, history.state)) {
-        e.preventDefault();
-        history.back();
-      }
-    });
+    installBackLink(import.meta.env.BASE_URL);
     type BrowseNeighbour = { id: string; titleLv: string; titleDe: string };
     const neighbourNav = document.querySelector<HTMLElement>('[data-prev-next]');
     // ---- Previous and next tale in the order of the list the visitor came from ----
-    const browseNeighbours = (() => {
-      try {
-        return JSON.parse(
-          sessionStorage.getItem('teikas-browse-results') || '[]',
-        ) as BrowseNeighbour[];
-      } catch {
-        return [] as BrowseNeighbour[];
-      }
-    })();
+    const browseNeighbours = openedFromResults(neighbourNav?.dataset.currentId || '')
+      ? (readResults() as BrowseNeighbour[])
+      : [];
     const neighbourIndex = browseNeighbours.findIndex(
       (item) => item.id === neighbourNav?.dataset.currentId,
     );
@@ -654,6 +657,17 @@ const parallelShareText = [
       const title = anchor.querySelector<HTMLElement>('.legend-nav-title');
       if (title) title.textContent = neighbourTitle(item);
     };
+    if (neighbourIndex >= 0)
+      for (const [selector, key] of [
+        ['[data-previous]', 'detail.previousResult'],
+        ['[data-next]', 'detail.nextResult'],
+      ]) {
+        const anchor = neighbourNav!.querySelector<HTMLAnchorElement>(selector)!,
+          label = anchor.querySelector<HTMLElement>('[data-i18n]')!;
+        label.dataset.i18n = key;
+        label.textContent = (window as any).teikasT?.(key) || key;
+        anchor.addEventListener('click', () => followResults(anchor.pathname.split('/').at(-2)!));
+      }
     const syncNeighbours = () => {
       if (neighbourIndex < 0) return;
       setNeighbour('[data-previous]', browseNeighbours[neighbourIndex - 1]);
@@ -661,7 +675,6 @@ const parallelShareText = [
     };
     syncNeighbours();
     tabs.forEach((tab) => tab.addEventListener('click', syncNeighbours));
-    window.addEventListener('content-mode-change', syncNeighbours);
     const info = document.querySelector<HTMLDetailsElement>('[data-information]')!,
       mobile = matchMedia('(max-width: 850px)');
     const arrangeInfo = (event: MediaQueryList | MediaQueryListEvent) => {

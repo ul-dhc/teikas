@@ -48,6 +48,7 @@ export const networkCopy = {
     textSize: 'Teksta izmērs',
     fit: 'Ietilpināt skatā',
     zoomIn: 'Tuvināt',
+    zoom: 'Mērogs',
     zoomOut: 'Attālināt',
     fullscreen: 'Pilnekrāns',
     exitFullscreen: 'Iziet no pilnekrāna',
@@ -102,6 +103,7 @@ export const networkCopy = {
     textSize: 'Textgröße',
     fit: 'Ansicht einpassen',
     zoomIn: 'Vergrößern',
+    zoom: 'Zoom',
     zoomOut: 'Verkleinern',
     fullscreen: 'Vollbild',
     exitFullscreen: 'Vollbild verlassen',
@@ -156,6 +158,7 @@ export const networkCopy = {
     textSize: 'Text size',
     fit: 'Fit view',
     zoomIn: 'Zoom in',
+    zoom: 'Zoom',
     zoomOut: 'Zoom out',
     fullscreen: 'Fullscreen',
     exitFullscreen: 'Exit fullscreen',
@@ -213,9 +216,6 @@ export const settingsCopy = {
     defaults: 'Atiestatīt vizuālos iestatījumus',
     show: 'Rādīt tīklā',
     place: 'Avoti',
-    year: 'Gadi',
-    translated: 'Tulkojums',
-    untranslated: 'Nav tulkojuma',
     motionHelp: 'Kustība darbojas brīvajā izkārtojumā. Statiskais režīms aptur kustību un efektus.',
     freeHelp:
       'Kategorijas savienotas, ja tās sastopamas vienā teikā. Biezākas līnijas nozīmē vairāk teiku. Pēc noklusējuma savienotas vietas, pierakstītāji, tēmas un sējumi. Vari pievienot teicējus un avotus.',
@@ -242,9 +242,6 @@ export const settingsCopy = {
     defaults: 'Visuelle Einstellungen zurücksetzen',
     show: 'Im Netzwerk anzeigen',
     place: 'Quellen',
-    year: 'Jahre',
-    translated: 'Übersetzung',
-    untranslated: 'Nicht übersetzt',
     motionHelp: 'Bewegung wirkt im freien Layout. Statisch pausiert Bewegung und Effekte.',
     freeHelp:
       'Kategorien sind verbunden, wenn sie in derselben Sage vorkommen. Dickere Linien bedeuten mehr Sagen. Standardmäßig sind Orte, Sammler, Themen und Bände verbunden. Erzähler und Quellen können ergänzt werden.',
@@ -271,9 +268,6 @@ export const settingsCopy = {
     defaults: 'Reset visual settings',
     show: 'Show in network',
     place: 'Sources',
-    year: 'Years',
-    translated: 'Translation',
-    untranslated: 'Not translated',
     motionHelp: 'Movement acts in Free layout. Static pauses movement and effects.',
     freeHelp:
       'Categories connect when they occur in the same legend. Thicker lines represent more legends. Places, collectors, themes and volumes are connected by default. Add narrators or sources to explore further.',
@@ -308,6 +302,8 @@ export const dashboardCopy = {
     preview: 'Priekšskatījums',
     unavailable: 'Vācu tulkojuma nav',
     active: 'Aktīvie filtri',
+    sectionTag: 'Apakšnodaļa',
+    selectionTag: 'Teiku atlase',
     textLanguage: 'Tekstu valoda',
   },
   de: {
@@ -337,6 +333,8 @@ export const dashboardCopy = {
     preview: 'Vorschau',
     unavailable: 'Keine deutsche Übersetzung',
     active: 'Aktive Filter',
+    sectionTag: 'Unterkapitel',
+    selectionTag: 'Sagenauswahl',
     textLanguage: 'Textsprache',
   },
   en: {
@@ -358,7 +356,7 @@ export const dashboardCopy = {
     noRecords: 'No legends in this selection',
     emptyHint: 'Remove one or more filters to find legends.',
     sideTitle: 'Selected texts',
-    sideHint: 'This set follows the statistics filters.',
+    sideHint: 'This set follows the active filters and the network selection.',
     openExplorer: 'Open the whole selection in legend explorer',
     read: 'Read full legend',
     close: 'Close text panel',
@@ -366,11 +364,15 @@ export const dashboardCopy = {
     preview: 'Preview',
     unavailable: 'No German translation available',
     active: 'Active filters',
+    sectionTag: 'Subsection',
+    selectionTag: 'Selected legends',
     textLanguage: 'Text language',
   },
 } as const;
 export const extraCopy = {
   lv: {
+    nodeKeys:
+      'Ar bulttaustiņiem pārej no mezgla uz mezglu, rakstot nosaukumu – uz meklēto mezglu, ar Enter to atlasi. Atlasītā mezgla saistības ir sarakstā zem tīkla.',
     multi: 'Atlasīt vairākus mezglus',
     match: 'Apvienot atlasītos mezglus',
     any: 'Jebkurš atlasītais mezgls',
@@ -380,7 +382,6 @@ export const extraCopy = {
     texts: 'Rādīt teikas',
     palette: 'Krāsu palete',
     brightness: 'Saikņu līniju spilgtums',
-    translated: 'Ir tulkojums',
     motionHelp: {
       drift: 'Mezgli lēni un viegli dreifē ap savām pozīcijām.',
       orbit:
@@ -395,6 +396,8 @@ export const extraCopy = {
     },
   },
   de: {
+    nodeKeys:
+      'Mit den Pfeiltasten geht es von Knoten zu Knoten, durch Eintippen eines Namens zum gesuchten Knoten, mit Enter wird er ausgewählt. Die Verbindungen des ausgewählten Knotens stehen in der Liste unter dem Netzwerk.',
     multi: 'Mehrere Knoten auswählen',
     match: 'Ausgewählte Knoten kombinieren',
     any: 'Mindestens ein ausgewählter Knoten',
@@ -404,7 +407,6 @@ export const extraCopy = {
     texts: 'Sagen anzeigen',
     palette: 'Farbpalette',
     brightness: 'Helligkeit der Verbindungen',
-    translated: 'Übersetzt',
     motionHelp: {
       drift: 'Knoten driften langsam um ihre Positionen.',
       orbit:
@@ -419,6 +421,8 @@ export const extraCopy = {
     },
   },
   en: {
+    nodeKeys:
+      'Use the arrow keys to move between nodes, type a name to jump to it, and press Enter to select it. The connections of the selected node are listed below the network.',
     multi: 'Select multiple nodes',
     match: 'Match selected nodes',
     any: 'Any selected node',
@@ -428,7 +432,6 @@ export const extraCopy = {
     texts: 'Show texts',
     palette: 'Colour palette',
     brightness: 'Thread brightness',
-    translated: 'Translated',
     motionHelp: {
       drift: 'Nodes drift slowly and gently around their positions.',
       orbit:

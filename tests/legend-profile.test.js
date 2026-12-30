@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-const map = JSON.parse(readFileSync(new URL('../src/data/map-data.json', import.meta.url), 'utf8'));
+import { builtMapData } from './built-data.js';
+const map = builtMapData();
 const legends = JSON.parse(
   readFileSync(new URL('../teikas_json/legends.json', import.meta.url), 'utf8'),
 );

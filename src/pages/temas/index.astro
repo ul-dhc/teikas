@@ -163,7 +163,7 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
               <ThemeActions
                 class="theme-actions exploration-actions"
                 aria-label="Skatīt tēmu"
-                data-i18n-ariaLabel="themes.viewTheme"
+                data-i18n-aria-label="themes.viewTheme"
                 actions={actions(theme)}
               />
               <ul class="theme-sections">
@@ -205,6 +205,7 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
   </section>
   <script>
     import ui from '../../i18n/ui.json';
+    import { writeStored } from '../../lib/storage.js';
     const list = document.querySelector<HTMLElement>('[data-theme-list]')!;
     // A theme with one subsection is a plain card: it has nothing to expand.
     const chapters = [...list.querySelectorAll<HTMLElement>('[data-theme-id]')];
@@ -262,7 +263,7 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
       element.append(value.slice(0, index), mark, value.slice(index + term.length));
     }
     function save() {
-      sessionStorage.setItem(
+      writeStored(
         storageKey,
         JSON.stringify({
           open: [...opened],
@@ -270,6 +271,7 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
           sort: sort.value,
           scroll: window.scrollY,
         }),
+        'sessionStorage',
       );
       const url = new URL(location.href);
       search.value ? url.searchParams.set('q', search.value) : url.searchParams.delete('q');
@@ -324,9 +326,11 @@ const actions = (theme: (typeof themes)[number], section?: string) => [
     expandable.forEach((chapter) =>
       chapter.addEventListener('toggle', () => {
         if (rendering || search.value.trim()) return;
-        chapter.open
-          ? opened.add(chapter.dataset.themeId!)
-          : opened.delete(chapter.dataset.themeId!);
+        const id = chapter.dataset.themeId!;
+        // "Expand all" and "collapse all" have recorded their change and save once; the toggle
+        // events of the chapters they open or close come later and have nothing left to record.
+        if (chapter.open === opened.has(id)) return;
+        chapter.open ? opened.add(id) : opened.delete(id);
         save();
       }),
     );

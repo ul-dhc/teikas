@@ -957,6 +957,76 @@
   text-underline-offset: 3px;
 }
 
+/* The ring does not depend on the label, which can be switched off, and is not faded with unselected nodes. */
+.ml-network-node:focus-visible,
+.ml-network-node.is-muted:focus-visible {
+  opacity: 1;
+}
+
+.ml-network-focus-ring {
+  display: none;
+  pointer-events: none;
+}
+
+.ml-network-nodes:has(.ml-network-node:focus-visible) + .ml-network-focus-ring {
+  display: inline;
+}
+
+.ml-network-focus-ring circle {
+  fill: none;
+  stroke: var(--chart-card);
+  stroke-width: 7px;
+  vector-effect: non-scaling-stroke;
+}
+
+.ml-network-focus-ring circle:last-child {
+  stroke: var(--blue);
+  stroke-width: 3px;
+}
+
+.ml-network-edge-hit:focus-visible {
+  stroke: color-mix(in srgb, var(--blue) 60%, transparent);
+}
+
+.ml-network-connections {
+  font-size: var(--text-xs);
+  margin: 0.4rem 0;
+}
+
+.ml-network-connections > summary {
+  cursor: pointer;
+  width: fit-content;
+  color: var(--blue);
+  padding: 0.3rem 0;
+}
+
+.ml-network-connections ul {
+  list-style: none;
+  margin: 0.1rem 0 0 -4px;
+  padding: 4px;
+  max-height: 14rem;
+  overflow: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.ml-network-connections button {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--raised);
+  color: var(--ink);
+  padding: 0.4rem 0.6rem;
+  min-height: 34px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ml-network-connections b {
+  color: var(--muted);
+  font-weight: 500;
+}
+
 .ml-network-node.is-muted {
   opacity: calc(max(0.7, var(--depth-opacity, 1)) * 0.3);
 }

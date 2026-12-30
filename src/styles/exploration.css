@@ -6,7 +6,6 @@
   --chart-blue: #155f8a;
   --chart-slate: #667c9d;
   --chart-rose: #65549a;
-  --butter: #f4e9b5;
   --chart-card: var(--raised);
   --action-fill: var(--blue);
   --action-ink: #fff;
@@ -16,7 +15,6 @@
   --chart-blue: #65b9f2;
   --chart-slate: #8ba4c2;
   --chart-rose: #aa9bea;
-  --butter: #3a331c;
   --action-fill: #155f8a;
   --action-ink: #fff;
 }
@@ -64,20 +62,6 @@
   --data-hover-glow: color-mix(in srgb, var(--accent), transparent 85%);
   --data-hover-bg: var(--surface);
   --data-hover-ink: var(--ink);
-}
-
-.map-filter-collapse::before {
-  display: none;
-}
-
-.map-filter-collapse svg {
-  display: block;
-  width: 20px;
-  height: 20px;
-}
-
-.filters-collapsed .map-filter-collapse svg {
-  transform: rotate(180deg);
 }
 
 .basemap-options button[aria-checked='true']:before {
@@ -157,83 +141,24 @@
   --volume-color: var(--chart-rose);
 }
 
-.ml-data-page .ml-topic-chart {
+/* Width of the dashboard cards in the 12 column grid: the volume chart and the places are narrow,
+   the chapters and the collectors wide, the translations full width, and one column on narrow screens. */
+.ml-data-page :is(.ml-topic-chart, .ml-county-chart) {
   grid-column: span 4;
 }
 
-.ml-data-page .ml-type-chart {
+.ml-data-page :is(.ml-type-chart, .ml-collector-chart) {
   grid-column: span 8;
 }
 
-.ml-data-page :is(.ml-county-chart, .ml-time-chart, .ml-collector-chart, .ml-translation-chart) {
-  grid-column: span 6;
+.ml-data-page .ml-translation-chart {
+  grid-column: span 12;
 }
 
-.ml-volume-band {
-  display: flex;
-  gap: 3px;
-  height: 32px;
-  margin: 2rem 0 1.5rem;
-  overflow: hidden;
-  border-radius: 5px;
-  background: var(--surface);
-}
-
-.ml-volume-band > span {
-  background: var(--volume-color);
-  flex-basis: 0;
-  min-width: 0;
-}
-
-.ml-volume-cards {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 0.7rem;
-}
-
-.ml-volume-cards button {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.3rem 1rem;
-  width: 100%;
-  background: transparent;
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--volume-color);
-  border-radius: 6px;
-  text-align: left;
-  padding: 1rem;
-  color: var(--ink);
-}
-
-.ml-volume-cards button > span {
-  font: 400 var(--text-md) var(--serif);
-}
-
-.ml-volume-cards strong {
-  font-size: var(--text-2xl);
-  font-weight: 600;
-  grid-column: 2;
-  grid-row: 1/3;
-  font-variant-numeric: tabular-nums;
-}
-
-.ml-volume-cards small {
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-
-.ml-volume-cards button:hover,
-.ml-volume-cards button.is-selected {
-  background: color-mix(in srgb, var(--volume-color), var(--chart-card) 90%);
-  border-color: var(--volume-color);
-}
-
-.ml-volume-cards button:disabled {
-  opacity: 0.4;
-  cursor: default;
+@media (max-width: 950px) {
+  .ml-data-page :is(.ml-topic-chart, .ml-type-chart, .ml-collector-chart, .ml-county-chart) {
+    grid-column: span 12;
+  }
 }
 
 .ml-chapter-mosaic {
@@ -423,7 +348,6 @@
     .ml-topic-chart,
     .ml-type-chart,
     .ml-county-chart,
-    .ml-time-chart,
     .ml-collector-chart,
     .ml-translation-chart
   ) {
@@ -431,59 +355,12 @@
 }
 
 @media (max-width: 950px) {
-  .ml-data-page .ml-topic-chart {
-    grid-column: span 12;
-  }
-
-  .ml-volume-cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .ml-volume-cards button {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.6rem;
-  }
-
-  .ml-data-page .ml-type-chart {
-    grid-column: span 12;
-  }
-
   .ml-place-bubbles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 600px) {
-  .ml-data-page
-    :is(
-      .ml-topic-chart,
-      .ml-type-chart,
-      .ml-county-chart,
-      .ml-time-chart,
-      .ml-collector-chart,
-      .ml-translation-chart
-    ) {
-    grid-column: span 12;
-  }
-
-  .ml-volume-cards button {
-    padding: 0.75rem 0.5rem;
-  }
-
-  .ml-volume-cards button > span {
-    font-size: var(--text-sm);
-  }
-
-  .ml-volume-cards strong {
-    font-size: var(--text-xl);
-  }
-
-  .ml-volume-band {
-    margin: 1.25rem 0 1rem;
-  }
-
   .ml-chapter-mosaic {
     aspect-ratio: 100/85;
   }
@@ -517,51 +394,6 @@
 /* Compact overview: volumes and collectors first, chapters and places below. */
 .ml-data-page .ml-kpis {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.ml-data-page .ml-collector-chart {
-  grid-column: span 8;
-}
-
-.ml-data-page .ml-county-chart {
-  grid-column: span 4;
-}
-
-.ml-data-page .ml-translation-chart {
-  grid-column: span 12;
-}
-
-.ml-volume-layout {
-  display: flex;
-  align-items: center;
-  gap: 1.2rem;
-  margin-top: 1rem;
-}
-
-.ml-volume-pie {
-  width: clamp(90px, 12vw, 160px);
-  aspect-ratio: 1;
-  flex-shrink: 0;
-  border-radius: 50%;
-}
-
-.ml-volume-cards {
-  flex: 1;
-  min-width: 0;
-  gap: 0.5rem;
-}
-
-.ml-volume-cards button {
-  padding: 0.65rem 0.7rem;
-  gap: 0.2rem 0.5rem;
-}
-
-.ml-volume-cards button > span {
-  font-size: var(--text-sm);
-}
-
-.ml-volume-cards strong {
-  font-size: var(--text-lg);
 }
 
 .ml-collector-bars {
@@ -683,30 +515,6 @@
   background: var(--surface);
 }
 
-@media (max-width: 950px) {
-  .ml-data-page :is(.ml-topic-chart, .ml-collector-chart, .ml-type-chart, .ml-county-chart) {
-    grid-column: span 12;
-  }
-
-  .ml-volume-layout {
-    justify-content: center;
-  }
-
-  .ml-volume-cards {
-    flex: 0 1 500px;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .ml-volume-cards button {
-    display: flex;
-    align-items: flex-start;
-  }
-
-  .ml-volume-pie {
-    width: 140px;
-  }
-}
-
 @media (max-width: 600px) {
   .ml-data-page .ml-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -714,36 +522,6 @@
 
   .ml-data-page .ml-kpi:last-child {
     grid-column: auto;
-  }
-
-  .ml-volume-layout {
-    gap: 0.8rem;
-  }
-
-  .ml-volume-pie {
-    width: 100px;
-  }
-
-  .ml-volume-cards {
-    grid-template-columns: 1fr;
-  }
-
-  .ml-volume-cards button {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    padding: 0.4rem 0.5rem;
-  }
-
-  .ml-volume-cards button > span {
-    font-size: var(--text-sm);
-  }
-
-  .ml-volume-cards strong {
-    font-size: var(--text-md);
-  }
-
-  .ml-volume-cards small {
-    font-size: var(--text-xs);
   }
 
   .ml-mosaic-tile.is-large > span {
@@ -782,10 +560,134 @@
   max-height: 350px;
 }
 
-/* The pie and its bar legend are paired filter controls in volume order. */
-.ml-volume-pie {
+/* ---- Volume chart: the pie and its bar legend are paired filter controls in volume order. ---- */
+.ml-volume-layout {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  margin-top: 1rem;
+}
+
+.ml-data-page .ml-volume-pie {
   display: block;
   overflow: visible;
+  width: var(--volume-pie-size, clamp(90px, 12vw, 160px));
+  height: auto;
+  aspect-ratio: 1;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.ml-volume-cards {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.ml-volume-cards button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.2rem 0.5rem;
+  width: 100%;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  text-align: left;
+  padding: 0.6rem 0.7rem;
+  color: var(--ink);
+}
+
+.ml-volume-cards button > .ml-volume-label {
+  font: 400 var(--text-sm) var(--serif);
+}
+
+.ml-volume-cards strong {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: var(--text-md);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ml-volume-cards small {
+  grid-column: 1;
+  grid-row: 2;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.ml-volume-bar {
+  display: block;
+  grid-column: 1/-1;
+  grid-row: 3;
+  width: 100%;
+  height: 5px;
+  margin-top: 0.25rem;
+  border-radius: 999px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.ml-volume-bar > span {
+  display: block;
+  width: var(--volume-share);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--volume-color);
+}
+
+.ml-volume-cards button:hover,
+.ml-volume-cards button.is-hovered,
+.ml-volume-cards button.is-selected {
+  border-color: var(--volume-color);
+  background: color-mix(in srgb, var(--volume-color), var(--chart-card) 94%);
+}
+
+.ml-volume-cards button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (max-width: 950px) {
+  .ml-volume-layout {
+    justify-content: center;
+  }
+
+  .ml-data-page .ml-volume-pie {
+    --volume-pie-size: 140px;
+  }
+
+  .ml-volume-cards {
+    flex: 0 1 500px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .ml-volume-cards button {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 600px) {
+  .ml-volume-layout {
+    gap: 0.8rem;
+  }
+
+  .ml-data-page .ml-volume-pie {
+    --volume-pie-size: 100px;
+  }
+
+  .ml-volume-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .ml-volume-cards button {
+    padding: 0.45rem 0.5rem;
+  }
 }
 
 .ml-pie-sector {
@@ -820,95 +722,8 @@
   stroke-width: 1.25;
 }
 
-.ml-volume-cards button {
-  border: 1px solid var(--line);
-  border-left-width: 1px;
-  padding: 0.6rem 0.7rem;
-  gap: 0.2rem 0.5rem;
-}
-
-.ml-volume-cards button > .ml-volume-label {
-  font: 400 var(--text-sm) var(--serif);
-}
-
-.ml-volume-cards strong {
-  grid-column: 2;
-  grid-row: 1;
-  font-size: var(--text-md);
-}
-
-.ml-volume-cards small {
-  grid-column: 1;
-  grid-row: 2;
-}
-
-.ml-volume-bar {
-  display: block;
-  grid-column: 1/-1;
-  grid-row: 3;
-  width: 100%;
-  height: 5px;
-  margin-top: 0.25rem;
-  border-radius: 999px;
-  background: var(--surface);
-  overflow: hidden;
-}
-
-.ml-volume-bar > span {
-  display: block;
-  width: var(--volume-share);
-  height: 100%;
-  border-radius: inherit;
-  background: var(--volume-color);
-}
-
-.ml-volume-cards button:hover,
-.ml-volume-cards button.is-hovered,
-.ml-volume-cards button.is-selected {
-  border-color: var(--volume-color);
-  background: color-mix(in srgb, var(--volume-color), var(--chart-card) 94%);
-}
-
-@media (max-width: 950px) {
-  .ml-volume-cards button {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-}
-
-@media (max-width: 600px) {
-  .ml-volume-cards button {
-    padding: 0.45rem 0.5rem;
-  }
-
-  .ml-volume-cards button > .ml-volume-label {
-    font-size: var(--text-sm);
-  }
-
-  .ml-volume-cards strong {
-    font-size: var(--text-md);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .ml-pie-sector {
     transition: none;
-  }
-}
-
-.ml-data-page .ml-volume-pie {
-  width: var(--volume-pie-size, clamp(90px, 12vw, 160px));
-  height: auto;
-}
-
-@media (max-width: 950px) {
-  .ml-data-page .ml-volume-pie {
-    --volume-pie-size: 140px;
-  }
-}
-
-@media (max-width: 600px) {
-  .ml-data-page .ml-volume-pie {
-    --volume-pie-size: 100px;
   }
 }

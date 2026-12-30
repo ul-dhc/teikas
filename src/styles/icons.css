@@ -211,7 +211,8 @@
 
 /* Shared exploration actions, originally used by the theme catalogue. */
 .exploration-actions {
-  --link-hover-color: var(--palette-ochre);
+  /* --pin is a dark ochre on the light theme (5:1 on white) and the pale ochre on the dark one. */
+  --link-hover-color: var(--pin);
   display: flex;
   justify-content: flex-end;
   gap: 0.25rem;
@@ -233,7 +234,7 @@
 
 .exploration-actions a:is(:hover, :focus-visible) {
   background: transparent;
-  color: var(--palette-ochre);
+  color: var(--pin);
   text-decoration: none;
 }
 

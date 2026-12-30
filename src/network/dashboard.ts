@@ -11,12 +11,20 @@
  * Every change calls render(), which rebuilds the whole content from the current state.
  */
 import { comparePersonNames } from '../lib/person-name-order.js';
-import { scopeRecordsToSelection } from '../lib/selection.js';
-import { scopeRecordsToSection } from '../lib/section-scope';
+import { placeSelection, scopeRecordsToSelection } from '../lib/selection.js';
+import { readStoredTextMode, writeStored } from '../lib/storage.js';
+import { scopeRecordsToSection, sectionScope, sectionTitle } from '../lib/section-scope';
 import { enhanceSelects } from './select-menu';
 import { createNetwork } from './network';
 import { dashboardCopy } from './copy';
-import { flattenTypes, selectRecords, countsBy, selectionLink, UNKNOWN } from './statistics.js';
+import {
+  flattenTypes,
+  selectRecords,
+  countsBy,
+  selectionLink,
+  UNKNOWN,
+} from '../lib/statistics.js';
+import { legendCsv } from '../lib/legend-csv';
 import type { types as sourceTypes, topics as sourceTopics } from './data';
 
 type Type = (typeof sourceTypes)[number];
@@ -35,13 +43,12 @@ type Row = Type['records'][number] & {
 // The chosen volume (topic) and theme (type), if any.
 type Scope = { topic?: Topic; type?: Type };
 type Options = {
-  section?: string;
   types: Type[];
   topics: Topic[];
   base: string;
   lang: () => 'lv' | 'de' | 'en';
   scopeChange: (topic?: Topic, type?: Type) => void;
-  stateChange: () => void;
+  stateChange: (push?: boolean) => void;
   metadataLabels: Record<string, Record<string, string>>;
 };
 // Sets up the dashboard and returns read/write (page address) and render.
@@ -57,11 +64,11 @@ export function createDashboard(options: Options) {
     topics,
     lang,
     metadataLabels,
-    sync: options.stateChange,
-    change: () => {
+    sync: () => options.stateChange(false),
+    change: (step) => {
       previewSize = 12;
       render();
-      options.stateChange();
+      if (step !== 'none') options.stateChange(step === 'push');
     },
   });
   network.attach(root);
@@ -85,14 +92,16 @@ export function createDashboard(options: Options) {
   // How many texts the panel shows; "show more" adds 12.
   let previewSize = 12;
   // Language of the texts in the panel: lv, de or both.
-  let textMode = localStorage.getItem('teikas-network-content-mode') || 'parallel';
+  let textMode: string = readStoredTextMode('teikas-content-mode');
   // A fixed set of tales passed in the address (?selection=...).
   let recordSelection: string | null = null;
+  // A section of a theme passed in the address (?section=...).
+  let section = '';
   // The tales that pass every filter. With `skip`, that one filter is ignored: a filter's
   // own menu has to list all the values that can still be chosen.
   const cohort = (skip = '') =>
     selectRecords(
-      scopeRecordsToSection(scopeRecordsToSelection(all, recordSelection), options.section || ''),
+      scopeRecordsToSection(scopeRecordsToSelection(all, recordSelection), section),
       { topic: scope.topic?.id, type: scope.type?.id },
       filters,
       skip,
@@ -101,6 +110,7 @@ export function createDashboard(options: Options) {
   // Takes the state from the address. Unknown values are ignored.
   function read(params: URLSearchParams) {
     recordSelection = params.get('selection');
+    section = sectionScope(params.get('section'));
     network.read(params);
     filters = {};
     overviewSorts = {};
@@ -116,12 +126,6 @@ export function createDashboard(options: Options) {
       const value = params.get(field);
       if (!value) continue;
       if (field === 'translation' && !['translated', 'original'].includes(value)) continue;
-      if (
-        ['county', 'collector', 'narrator'].includes(field) &&
-        value !== UNKNOWN &&
-        !all.some((row) => (row as any)[field] === value)
-      )
-        continue;
       filters[field] = value;
     }
     panelOpen = params.get('texts') === '1';
@@ -129,6 +133,7 @@ export function createDashboard(options: Options) {
   }
   // Puts the state into the address.
   function write(params: URLSearchParams) {
+    if (section) params.set('section', section);
     if (recordSelection !== null) params.set('selection', recordSelection);
     network.write(params);
     for (const [field, value] of Object.entries(filters)) if (value) params.set(field, value);
@@ -150,6 +155,18 @@ export function createDashboard(options: Options) {
       choices.push({ field: 'topic', value: scope.topic.id, label: scope.topic[lang()] });
     if (scope.type)
       choices.push({ field: 'type', value: key(scope.type), label: name(scope.type) });
+    if (section)
+      choices.push({
+        field: 'section',
+        value: section,
+        label: `${tr('sectionTag')}: ${sectionTitle(all, section, lang())}`,
+      });
+    if (recordSelection !== null)
+      choices.push({
+        field: 'selection',
+        value: '',
+        label: `${tr('selectionTag')} (${scopeRecordsToSelection(all, recordSelection).length.toLocaleString(lang())})`,
+      });
     for (const [field, value] of Object.entries(filters))
       choices.push({ field, value: value!, label: label(field as Filter, value!) });
     return `<div class="ml-dashboard-filters" aria-label="${tr('active')}">${choices.length ? choices.map((choice) => `<button type="button" data-filter-category="${choice.field}" data-remove-filter="${choice.field}" aria-label="${esc(tr('remove') + ': ' + choice.label)}">${esc(choice.label)}<i data-lucide="x"></i></button>`).join('') : ''}${choices.length ? `<button type="button" data-reset-stats class="ml-reset">${tr('reset')}<i data-lucide="rotate-ccw"></i></button>` : ''}</div>`;
@@ -191,8 +208,11 @@ export function createDashboard(options: Options) {
       title: string,
       current: string,
       choices: Array<[string, string]>,
-    ) =>
-      `<label class="ml-network-filter-field"><span class="platform-filter-label">${title}</span><select aria-label="${title}" data-network-filter="${field}"><option value="">${tr('all')}</option>${choices.map(([value, text]) => `<option value="${esc(value)}" ${current === value ? 'selected' : ''}>${esc(text)}</option>`).join('')}</select></label>`;
+    ) => {
+      if (current && !choices.some(([value]) => value === current))
+        choices = [...choices, [current, label(field as Filter, current)]];
+      return `<label class="ml-network-filter-field"><span class="platform-filter-label">${title}</span><select aria-label="${title}" data-network-filter="${field}"><option value="">${tr('all')}</option>${choices.map(([value, text]) => `<option value="${esc(value)}" ${current === value ? 'selected' : ''}>${esc(text)}</option>`).join('')}</select></label>`;
+    };
     return (
       select(
         'topic',
@@ -245,6 +265,7 @@ export function createDashboard(options: Options) {
       top: previousStage?.scrollTop || 0,
       left: previousStage?.scrollLeft || 0,
     };
+    const settingsScroll = root.querySelector('#ml-network-settings')?.scrollTop || 0;
     if (scope.topic !== nextScope.topic || scope.type !== nextScope.type) previewSize = 12;
     scope = nextScope;
     const rows = cohort();
@@ -258,7 +279,7 @@ export function createDashboard(options: Options) {
     const copy = network.copy();
     // Plain links: data-page.ts catches the click and reloads the page with the other tab.
     const tab = (mode: 'network' | 'overview', icon: string, text: string) =>
-      `<a href="${base}dati/${location.search}#${mode}" data-data-view="${mode}" aria-current="${mode === 'network' ? 'page' : 'false'}"><i data-lucide="${icon}"></i>${text}</a>`;
+      `<a href="${esc(placeSelection(`${base}dati/${location.search}#${mode}`, new URLSearchParams(location.hash.slice(1)).get('selection')))}" data-data-view="${mode}" aria-current="${mode === 'network' ? 'page' : 'false'}"><i data-lucide="${icon}"></i>${text}</a>`;
     const tabs =
       tab('network', 'network', copy.network) +
       tab('overview', 'chart-no-axes-column', copy.overview);
@@ -272,6 +293,9 @@ export function createDashboard(options: Options) {
     root.querySelector('.ml-network-workspace')?.insertAdjacentHTML('afterbegin', chips());
     network.mount(root);
     enhanceSelects(root);
+    // The settings panel scrolls on a phone: it stays where it was.
+    const settings = root.querySelector('#ml-network-settings');
+    if (settings) settings.scrollTop = settingsScroll;
     // Keep the scroll position, unless the graph itself is different.
     const stage = root.querySelector('.ml-network-stage');
     if (stage && !network.graphChanged) {
@@ -322,8 +346,17 @@ export function createDashboard(options: Options) {
       options.scopeChange(scope.topic, undefined);
       return;
     }
-    delete filters[field as Filter];
+    if (field === 'section') section = '';
+    else if (field === 'selection') recordSelection = null;
+    else delete filters[field as Filter];
     update();
+  }
+  function reset() {
+    network.reset();
+    filters = {};
+    section = '';
+    recordSelection = null;
+    options.scopeChange(undefined, undefined);
   }
   // ---- Events ----
   // One listener for all buttons; the data-* attribute says which button was pressed.
@@ -354,9 +387,7 @@ export function createDashboard(options: Options) {
       return;
     }
     if (button.hasAttribute('data-reset-stats')) {
-      network.reset();
-      filters = {};
-      options.scopeChange(undefined, undefined);
+      reset();
       return;
     }
     if (button.hasAttribute('data-close-texts')) {
@@ -370,6 +401,7 @@ export function createDashboard(options: Options) {
     }
     if (button.dataset.previewMode) {
       textMode = button.dataset.previewMode;
+      writeStored('teikas-content-mode', textMode);
       render();
       root
         .querySelector<HTMLElement>(`[data-preview-mode="${textMode}"]`)
@@ -377,16 +409,17 @@ export function createDashboard(options: Options) {
       return;
     }
     if (button.hasAttribute('data-more-texts')) {
-      const scroll = root.querySelector('.ml-preview-scroll')?.scrollTop || 0;
+      const scroll = root.querySelector('.ml-preview-scroll')?.scrollTop || 0,
+        shown = previewSize;
       previewSize += 12;
       render();
       const panel = root.querySelector('.ml-preview-scroll');
       if (panel) panel.scrollTop = scroll;
+      // The button is gone: the keyboard continues at the first text that was added.
+      root.querySelector<HTMLElement>(`.ml-network-texts li:nth-child(${shown + 1}) a`)?.focus();
       return;
     }
-    // NOTE: never runs. The "copy link" button in network.ts is marked data-copy-stats, not
-    // data-share-stats, so clicking it does nothing. A known bug, deliberately not changed here.
-    if (button.hasAttribute('data-share-stats')) {
+    if (button.hasAttribute('data-share-stats') || button.hasAttribute('data-copy-stats')) {
       try {
         await navigator.clipboard.writeText(location.href);
         document.getElementById('ml-stats-status')!.textContent = tr('copied');
@@ -395,55 +428,14 @@ export function createDashboard(options: Options) {
       }
       return;
     }
-    // CSV of the selected tales. A leading = + @ - is quoted so spreadsheets do not run it.
+    // CSV of the selected tales: the same file as on the Overview tab (lib/legend-csv.ts).
     if (button.hasAttribute('data-export-stats')) {
-      const rows = resultRows(),
-        columns = [
-          'source_id',
-          'record_id',
-          'chapter_code',
-          'chapter_lv',
-          'chapter_de',
-          'volume',
-          'title_lv',
-          'title_de',
-          'place',
-          'source',
-          'collector',
-          'narrator',
-          'collection_year',
-          'german_translation',
-          'archive_signature',
-          'source_url',
-          'record_url',
-        ];
-      const cell = (value: unknown) => {
-        const text = String(value ?? '');
-        return `"${(/^[=+@\-\t\r]/.test(text) ? "'" + text : text).replace(/"/g, '""')}"`;
-      };
-      const values = rows.map((row) => [
-        row.sourceTextId,
-        row.id,
-        row.code,
-        row.typeLv,
-        row.typeDe,
-        row.topic,
-        row.titleLv,
-        row.titleDe,
-        named('county', row.county),
-        named('place', row.place),
-        named('collector', row.collector),
-        named('narrator', row.narrator),
-        row.year,
-        row.translated,
-        row.archiveSignature,
-        row.sourceUrl,
-        new URL(`${base}teksti/${row.id}/`, location.origin).href,
-      ]);
-      const blob = new Blob(
-        ['\uFEFF' + [columns, ...values].map((row) => row.map(cell).join(',')).join('\r\n')],
-        { type: 'text/csv;charset=utf-8' },
+      const csv = legendCsv(
+        resultRows(),
+        named,
+        (id) => new URL(`${base}teksti/${id}/`, location.origin).href,
       );
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
       const href = URL.createObjectURL(blob),
         link = document.createElement('a');
       link.href = href;
@@ -477,10 +469,12 @@ export function createDashboard(options: Options) {
         ?.focus({ preventScroll: true });
     }
   });
-  // Escape closes the text panel.
+  // Escape closes the text panel, unless the key has already closed a menu, the settings or the
+  // full screen view (network.ts calls preventDefault for these).
   document.addEventListener('keydown', (event) => {
     if (
       event.key === 'Escape' &&
+      !event.defaultPrevented &&
       panelOpen &&
       document.getElementById('ml-dashboard')?.hidden === false
     ) {

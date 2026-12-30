@@ -1,7 +1,8 @@
 ---
 // The "report a problem" dialog on every page; its script is scripts/feedback.ts.
 import '../styles/feedback.css';
-// Public write-only service URL; the response never exposes sheet contents.
+// URL of the Apps Script web app. Anyone may call it. A report answer never has sheet contents; the stored
+// reports come back only from the statistics part, to someone who signs in (scripts/feedback/README.md).
 const endpoint =
   import.meta.env.PUBLIC_FEEDBACK_ENDPOINT ||
   'https://script.google.com/macros/s/AKfycbwoy8tBpCzcFiAGIB3u_fSxQbgjH0M00PBcG9DjOe98XaZizH2dqFbqPr0kVtQPR2-enQ/exec';

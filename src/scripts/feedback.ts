@@ -1,7 +1,8 @@
 // The "report a problem" dialog (components/Feedback.astro). The form is posted to a
 // Google Apps Script (scripts/feedback/Code.gs) through a hidden frame, and the script
 // answers with a message to this window.
-export {};
+import { isScriptEndpoint } from '../lib/endpoints.js';
+import { reportAddress } from '../lib/report-address.js';
 const dialog = document.querySelector<HTMLDialogElement>('#feedback-dialog')!;
 const form = dialog.querySelector<HTMLFormElement>('form')!;
 const trigger = document.querySelector<HTMLButtonElement>('[data-feedback-open]')!;
@@ -51,7 +52,7 @@ document
     button.addEventListener('click', () => {
       openedFrom = button;
       if (!pending) {
-        page.value = location.href;
+        page.value = reportAddress(location.href);
         message = '';
       }
       translate();
@@ -78,7 +79,7 @@ form.addEventListener('submit', (event) => {
     event.preventDefault();
     return;
   }
-  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(endpoint)) {
+  if (!isScriptEndpoint(endpoint)) {
     event.preventDefault();
     message = 'unavailable';
     translate();

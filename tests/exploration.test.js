@@ -1,13 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { flattenTypes, selectRecords, selectionLink, UNKNOWN } from '../src/ml-index/statistics.js';
-import {
-  buildRelationships,
-  relationshipSelection,
-  buildHierarchy,
-} from '../src/network/network-data.js';
-import { encodeSelection, decodeSelection } from '../src/lib/selection.js';
+import { flattenTypes, selectRecords, selectionLink, UNKNOWN } from '../src/lib/statistics.js';
+import { buildRelationships, relationshipSelection } from '../src/network/network-data.js';
+import { encodeSelection, decodeSelection, readSelection } from '../src/lib/selection.js';
 import {
   buildMetadataNetwork,
   strongestConnectionIds,
@@ -16,16 +12,25 @@ import {
   networkRenderCollection,
 } from '../src/map/networks.js';
 import { treemap } from '../src/ml-index/treemap.js';
-const embedded = (file, id) =>
-  JSON.parse(
-    readFileSync(file, 'utf8').match(
-      new RegExp(`<script[^>]*id="${id}"[^>]*>(.*?)</script>`, 's'),
-    )[1],
-  );
+import { chapterLookup } from '../src/lib/chapter-options.ts';
+import { embedded } from './built-data.js';
 const dashboard = embedded('build/dati/index.html', 'overview-data');
 const map = embedded('build/karte/index.html', 'corpus-map-data');
 const rows = flattenTypes(dashboard.types);
-const originalMap = JSON.parse(readFileSync('src/data/map-data.json', 'utf8'));
+// What the map page gives the network builder: the canonical coordinates of the places and the chapter of a record.
+const networkContext = {
+  placeCoordinates: new Map(
+    map.places.features.map((f) => [f.properties.id, f.geometry.coordinates]),
+  ),
+  chapterOf: chapterLookup(
+    [...map.legends.features.map((f) => f.properties), ...map.unmappedLegends].map((p) => ({
+      id: p.id,
+      volume: p.volume,
+      chapterLv: p.themeLv,
+      chapterDe: p.themeDe,
+    })),
+  ),
+};
 const source = JSON.parse(readFileSync('teikas_json/legends.json', 'utf8'));
 test('chapter mosaic preserves counts as non-overlapping proportional areas', () => {
   const items = dashboard.types.map((type) => ({ id: type.id, count: type.records.length }));
@@ -59,9 +64,23 @@ test('both explorers preserve every source ID once, including unlocated records'
   const mapped = [...map.legends.features.map((f) => f.properties), ...map.unmappedLegends];
   assert.equal(mapped.length, source.length);
   assert.equal(new Set(mapped.map((r) => r.id)).size, source.length);
-  const originalCoordinates = new Map(originalMap.legends.features.map((f) => [f.id, f.geometry]));
-  for (const feature of map.legends.features)
-    assert.deepEqual(feature.geometry, originalCoordinates.get(feature.id));
+  // A tale is drawn at its own coordinates, or else at its place; a tale without a located place is not drawn.
+  const located = new Map(
+    JSON.parse(readFileSync('teikas_json/places.json', 'utf8'))
+      .filter((place) => place.coordinates)
+      .map((place) => [place.id, place.coordinates]),
+  );
+  const drawn = source.filter((legend) => located.has(legend.placeId));
+  assert.deepEqual(
+    map.legends.features.map((f) => f.id),
+    drawn.map((legend) => legend.id),
+  );
+  assert.equal(map.unmappedLegends.length, source.length - drawn.length);
+  for (const [index, feature] of map.legends.features.entries()) {
+    const { longitude, latitude } =
+      drawn[index].originalCoordinates ?? located.get(drawn[index].placeId);
+    assert.deepEqual(feature.geometry, { type: 'Point', coordinates: [longitude, latitude] });
+  }
   const byId = new Map(rows.map((r) => [r.id, r]));
   for (const record of mapped) {
     assert.equal(record.year || '', byId.get(record.id).year);
@@ -85,10 +104,7 @@ test('unknown, undated and chapter filters intersect and preserve exact explorer
   assert.ok(selected.length);
   const url = new URL(selectionLink('/teikas/', selected), 'https://example.org');
   assert.equal(url.pathname, '/teikas/teksti/');
-  assert.deepEqual(
-    decodeSelection(url.searchParams.get('selection'), rows),
-    expected.map((r) => r.id).sort(),
-  );
+  assert.deepEqual(decodeSelection(readSelection(url), rows), expected.map((r) => r.id).sort());
 });
 test('network connection selections contain precisely their supporting records', () => {
   const graph = buildRelationships(rows, 'county', 'typeId', 24);
@@ -109,14 +125,9 @@ test('network connection selections contain precisely their supporting records',
       edge.recordIds,
     );
   }
-  const hierarchy = buildHierarchy(
-    rows.filter((r) => r.typeId === rows[0].typeId),
-    24,
-  );
-  assert.equal(hierarchy.represented, rows.filter((r) => r.typeId === rows[0].typeId).length);
 });
 test('map metadata networks exclude unlocated records and never invent geographic people nodes', () => {
-  const graph = buildMetadataNetwork('collectors', map.legends.features);
+  const graph = buildMetadataNetwork('collectors', map.legends.features, networkContext);
   const mappedIds = new Set(map.legends.features.map((f) => f.properties.id));
   assert.ok(graph.edges.length);
   assert.ok(graph.nodes.every((n) => n.kind === 'place'));
@@ -124,6 +135,36 @@ test('map metadata networks exclude unlocated records and never invent geographi
   for (const edge of graph.edges) {
     assert.ok(edge.sharedCount > 0);
     for (const id of edge.legendIds) assert.ok(mappedIds.has(id));
+  }
+});
+
+test('the network tells chapters apart by ID: two chapters called "Nauda" are two themes', () => {
+  const nauda = map.legends.features.filter((f) =>
+    ['1406', '1501'].includes(f.properties.id.slice(0, 4)),
+  );
+  const graph = buildMetadataNetwork('plots', nauda, networkContext);
+  const node = graph.nodes.find((n) => n.id === 'place:place-0336');
+  assert.equal(node.plotCount, 2);
+  assert.deepEqual(node.themes.map(([label]) => label).sort(), ['Nauda (14.06)', 'Nauda (15.01)']);
+  assert.deepEqual(
+    [...new Set(graph.edges.flatMap((edge) => edge.strongest.map((item) => item.key)))].sort(),
+    ['1406', '1501'],
+  );
+});
+
+test('a network node stands at its place, whichever record of the place matches the filter', () => {
+  // Legend 130121018 has coordinates of its own, about a kilometre from its place (Burtnieku pagasts).
+  const own = map.legends.features.find((f) => f.properties.id === '130121018'),
+    sibling = map.legends.features.find(
+      (f) =>
+        f.properties.placeId === own.properties.placeId && f.properties.id !== own.properties.id,
+    );
+  const place = networkContext.placeCoordinates.get(own.properties.placeId);
+  assert.notDeepEqual(own.geometry.coordinates, place);
+  for (const features of [[own, sibling], [sibling, own], [own]]) {
+    const graph = buildMetadataNetwork('plots', features, networkContext);
+    const node = graph.nodes.find((n) => n.id === `place:${own.properties.placeId}`);
+    assert.deepEqual(node.coordinates, place);
   }
 });
 
@@ -139,7 +180,7 @@ test('compact selections round-trip the full corpus and only expand known source
 });
 
 test('lightweight network rendering preserves all focused relationships and full exports', () => {
-  const graph = buildMetadataNetwork('plots', map.legends.features);
+  const graph = buildMetadataNetwork('plots', map.legends.features, networkContext);
   const original = JSON.stringify(graph);
   const ids = strongestConnectionIds(graph.edges);
   const overview = graph.edges.filter((edge) => ids.has(edge.id));
