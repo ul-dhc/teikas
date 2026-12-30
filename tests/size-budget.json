@@ -24,7 +24,7 @@
     "src/map/main.ts:startMap": 626
   },
   "longFiles": {
-    "src/styles/polish.css": 5785,
+    "src/styles/polish.css": 5750,
     "src/map/main.ts": 4550,
     "src/map/style.css": 2842,
     "src/network/style.css": 2359,

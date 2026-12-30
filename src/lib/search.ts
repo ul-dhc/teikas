@@ -9,6 +9,18 @@ export const normalizeSearch = (value: string) =>
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+// The words and quoted phrases of the search field, as typed. Curly, German and French quotation
+// marks count as quotes, because a phone keyboard writes „Reiz bija“. A quote that is not closed
+// yet, or sits on a single word, is dropped: an unfinished phrase searches for its words.
+export function splitSearchTerms(value: string): string[] {
+  const terms: string[] = [];
+  for (const match of value.replace(/[„“”«»]/g, '"').matchAll(/"([^"]+)"|(\S+)/g)) {
+    const term = (match[1] ?? match[2]).replace(/"/g, ' ').replace(/\s+/g, ' ').trim();
+    if (term && !terms.some((item) => normalizeSearch(item) === normalizeSearch(term)))
+      terms.push(term);
+  }
+  return terms;
+}
 export type SearchText = { lv: string; de: string; metadata?: string };
 type SearchRecord = {
   id: string;

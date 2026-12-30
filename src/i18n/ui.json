@@ -404,6 +404,11 @@
     "de": "Link kopiert",
     "en": "Link copied"
   },
+  "browser.copyFailed": {
+    "lv": "Neizdevās nokopēt",
+    "de": "Kopieren fehlgeschlagen",
+    "en": "Copy failed"
+  },
   "browser.download": {
     "lv": "Lejupielādēt",
     "de": "Herunterladen",
@@ -413,6 +418,11 @@
     "lv": "Lai lejupielādētu, vispirms veiciet atlasi.",
     "de": "Treffen Sie vor dem Herunterladen eine Auswahl.",
     "en": "Make a selection before downloading."
+  },
+  "browser.textsFailed": {
+    "lv": "Teiku tekstus neizdevās ielādēt. Pārbaudiet savienojumu un mēģiniet vēlreiz.",
+    "de": "Die Texte konnten nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+    "en": "The texts could not be loaded. Check your connection and try again."
   },
   "browser.perPage": {
     "lv": "Rādīt lappusē",
@@ -433,6 +443,11 @@
     "lv": "Atsauce",
     "de": "Zitierhinweis",
     "en": "Citation"
+  },
+  "browser.citationAccessed": {
+    "lv": "Skatīts: {date}",
+    "de": "Abgerufen am {date}",
+    "en": "Accessed {date}"
   },
   "browser.sort": {
     "lv": "Kārtot",
@@ -674,6 +689,11 @@
     "de": "Sagenauswahl ({count})",
     "en": "Selected legends ({count})"
   },
+  "browser.pinnedTag": {
+    "lv": "Tikai piespraustās teikas",
+    "de": "Nur gemerkte Sagen",
+    "en": "Pinned legends only"
+  },
   "browser.countTag": {
     "lv": "{label}: {count} no {total}",
     "de": "{label}: {count} von {total}",
@@ -714,6 +734,11 @@
     "de": "Parallel",
     "en": "Parallel"
   },
+  "detail.languageView": {
+    "lv": "Šīs teikas valodas skats",
+    "de": "Sprachansicht dieser Sage",
+    "en": "Language view of this legend"
+  },
   "detail.information": {
     "lv": "Informācija",
     "de": "Informationen",
@@ -739,6 +764,11 @@
     "de": "Redaktionelle Anmerkungen",
     "en": "Editorial notes"
   },
+  "detail.editorialInfo": {
+    "lv": "Redakcionālā informācija",
+    "de": "Redaktionelle Angaben",
+    "en": "Editorial information"
+  },
   "detail.previous": {
     "lv": "Iepriekšējā teika",
     "de": "Vorherige Sage",
@@ -758,6 +788,11 @@
     "lv": "Nākamā teika rezultātos",
     "de": "Nächste Sage in den Ergebnissen",
     "en": "Next legend in the results"
+  },
+  "detail.neighbours": {
+    "lv": "Blakus teikas",
+    "de": "Benachbarte Sagen",
+    "en": "Neighbouring legends"
   },
   "detail.copy": {
     "lv": "Kopēt teiku",
@@ -869,10 +904,20 @@
     "de": "Gehe zu",
     "en": "Go to"
   },
+  "pagination.currentOf": {
+    "lv": "Pašreizējā lapa no {total}",
+    "de": "Aktuelle Seite von {total}",
+    "en": "Current page of {total}"
+  },
   "pagination.pageAbbr": {
     "lv": "lpp.",
     "de": "S.",
     "en": "p."
+  },
+  "pagination.label": {
+    "lv": "Rezultātu lapas",
+    "de": "Ergebnisseiten",
+    "en": "Result pages"
   },
   "map.title": {
     "lv": "Teiku karte",
@@ -3633,5 +3678,10 @@
     "lv": "Sāciet no sākumlapas vai atrodiet teikas sarakstā.",
     "de": "Beginnen Sie auf der Startseite oder suchen Sie die Sagen in der Liste.",
     "en": "Start from the home page or find legends in the list."
+  },
+  "pagination.enterNumber": {
+    "lv": "Ievadiet lapas numuru no 1 līdz {total}",
+    "de": "Geben Sie eine Seitenzahl von 1 bis {total} ein",
+    "en": "Enter a page number from 1 to {total}"
   }
 }

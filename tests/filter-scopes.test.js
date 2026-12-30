@@ -94,7 +94,10 @@ test('the text browser uses the shared rules for selections, tags and unknown pl
     /selectionValue===null\?null:newSet\(scopeRecordsToSelection\(data,selectionValue\)/,
   );
   assert.match(texts, /entries\.push\(\['selection',/);
-  assert.match(texts, /sharedSelection=null;dropScope\('section','selection'\)/);
+  assert.match(
+    texts,
+    /sharedSelection=null;pinnedOnly=false;dropScope\('section','selection','pinned'\)/,
+  );
   assert.match(texts, /filterTags\(selections\[type\]\)\.forEach/);
   assert.match(texts, /removeFilterTag\(explicitSelections,/);
   assert.match(texts, /if\(type==='place'\)includeUnknownPlace\.checked=selectAll/);

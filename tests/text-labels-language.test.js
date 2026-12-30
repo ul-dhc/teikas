@@ -132,6 +132,8 @@ test('filter values and active filter chips written by the page script are trans
     assert.equal(ui[key].lv, lv);
     assert.ok(ui[key].de && ui[key].en, key);
   }
-  // theme names come from the data, which has German names only
-  assert.match(script, /data\.find\(\(?r\)?=>r\.chapterLv===value\)\?\.chapterDe/);
+  // theme names come from the data, which has German names only; a chapter is told apart by its ID
+  assert.match(script, /chapters\.find\(\(?c\)?=>c\.id===value\)/);
+  assert.match(script, /\?chapter\.de:chapter\.lv/);
+  assert.ok(script.includes(compactCode("'browser.pinnedTag'")));
 });

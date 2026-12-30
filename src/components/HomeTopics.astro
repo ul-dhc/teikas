@@ -3,6 +3,7 @@
 import { SunMoon, Eclipse, Flame, Trees, LineSquiggle, House, Shovel, Waves } from 'lucide';
 import { legends, collectorsById, narratorsById, displayPersonName } from '../lib/data';
 import { homeTopics, matchesHomeTopic } from '../lib/home-topics';
+import { chapterId } from '../lib/chapter-options';
 import '../styles/home-topics.css';
 const icons = { SunMoon, Eclipse, Flame, Trees, LineSquiggle, House, Shovel, Waves };
 const topics = homeTopics.map((topic) => {
@@ -19,12 +20,11 @@ const topics = homeTopics.map((topic) => {
       )
       .map((record) => record.narratorId),
   ).size;
+  // The list filters by chapter ID: two chapters can share a title.
   const filters = new URLSearchParams();
   [
-    ...new Set(
-      records.map((record) => record.chapter.lv).filter((title): title is string => !!title),
-    ),
-  ].forEach((title) => filters.append('theme', title));
+    ...new Set(records.filter((record) => record.chapter.lv).map((record) => chapterId(record))),
+  ].forEach((id) => filters.append('theme', id));
   return {
     ...topic,
     count: records.length,

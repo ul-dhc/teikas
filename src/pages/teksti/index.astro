@@ -3,6 +3,7 @@
 // with the filter options; the list itself is drawn in the browser from #browse-data.
 // Other pages link here with filters in the address (?theme=, ?selection=, ?q= ...).
 import { comparePersonNames } from '../../lib/person-name-order.js';
+import { chapterOptions as buildChapterOptions } from '../../lib/chapter-options';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import YearRange from '../../components/YearRange.astro';
 import { browseRecords, volumes } from '../../lib/data';
@@ -56,13 +57,7 @@ const minYear = Math.min(...years),
   maxYear = Math.max(...years);
 const undatedCount = browseRecords.filter((r) => !r.year).length;
 const undatedPercent = Math.round((undatedCount / browseRecords.length) * 100);
-const chapterOptions = [
-  ...new Map(
-    browseRecords
-      .filter((r) => r.chapterLv)
-      .map((r) => [r.chapterLv, { lv: r.chapterLv, de: r.chapterDe || r.chapterLv }]),
-  ).values(),
-].sort((a, b) => a.lv.localeCompare(b.lv, 'lv'));
+const chapterOptions = buildChapterOptions(browseRecords);
 const unknownPersonValue = '__unknown__';
 ---
 
@@ -146,9 +141,9 @@ const unknownPersonValue = '__unknown__';
             </div>
             <div class="multi-options" data-filter-options="theme">
               {chapterOptions.map((v) => (
-                <label data-option={v.lv}>
-                  <input type="checkbox" value={v.lv} checked />{' '}
-                  <span data-option-lv={v.lv} data-option-de={v.de}>
+                <label data-option={v.id}>
+                  <input type="checkbox" value={v.id} checked />{' '}
+                  <span data-option-lv={v.lv} data-option-de={v.de} data-i18n-skip>
                     {v.lv}
                   </span>
                 </label>
@@ -242,7 +237,9 @@ const unknownPersonValue = '__unknown__';
           </summary>
           <div class="multi-panel">
             <label class="multi-search">
-              <span class="sr-only">Meklēt vietu</span>
+              <span class="sr-only" data-i18n="map.searchPlaces">
+                Meklēt vietu
+              </span>
               <input
                 type="search"
                 placeholder="Meklēt vietu…"
@@ -300,7 +297,8 @@ const unknownPersonValue = '__unknown__';
             <div class="multi-options" data-filter-options="volume">
               {volumes.map((v) => (
                 <label data-option={v}>
-                  <input type="checkbox" value={v} checked /> <span>{v}. sējums</span>
+                  <input type="checkbox" value={v} checked />{' '}
+                  <span data-option-volume={v}>{v}. sējums</span>
                 </label>
               ))}
             </div>
@@ -321,24 +319,13 @@ const unknownPersonValue = '__unknown__';
       {/* The download menu and its hint, as the script leaves them before the first search:
           closed and disabled, because nothing is selected yet. The script fills in the
           texts again when the language changes. */}
-      <details class="download-menu" data-has-selection="false" data-disabled="true">
+      <details class="download-menu" data-disabled="true">
         <summary aria-label={lvText('browser.download')} aria-disabled="true">
           <i data-lucide="download"></i>
           <span>{lvText('browser.download')}</span>
           <i data-lucide="chevron-down"></i>
         </summary>
         <div class="download-options">
-          <fieldset class="download-citation" hidden>
-            <legend>{lvText('browser.citation')}</legend>
-            <label>
-              <input type="radio" name="download-citation" value="clarin" checked />
-              <span>CLARIN-LV</span>
-            </label>
-            <label>
-              <input type="radio" name="download-citation" value="site" />
-              <span>Teikas</span>
-            </label>
-          </fieldset>
           <div class="download-formats">
             <button type="button" data-download-format="csv" disabled>
               CSV
@@ -522,6 +509,15 @@ const unknownPersonValue = '__unknown__';
           Gads <i data-lucide="arrow-up-down"></i>
         </button>
       </div>
+      <div class="empty" data-search-error hidden role="alert">
+        <strong data-i18n="browser.textsFailed">
+          Teiku tekstus neizdevās ielādēt. Pārbaudiet savienojumu un mēģiniet vēlreiz.
+        </strong>
+        <br />
+        <button type="button" class="text-button" data-search-retry data-i18n="map.retry">
+          Mēģināt vēlreiz
+        </button>
+      </div>
       <ol class="results-list" data-results></ol>
       {/* First frame. The script at the end of the page draws the rows once the data of all texts
            has arrived, a moment after the page is first shown. Until then the page would be empty
@@ -568,7 +564,12 @@ const unknownPersonValue = '__unknown__';
         Mainiet meklējamo vārdu vai filtrus.
       </div>
       <div class="pagination-row">
-        <nav class="pagination" aria-label="Rezultātu lapas" data-pagination></nav>
+        <nav
+          class="pagination"
+          aria-label="Rezultātu lapas"
+          data-i18n-aria-label="pagination.label"
+          data-pagination
+        ></nav>
         <label class="page-jump" data-i18n="pagination.goTo">
           Doties uz{' '}
           <input
@@ -608,7 +609,10 @@ const unknownPersonValue = '__unknown__';
   </section>
   <script type="application/json" id="browse-data" is:inline set:html={embedJson(browseRecords)} />
   <script>
-    import { matchesLegendSearch } from '../../lib/search';
+    import { matchesLegendSearch, splitSearchTerms } from '../../lib/search';
+    import { chapterId, chapterIdsForValue, chapterOptions } from '../../lib/chapter-options';
+    import { copyText } from '../../lib/copy-text';
+    import { canonicalUrl } from '../../lib/seo.js';
     import { readStored, readStoredIds, writeStored } from '../../lib/storage.js';
     import {
       readSelection,
@@ -641,6 +645,7 @@ const unknownPersonValue = '__unknown__';
     const list = root.querySelector<HTMLOListElement>('[data-results]')!,
       count = root.querySelector<HTMLElement>('[data-count]')!,
       empty = root.querySelector<HTMLElement>('[data-empty]')!,
+      searchError = root.querySelector<HTMLElement>('[data-search-error]')!,
       pages = root.querySelector<HTMLElement>('[data-pagination]')!,
       pageLabel = root.querySelector<HTMLElement>('[data-page-label]')!,
       listHead = root.querySelector<HTMLElement>('[data-list-head]')!,
@@ -706,19 +711,15 @@ const unknownPersonValue = '__unknown__';
       activeTerms: string[] = [],
       activeTermLabels: string[] = [];
     const initialFilters = new URLSearchParams(location.search);
+    const chapters = chapterOptions(data);
     // Older homepage links activate the same checkboxes; they never constrain results separately.
     const legacyTopic = getHomeTopic(initialFilters.get('topic'));
+    // The themes are chapter IDs; a link with a chapter title (?theme=Nauda) still works.
     const initialThemes = initialFilters.has('theme')
-      ? initialFilters.getAll('theme')
-      : legacyTopic
-        ? [
-            ...new Set(
-              data
-                .filter((record) => legacyTopic.chapters.includes(record.id.slice(0, 4)))
-                .map((record) => record.chapterLv),
-            ),
-          ]
-        : [];
+      ? initialFilters
+          .getAll('theme')
+          .flatMap((value) => (value ? chapterIdsForValue(value, data) : ['']))
+      : (legacyTopic?.chapters ?? []);
     initialThemes.filter(Boolean).forEach((value) => selectedThemes.add(value));
     if (selectedThemes.size || initialThemes.includes('')) explicitSelections.add('theme');
     initialFilters
@@ -726,12 +727,23 @@ const unknownPersonValue = '__unknown__';
       .filter(Boolean)
       .forEach((value) => selectedVolumes.add(value));
     if (selectedVolumes.size) explicitSelections.add('volume');
-    // Keeps the volume and chapter filters in the address.
-    function syncThemeUrl() {
+    // The IDs behind the names of the person and place filters, for the address.
+    const idsByName = Object.fromEntries(
+      (['narrator', 'collector', 'place'] as const).map((type) => [
+        type,
+        new Map(data.filter((r) => r[type]).map((r) => [r[type], r[`${type}Id`]])),
+      ]),
+    ) as Record<'narrator' | 'collector' | 'place', Map<string, string>>;
+    // Keeps the address in line with the filters it can carry (search, themes, volumes, persons and
+    // places), so that a copied address shows the same list and a filter cleared on the page does
+    // not come back on reload. A long list of persons or places would make the address too long,
+    // and the "unknown" option has no ID: both stay out.
+    const MAX_IDS_IN_ADDRESS = 20;
+    function syncUrl() {
       const url = new URL(location.href);
-      url.searchParams.delete('topic');
-      url.searchParams.delete('theme');
-      url.searchParams.delete('volume');
+      for (const name of ['topic', 'theme', 'volume', 'q', 'narrator', 'collector', 'place'])
+        url.searchParams.delete(name);
+      if (q.value.trim()) url.searchParams.set('q', q.value.trim());
       if (explicitSelections.has('volume'))
         selectedVolumes.forEach((value) => url.searchParams.append('volume', value));
       if (explicitSelections.has('theme')) {
@@ -739,7 +751,19 @@ const unknownPersonValue = '__unknown__';
           selectedThemes.forEach((value) => url.searchParams.append('theme', value));
         else url.searchParams.append('theme', '');
       }
-      if (url.href !== location.href) history.replaceState(history.state, '', url);
+      for (const type of ['narrator', 'collector', 'place'] as const) {
+        if (!explicitSelections.has(type) || selections[type].size > MAX_IDS_IN_ADDRESS) continue;
+        for (const name of selections[type]) {
+          const id = idsByName[type].get(name);
+          if (id) url.searchParams.append(type, id);
+        }
+      }
+      if (url.href === location.href) return;
+      try {
+        history.replaceState(history.state, '', url);
+      } catch {
+        /* Browsers limit how often this may be called; the next change is written. */
+      }
     }
     const sectionParam = new URLSearchParams(location.search).get('section') || '';
     let selectedSection = /^\d{4}(\d{2})?$/.test(sectionParam) ? sectionParam : '';
@@ -774,16 +798,8 @@ const unknownPersonValue = '__unknown__';
     });
     filterLayoutQuery.addEventListener('change', () => applyFilterCollapse());
     window.addEventListener('ui-language-change', () => applyFilterCollapse());
-    const hasActiveSelection = () =>
-      activeTerms.length > 0 ||
-      explicitSelections.size > 0 ||
-      yearFrom.value !== yearFrom.min ||
-      yearTo.value !== yearTo.max ||
-      !includeUndated.checked ||
-      !includeUnknownPlace.checked;
     const syncDownloadAvailability = (resultCount: number) => {
       const available = resultCount > 0 && resultCount < data.length;
-      downloadMenu.dataset.hasSelection = String(hasActiveSelection());
       downloadMenu.dataset.disabled = String(!available);
       downloadMenu.querySelector('summary')!.setAttribute('aria-disabled', String(!available));
       downloadMenu
@@ -817,15 +833,7 @@ const unknownPersonValue = '__unknown__';
     });
     // ---- Search helpers: folding, highlighting, excerpts ----
     const searchNorm = (s: string) => fold(s).replace(/\s+/g, ' ').trim(),
-      parseRawTerms = (value: string) => {
-        const terms: string[] = [];
-        for (const match of value.matchAll(/"([^"]+)"|“([^”]+)”|(\S+)/g)) {
-          const term = (match[1] || match[2] || match[3] || '').replace(/\s+/g, ' ').trim();
-          if (term && !terms.some((item) => searchNorm(item) === searchNorm(term)))
-            terms.push(term);
-        }
-        return terms;
-      };
+      parseRawTerms = splitSearchTerms;
     const mode = () => document.documentElement.dataset.contentMode || 'parallel';
     // Used for the "random" order: the same seed gives the same order until reload.
     const hash = (s: string) => {
@@ -835,23 +843,45 @@ const unknownPersonValue = '__unknown__';
     };
     const base = import.meta.env.BASE_URL;
     const dropScope = watchSelection(() => location.reload()),
-      pinnedOnly = new URLSearchParams(location.search).get('pinned') === '1',
       selectionValue = readSelection(location);
+    let pinnedOnly = new URLSearchParams(location.search).get('pinned') === '1';
     // An empty or invalid selection selects nothing; only a missing one means the whole corpus.
     let sharedSelection =
       selectionValue === null
         ? null
         : new Set(scopeRecordsToSelection(data, selectionValue).map((record) => record.id));
-    // The full texts are a separate large file, loaded only when a search needs it.
-    async function ensureSearch() {
-      if (searchIndex) return searchIndex;
-      const rows = (await (await fetch(`${base}search-index.json?v=4`)).json()) as ({
-        id: string;
-      } & SearchText)[];
-      return (searchIndex = new Map(
-        rows.map((r) => [r.id, { lv: r.lv || '', de: r.de || '', metadata: r.metadata || '' }]),
-      ));
+    // The full texts are a separate large file, loaded only when a search needs it. Every caller
+    // shares the one request; after a failure the next call tries again.
+    let indexRequest: Promise<Map<string, SearchText>> | null = null;
+    function ensureSearch() {
+      return (indexRequest ??= fetch(`${base}search-index.json?v=4`)
+        .then((response) => {
+          if (!response.ok) throw new Error(`search-index.json: ${response.status}`);
+          return response.json() as Promise<({ id: string } & SearchText)[]>;
+        })
+        .then(
+          (rows) =>
+            (searchIndex = new Map(
+              rows.map((r) => [
+                r.id,
+                { lv: r.lv || '', de: r.de || '', metadata: r.metadata || '' },
+              ]),
+            )),
+        )
+        .catch((error) => {
+          indexRequest = null;
+          throw error;
+        }));
     }
+    // The texts could not be fetched. The message stays until the list is drawn again.
+    const textsFailed = (hideResults = false) => {
+      searchError.hidden = false;
+      if (hideResults) {
+        list.hidden = true;
+        empty.hidden = true;
+      }
+    };
+    root.querySelector('[data-search-retry]')!.addEventListener('click', () => render());
     // The row of a tale: see lib/result-card.ts.
     const item = (r: R) =>
       resultCard(
@@ -859,6 +889,16 @@ const unknownPersonValue = '__unknown__';
         { base, tr, mode: mode(), view, terms: activeTerms, searchIndex },
         { pinned: pins.has(r.id), expanded: expandedIds.has(r.id) },
       );
+    // Pinned texts first, then the chosen order. Texts with no value in the sorted field come
+    // last in both directions: "oldest first" must not start with thousands of undated texts.
+    function compareRows(a: R, b: R) {
+      const pinned = Number(pins.has(b.id)) - Number(pins.has(a.id));
+      if (pinned) return pinned;
+      const first = String(sortValue(a)),
+        second = String(sortValue(b));
+      if (!first !== !second) return first ? -1 : 1;
+      return first.localeCompare(second, 'lv', { numeric: true }) * sortDirection;
+    }
     function sortValue(r: R) {
       if (sortKey === 'id') return r.id;
       if (sortKey === 'title') return mode() === 'de' ? r.titleDe : r.titleLv;
@@ -875,7 +915,7 @@ const unknownPersonValue = '__unknown__';
       return matchesLegendSearch(r, terms, index?.get(r.id), mode());
     }
     function filterValue(r: R, type: MultiType) {
-      return type === 'theme' ? r.chapterLv : r[type];
+      return type === 'theme' ? chapterId(r) : r[type];
     }
     function selected(type: MultiType, value: string) {
       return !explicitSelections.has(type) || selections[type].has(value || unknownPerson);
@@ -888,7 +928,7 @@ const unknownPersonValue = '__unknown__';
         (!selectedSection || r.id.startsWith(selectedSection)) &&
         (!sharedSelection || sharedSelection.has(r.id)) &&
         (!pinnedOnly || pins.has(r.id)) &&
-        (skip === 'theme' || selected('theme', r.chapterLv)) &&
+        (skip === 'theme' || selected('theme', chapterId(r))) &&
         (skip === 'place' ||
           (r.place ? selected('place', r.place) : includeUnknownPlace.checked)) &&
         (skip === 'narrator' || selected('narrator', r.narrator)) &&
@@ -913,7 +953,10 @@ const unknownPersonValue = '__unknown__';
           .querySelectorAll<HTMLElement>(`[data-filter-options="${type}"] [data-option]`)
           .forEach((label) => {
             const input = label.querySelector<HTMLInputElement>('input')!,
-              available = allowed.has(input.value) || input.checked;
+              // Until the reader has picked values of this type, only the values that still give
+              // results are offered; a value the reader has ticked stays.
+              available =
+                allowed.has(input.value) || (explicitSelections.has(type) && input.checked);
             label.hidden = !available || (!!term && !fold(label.textContent || '').includes(term));
             input.disabled = !available;
           });
@@ -933,6 +976,7 @@ const unknownPersonValue = '__unknown__';
           tr('browser.selectionTag', { count: sharedSelection.size.toLocaleString('lv-LV') }),
           '',
         ]);
+      if (pinnedOnly) entries.push(['pinned', tr('browser.pinnedTag'), '']);
       if (selectedSection) {
         const record = data.find((r) => r.id.startsWith(selectedSection));
         const german = document.documentElement.dataset.uiLang === 'de';
@@ -981,14 +1025,15 @@ const unknownPersonValue = '__unknown__';
             ]);
             return;
           }
-          const germanTheme =
-            type === 'theme' &&
-            document.documentElement.dataset.uiLang === 'de' &&
-            data.find((r) => r.chapterLv === value)?.chapterDe;
+          const chapter = type === 'theme' ? chapters.find((c) => c.id === value) : undefined;
           const label =
             value === unknownPerson
               ? tr(type === 'narrator' ? 'map.unknownNarrators' : 'map.unknownCollectors')
-              : germanTheme || value;
+              : chapter
+                ? document.documentElement.dataset.uiLang === 'de'
+                  ? chapter.de
+                  : chapter.lv
+                : value;
           entries.push([type, tr(tagKeys[type], { value: label }), value]);
         });
       });
@@ -1006,8 +1051,8 @@ const unknownPersonValue = '__unknown__';
         )
         .join('');
       refreshIcons();
-      activeFilters.querySelectorAll<HTMLButtonElement>('button').forEach((button) =>
-        button.addEventListener('click', () => {
+      activeFilters.querySelectorAll<HTMLButtonElement>('button').forEach((button, index) =>
+        button.addEventListener('click', async (event) => {
           const type = button.dataset.removeFilter!,
             value = button.dataset.filterValue!;
           if (type === 'q') {
@@ -1027,6 +1072,11 @@ const unknownPersonValue = '__unknown__';
             dropScope('selection');
             syncOpenPins();
           }
+          if (type === 'pinned') {
+            pinnedOnly = false;
+            dropScope('pinned');
+            syncOpenPins();
+          }
           if (type === 'section') {
             selectedSection = '';
             dropScope('section');
@@ -1039,7 +1089,12 @@ const unknownPersonValue = '__unknown__';
           if (type === 'unknown-place') includeUnknownPlace.checked = true;
           syncYears();
           page = 1;
-          render();
+          await render();
+          // The chip is gone; keyboard focus goes to the chip that took its place, or to the search.
+          if (event.detail === 0) {
+            const chips = activeFilters.querySelectorAll<HTMLElement>('button');
+            (chips[Math.min(index, chips.length - 1)] ?? q).focus({ preventScroll: true });
+          }
         }),
       );
     }
@@ -1093,24 +1148,26 @@ const unknownPersonValue = '__unknown__';
     }
     // Redraws the list, counters and filter chips. A newer call cancels an older one (token).
     async function render() {
-      syncThemeUrl();
+      syncUrl();
       searchHelp.hidden = !q.value.trim();
       const current = ++token,
         labels = parseRawTerms(q.value.trim()),
-        terms = labels.map(searchNorm),
-        index = terms.length ? await ensureSearch() : null;
+        terms = labels.map(searchNorm);
+      let index: Map<string, SearchText> | null = null;
+      if (terms.length) {
+        try {
+          index = await ensureSearch();
+        } catch {
+          if (current === token) textsFailed(true);
+          return;
+        }
+      }
       if (current !== token) return;
+      searchError.hidden = true;
       activeTerms = terms;
       activeTermLabels = labels;
       let rows = data.filter((r) => textMatches(r, terms, index) && baseMatches(r));
-      rows.sort((a, b) => {
-        const pd = Number(pins.has(b.id)) - Number(pins.has(a.id));
-        return (
-          pd ||
-          String(sortValue(a)).localeCompare(String(sortValue(b)), 'lv', { numeric: true }) *
-            sortDirection
-        );
-      });
+      rows.sort(compareRows);
       storeResults(rows, sortKey !== 'random' || rows.length < data.length);
       const total = Math.max(1, Math.ceil(rows.length / size));
       page = Math.min(page, total);
@@ -1120,7 +1177,7 @@ const unknownPersonValue = '__unknown__';
         .map(item)
         .join('');
       count.textContent = rows.length.toLocaleString('lv-LV');
-      pageLabel.textContent = `${page}. lapa no ${total}`;
+      pageLabel.textContent = tr('browser.page', { page, total });
       clearPinsButton.hidden = !pins.size;
       empty.hidden = !!rows.length;
       list.hidden = !rows.length;
@@ -1137,13 +1194,23 @@ const unknownPersonValue = '__unknown__';
             input.max = String(total);
             input.value = String(page);
             input.className = 'pagination-current';
-            input.setAttribute('aria-label', `Pašreizējā lapa no ${total}`);
-            const go = () => {
-              const requested = Math.max(1, Math.min(total, Number(input.value) || page));
-              if (requested !== page) {
-                page = requested;
-                render();
-              } else input.value = String(page);
+            input.setAttribute('aria-label', tr('pagination.currentOf', { total }));
+            const go = async () => {
+              const requested = Math.max(
+                1,
+                Math.min(total, Math.round(Number(input.value)) || page),
+              );
+              if (requested === page) {
+                input.value = String(page);
+                return;
+              }
+              const hadFocus = document.activeElement === input;
+              page = requested;
+              await render();
+              if (hadFocus)
+                root
+                  .querySelector<HTMLInputElement>('.pagination-current')
+                  ?.focus({ preventScroll: true });
             };
             input.addEventListener('change', go);
             input.addEventListener('keydown', (event) => {
@@ -1157,9 +1224,13 @@ const unknownPersonValue = '__unknown__';
             const b = document.createElement('button');
             b.type = 'button';
             b.textContent = String(n);
-            b.addEventListener('click', () => {
+            b.addEventListener('click', async (event) => {
               page = n;
-              render();
+              await render();
+              if (event.detail === 0)
+                root
+                  .querySelector<HTMLInputElement>('.pagination-current')
+                  ?.focus({ preventScroll: true });
             });
             pages.append(b);
           }
@@ -1167,19 +1238,14 @@ const unknownPersonValue = '__unknown__';
       updateFilterOptions();
       renderActiveFilters();
       refreshIcons();
-      list.querySelectorAll<HTMLButtonElement>('[data-pin]').forEach((b) =>
-        b.addEventListener('click', (event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          const id = b.dataset.pin!;
-          pins.has(id) ? pins.delete(id) : pins.add(id);
-          writeStored('teikas-pins', JSON.stringify([...pins]));
-          render();
-        }),
-      );
       list.querySelectorAll<HTMLElement>('[data-href]').forEach((card) => {
         const activate = async (restoreFocus = false) => {
-          await ensureSearch();
+          try {
+            await ensureSearch();
+          } catch {
+            textsFailed();
+            return;
+          }
           expandedIds.has(card.dataset.id!)
             ? expandedIds.delete(card.dataset.id!)
             : expandedIds.add(card.dataset.id!);
@@ -1197,6 +1263,9 @@ const unknownPersonValue = '__unknown__';
             )
           )
             return;
+          // Dragging to select text inside the card must not collapse it.
+          const selection = window.getSelection();
+          if (selection && !selection.isCollapsed && card.contains(selection.anchorNode)) return;
           activate();
         });
         card.addEventListener('keydown', (event) => {
@@ -1284,7 +1353,8 @@ const unknownPersonValue = '__unknown__';
     root.querySelector('[data-clear]')?.addEventListener('click', () => {
       selectedSection = '';
       sharedSelection = null;
-      dropScope('section', 'selection');
+      pinnedOnly = false;
+      dropScope('section', 'selection', 'pinned');
       syncOpenPins();
       q.value = '';
       yearFrom.value = yearFrom.min;
@@ -1295,6 +1365,7 @@ const unknownPersonValue = '__unknown__';
       Object.values(selections).forEach((set) => set.clear());
       syncFilterChecks();
       syncYears();
+      page = 1;
       render();
     });
     clearPinsButton.addEventListener('click', () => {
@@ -1312,24 +1383,12 @@ const unknownPersonValue = '__unknown__';
     const selectionUrl = () =>
       selectionHref(location.origin + location.pathname, sharedSelection || pins);
     copySelectionButton.addEventListener('click', async () => {
-      const text = selectionUrl();
-      try {
-        await navigator.clipboard.writeText(text);
-      } catch {
-        const area = document.createElement('textarea');
-        area.value = text;
-        area.style.position = 'fixed';
-        area.style.opacity = '0';
-        document.body.append(area);
-        area.select();
-        document.execCommand('copy');
-        area.remove();
-      }
-      const icon = copySelectionButton.querySelector<HTMLElement>('[data-lucide]')!,
+      const copied = await copyText(selectionUrl()),
+        icon = copySelectionButton.querySelector<HTMLElement>('[data-lucide]')!,
         label = copySelectionButton.querySelector<HTMLElement>('span')!;
-      copySelectionButton.classList.add('copied');
-      icon.dataset.lucide = 'check';
-      label.textContent = tr('browser.selectionLinkCopied');
+      copySelectionButton.classList.toggle('copied', copied);
+      icon.dataset.lucide = copied ? 'check' : 'x';
+      label.textContent = tr(copied ? 'browser.selectionLinkCopied' : 'browser.copyFailed');
       refreshIcons();
       setTimeout(() => {
         copySelectionButton.classList.remove('copied');
@@ -1367,35 +1426,12 @@ const unknownPersonValue = '__unknown__';
     const syncDownloadLabel = () => {
       downloadMenu.querySelector('summary span')!.textContent = tr('browser.download');
       downloadMenu.querySelector('summary')!.setAttribute('aria-label', tr('browser.download'));
-      downloadMenu.querySelector('.download-citation legend')!.textContent = tr('browser.citation');
     };
-    const exportCitations = {
-      clarin: {
-        text: 'Reinsone, Sanita; Kaščejeva, Simona; Spektors, Andrejs and Pakalns, Guntis, 2025, Latvian Folk Legend Corpus of LPT (in Latvian), CLARIN-LV digital library at IMCS, University of Latvia.',
-        url: 'https://hdl.handle.net/20.500.12574/147',
-      },
-      site: {
-        text: 'Teikas. https://ul-dhc.github.io/teikas. LU Digitālo humanitāro zinātņu centrs. 14.08.2026.',
-        url: 'https://ul-dhc.github.io/teikas/',
-      },
-    };
-    const selectedExportCitation = () =>
-      exportCitations[
-        (downloadMenu.querySelector<HTMLInputElement>('input[name="download-citation"]:checked')
-          ?.value || 'clarin') as keyof typeof exportCitations
-      ];
     const exportRecords = async () => {
       const full = await ensureSearch(),
         rows = data.filter((r) => textMatches(r, activeTerms, full) && baseMatches(r)),
         language = mode();
-      rows.sort((a, b) => {
-        const pd = Number(pins.has(b.id)) - Number(pins.has(a.id));
-        return (
-          pd ||
-          String(sortValue(a)).localeCompare(String(sortValue(b)), 'lv', { numeric: true }) *
-            sortDirection
-        );
-      });
+      rows.sort(compareRows);
       return rows.map((r) => {
         const text = full.get(r.id),
           record: Record<string, string> = {
@@ -1431,155 +1467,99 @@ const unknownPersonValue = '__unknown__';
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     };
+    // The sources cited in every download: the corpus and this site, at its canonical address.
+    // The site is cited with the day of the download.
+    const siteUrl = canonicalUrl(import.meta.env.BASE_URL);
+    const downloadCitations = () => {
+      const today = new Date(),
+        date = [today.getDate(), today.getMonth() + 1]
+          .map((part) => String(part).padStart(2, '0'))
+          .concat(String(today.getFullYear()))
+          .join('.');
+      return [
+        {
+          text: 'Reinsone, Sanita; Kaščejeva, Simona; Spektors, Andrejs and Pakalns, Guntis, 2025, Latvian Folk Legend Corpus of LPT (in Latvian), CLARIN-LV digital library at IMCS, University of Latvia.',
+          url: 'https://hdl.handle.net/20.500.12574/147',
+        },
+        {
+          text: `Teikas. LU Digitālo humanitāro zinātņu centrs. ${tr('browser.citationAccessed', { date })}.`,
+          url: siteUrl,
+        },
+      ];
+    };
+    const citationText = (citations: { text: string; url: string }[]) =>
+      `${tr('browser.citation')}\n${citations.map(({ text, url }, index) => `(${index + 1}) ${text} ${url}`).join('\n\n')}`;
+    const cell = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
+    const downloadFile = (format: string, records: Record<string, string>[]) => {
+      const citations = downloadCitations();
+      if (format === 'json')
+        downloadBlob(
+          JSON.stringify(
+            {
+              citation_heading: tr('browser.citation'),
+              citations: citations.map((citation, index) => ({ number: index + 1, ...citation })),
+              language: mode(),
+              records,
+            },
+            null,
+            2,
+          ),
+          'application/json;charset=utf-8',
+          'json',
+        );
+      if (format === 'csv') {
+        const citation = citationText(citations),
+          keys = Object.keys(records[0] || { id: '' }).concat('citation');
+        downloadBlob(
+          '\ufeff' +
+            [
+              keys.join(','),
+              ...records.map((record) =>
+                keys.map((key) => cell(key === 'citation' ? citation : record[key])).join(','),
+              ),
+            ].join('\r\n'),
+          'text/csv;charset=utf-8',
+          'csv',
+        );
+      }
+      if (format === 'txt') {
+        const text = records
+          .map((record) => {
+            const lines = [`ID: ${record.id}`];
+            if (record.title_lv !== undefined)
+              lines.push(`LV: ${record.title_lv}`, record.text_lv || '');
+            if (record.title_de !== undefined)
+              lines.push(`DE: ${record.title_de}`, record.text_de || '');
+            lines.push(
+              `${tr('meta.chapter')}: ${[record.chapter_lv, record.chapter_de].filter(Boolean).join(' / ')}`,
+              `${tr('meta.place')}: ${record.place || '–'}`,
+              `${tr('meta.narrator')}: ${record.narrator || '–'}`,
+              `${tr('meta.collector')}: ${record.collector || '–'}`,
+              `${tr('meta.year')}: ${record.year || '–'}`,
+            );
+            return lines.join('\n');
+          })
+          .join('\n\n-----\n\n');
+        downloadBlob(`${citationText(citations)}\n\n${text}`, 'text/plain;charset=utf-8', 'txt');
+      }
+    };
     downloadMenu.querySelectorAll<HTMLButtonElement>('[data-download-format]').forEach((button) =>
       button.addEventListener('click', async () => {
         button.disabled = true;
-        const records = await exportRecords(),
-          format = button.dataset.downloadFormat!,
-          citation = selectedExportCitation(),
-          citationLabel = `${tr('browser.citation')}: ${citation.text} ${citation.url}`;
-        if (format === 'json')
-          downloadBlob(
-            JSON.stringify(
-              { citation: citationLabel, citation_url: citation.url, language: mode(), records },
-              null,
-              2,
-            ),
-            'application/json;charset=utf-8',
-            'json',
-          );
-        if (format === 'csv') {
-          const enriched = records.map((record) => ({
-              ...record,
-              citation: citationLabel,
-              citation_url: citation.url,
-            })),
-            keys = Object.keys(enriched[0] || { id: '', citation: '', citation_url: '' }),
-            cell = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
-          downloadBlob(
-            '\ufeff' +
-              [
-                keys.join(','),
-                ...enriched.map((record) =>
-                  keys.map((key) => cell(record[key as keyof typeof record])).join(','),
-                ),
-              ].join('\r\n'),
-            'text/csv;charset=utf-8',
-            'csv',
-          );
+        try {
+          downloadFile(button.dataset.downloadFormat!, await exportRecords());
+          downloadMenu.open = false;
+        } catch {
+          downloadHint.textContent = tr('browser.textsFailed');
+          downloadHint.hidden = false;
+        } finally {
+          button.disabled = false;
         }
-        if (format === 'txt') {
-          const text = records
-            .map((record) => {
-              const lines = [`ID: ${record.id}`];
-              if (record.title_lv !== undefined)
-                lines.push(`LV: ${record.title_lv}`, record.text_lv || '');
-              if (record.title_de !== undefined)
-                lines.push(`DE: ${record.title_de}`, record.text_de || '');
-              lines.push(
-                `${tr('meta.chapter')}: ${[record.chapter_lv, record.chapter_de].filter(Boolean).join(' / ')}`,
-                `${tr('meta.place')}: ${record.place || '–'}`,
-                `${tr('meta.narrator')}: ${record.narrator || '–'}`,
-                `${tr('meta.collector')}: ${record.collector || '–'}`,
-                `${tr('meta.year')}: ${record.year || '–'}`,
-              );
-              return lines.join('\n');
-            })
-            .join('\n\n-----\n\n');
-          downloadBlob(`${citationLabel}\n\n${text}`, 'text/plain;charset=utf-8', 'txt');
-        }
-        button.disabled = false;
-        downloadMenu.open = false;
       }),
     );
     window.addEventListener('ui-language-change', syncDownloadLabel);
     syncDownloadLabel();
     refreshIcons();
-    exportCitations.clarin.text = `${exportCitations.clarin.text} https://hdl.handle.net/20.500.12574/147\n${tr('browser.citation')}: ${exportCitations.site.text}`;
-    exportCitations.clarin.url = exportCitations.site.url;
-    downloadMenu.querySelector('.download-citation')?.setAttribute('hidden', '');
-    const combinedCitation = () =>
-      `${tr('browser.citation')}\n(1) Reinsone, Sanita; Kaščejeva, Simona; Spektors, Andrejs and Pakalns, Guntis, 2025, Latvian Folk Legend Corpus of LPT (in Latvian), CLARIN-LV digital library at IMCS, University of Latvia. https://hdl.handle.net/20.500.12574/147\n\n(2) Teikas. https://ul-dhc.github.io/teikas. LU Digitālo humanitāro zinātņu centrs. 14.08.2026. https://ul-dhc.github.io/teikas/`;
-    downloadMenu.addEventListener(
-      'click',
-      async (event) => {
-        const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
-          '[data-download-format]',
-        );
-        if (!button) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        button.disabled = true;
-        const records = await exportRecords(),
-          format = button.dataset.downloadFormat!,
-          citationHeading = tr('browser.citation');
-        if (format === 'json')
-          downloadBlob(
-            JSON.stringify(
-              {
-                citation_heading: citationHeading,
-                citations: [
-                  {
-                    number: 1,
-                    text: 'Reinsone, Sanita; Kaščejeva, Simona; Spektors, Andrejs and Pakalns, Guntis, 2025, Latvian Folk Legend Corpus of LPT (in Latvian), CLARIN-LV digital library at IMCS, University of Latvia.',
-                    url: 'https://hdl.handle.net/20.500.12574/147',
-                  },
-                  {
-                    number: 2,
-                    text: 'Teikas. https://ul-dhc.github.io/teikas. LU Digitālo humanitāro zinātņu centrs. 14.08.2026.',
-                    url: 'https://ul-dhc.github.io/teikas/',
-                  },
-                ],
-                language: mode(),
-                records,
-              },
-              null,
-              2,
-            ),
-            'application/json;charset=utf-8',
-            'json',
-          );
-        if (format === 'csv') {
-          const enriched = records.map((record) => ({ ...record, citation: combinedCitation() })),
-            keys = Object.keys(enriched[0] || { id: '', citation: '' }),
-            cell = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`;
-          downloadBlob(
-            '\ufeff' +
-              [
-                keys.join(','),
-                ...enriched.map((record) =>
-                  keys.map((key) => cell((record as Record<string, string>)[key])).join(','),
-                ),
-              ].join('\r\n'),
-            'text/csv;charset=utf-8',
-            'csv',
-          );
-        }
-        if (format === 'txt') {
-          const text = records
-            .map((record) => {
-              const lines = [`ID: ${record.id}`];
-              if (record.title_lv !== undefined)
-                lines.push(`LV: ${record.title_lv}`, record.text_lv || '');
-              if (record.title_de !== undefined)
-                lines.push(`DE: ${record.title_de}`, record.text_de || '');
-              lines.push(
-                `${tr('meta.chapter')}: ${[record.chapter_lv, record.chapter_de].filter(Boolean).join(' / ')}`,
-                `${tr('meta.place')}: ${record.place || '–'}`,
-                `${tr('meta.narrator')}: ${record.narrator || '–'}`,
-                `${tr('meta.collector')}: ${record.collector || '–'}`,
-                `${tr('meta.year')}: ${record.year || '–'}`,
-              );
-              return lines.join('\n');
-            })
-            .join('\n\n-----\n\n');
-          downloadBlob(`${combinedCitation()}\n\n${text}`, 'text/plain;charset=utf-8', 'txt');
-        }
-        button.disabled = false;
-        downloadMenu.open = false;
-      },
-      true,
-    );
     pages.addEventListener('focusin', (event) => {
       const input = (event.target as HTMLElement).closest<HTMLInputElement>('.pagination-current');
       if (input) {
@@ -1592,7 +1572,7 @@ const unknownPersonValue = '__unknown__';
       const total = Number(pageLabel.textContent?.match(/\d+\D+(\d+)/)?.[1] || 1),
         requested = Number(pageJump.value);
       if (!Number.isInteger(requested) || requested < 1 || requested > total) {
-        pageJump.setCustomValidity(`Ievadiet lapas numuru no 1 līdz ${total}`);
+        pageJump.setCustomValidity(tr('pagination.enterNumber', { total }));
         pageJump.reportValidity();
         return;
       }
@@ -1732,6 +1712,7 @@ const unknownPersonValue = '__unknown__';
         sortDirection = sortKey === k ? -sortDirection : 1;
         sortKey = k;
         cardSort.value = k;
+        page = 1;
         updateSortState();
         syncCustomSort();
         render();
@@ -1739,14 +1720,15 @@ const unknownPersonValue = '__unknown__';
     );
     cardSort.addEventListener('change', () => {
       sortKey = cardSort.value;
-      sortDirection = sortKey === 'year-desc' ? -1 : 1;
+      sortDirection = 1;
+      page = 1;
       updateSortState();
       render();
     });
     const initial = new URLSearchParams(location.search).get('q');
     if (initial) q.value = initial;
     if (listState) restoreList(listState);
-    const translateThemeOptions = (lang: string) =>
+    const translateThemeOptions = (lang: string) => {
       root
         .querySelectorAll<HTMLElement>('[data-option-lv]')
         .forEach(
@@ -1756,6 +1738,13 @@ const unknownPersonValue = '__unknown__';
                 ? option.dataset.optionDe || option.dataset.optionLv!
                 : option.dataset.optionLv!),
         );
+      root
+        .querySelectorAll<HTMLElement>('[data-option-volume]')
+        .forEach(
+          (option) =>
+            (option.textContent = tr('browser.volumeTag', { value: option.dataset.optionVolume! })),
+        );
+    };
     window.addEventListener('ui-language-change', (event) => {
       translateThemeOptions((event as CustomEvent).detail);
       render();
@@ -1768,13 +1757,16 @@ const unknownPersonValue = '__unknown__';
     setView(view);
     render();
     // Redraws with a short sliding animation after the sort order changes.
-    async function animateReorder(goToFirstPage = false) {
+    async function animateReorder(goToFirstPage = false, focusSelector = '') {
       const before = new Map<string, number>();
       list
         .querySelectorAll<HTMLElement>('.result-card[data-id]')
         .forEach((item) => before.set(item.dataset.id!, item.getBoundingClientRect().top));
       if (goToFirstPage) page = 1;
       await render();
+      // The redraw replaced the element that had the focus; a keyboard user gets it back.
+      if (focusSelector && (!document.activeElement || document.activeElement === document.body))
+        root.querySelector<HTMLElement>(focusSelector)?.focus({ preventScroll: true });
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const animations: Animation[] = [];
       list.querySelectorAll<HTMLElement>('.result-card[data-id]').forEach((item) => {
@@ -1814,11 +1806,12 @@ const unknownPersonValue = '__unknown__';
         willPin ? pins.add(id) : pins.delete(id);
         writeStored('teikas-pins', JSON.stringify([...pins]));
         pin.setAttribute('aria-pressed', String(willPin));
-        pin.setAttribute('aria-label', `${willPin ? 'Atspraust' : 'Piespraust'} teiku`);
+        pin.setAttribute('aria-label', tr(willPin ? 'browser.unpin' : 'browser.pin'));
         card.classList.toggle('is-pinned', willPin);
         clearPinsButton.hidden = !pins.size;
         pin.disabled = true;
-        window.setTimeout(() => animateReorder(), 360);
+        const byKeyboard = event.detail === 0;
+        window.setTimeout(() => animateReorder(false, byKeyboard ? `[data-pin="${id}"]` : ''), 360);
       },
       true,
     );
@@ -1833,9 +1826,6 @@ const unknownPersonValue = '__unknown__';
     };
     window.addEventListener('ui-language-change', translateUndated);
     translateUndated();
-    window.addEventListener('content-mode-change', (event) =>
-      setMode((event as CustomEvent).detail),
-    );
   </script>
 </BaseLayout>
 

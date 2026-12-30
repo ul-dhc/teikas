@@ -76,8 +76,10 @@
 "browser.openPinsShort","Atvērt izlasi","Auswahl öffnen","Open selection"
 "browser.copySelectionLink","Kopēt saiti uz šo izlasi","Link zu dieser Auswahl kopieren","Copy link to this selection"
 "browser.selectionLinkCopied","Saite nokopēta","Link kopiert","Link copied"
+browser.copyFailed,Neizdevās nokopēt,Kopieren fehlgeschlagen,Copy failed
 "browser.download","Lejupielādēt","Herunterladen","Download"
 "browser.downloadHint","Lai lejupielādētu, vispirms veiciet atlasi.","Treffen Sie vor dem Herunterladen eine Auswahl.","Make a selection before downloading."
+browser.textsFailed,Teiku tekstus neizdevās ielādēt. Pārbaudiet savienojumu un mēģiniet vēlreiz.,Die Texte konnten nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.,The texts could not be loaded. Check your connection and try again.
 "browser.perPage","Rādīt lappusē","Pro Seite anzeigen","Show per page"
 "browser.resultsOf","no","von","of"
 "browser.resultsNoun","rezultātiem","Ergebnissen","results"
@@ -165,7 +167,9 @@
 "detail.closeCitation","Aizvērt citēšanu","Zitat schließen","Close citation"
 "common.copy","Kopēt","Kopieren","Copy"
 "pagination.goTo","Doties uz","Gehe zu","Go to"
+pagination.currentOf,Pašreizējā lapa no {total},Aktuelle Seite von {total},Current page of {total}
 "pagination.pageAbbr","lpp.","S.","p."
+pagination.label,Rezultātu lapas,Ergebnisseiten,Result pages
 "map.title","Teiku karte","Karte der Sagen","Map of legends"
 "map.intro","Izpētiet teiku korpusu pēc pieraksta vietām.","Erkunden Sie das Sagenkorpus nach Aufzeichnungsorten.","Explore the legend corpus by recorded place."
 "map.layers","Iestatījumi","Einstellungen","Settings"
@@ -663,3 +667,9 @@ persons.retry,Mēģināt vēlreiz,Erneut versuchen,Try again
 "notFound.text","Šādas lapas vai teikas vietnē nav. Adrese, iespējams, ir ievadīta ar kļūdu, vai arī saite ir novecojusi.","Diese Seite oder Sage gibt es auf dieser Website nicht. Vielleicht wurde die Adresse falsch eingegeben, oder der Link ist veraltet.","This page or legend does not exist on this website. The address may have been mistyped, or the link may be out of date."
 "notFound.address","Pieprasītā adrese","Angeforderte Adresse","Requested address"
 "notFound.hint","Sāciet no sākumlapas vai atrodiet teikas sarakstā.","Beginnen Sie auf der Startseite oder suchen Sie die Sagen in der Liste.","Start from the home page or find legends in the list."
+browser.pinnedTag,Tikai piespraustās teikas,Nur gemerkte Sagen,Pinned legends only
+pagination.enterNumber,Ievadiet lapas numuru no 1 līdz {total},Geben Sie eine Seitenzahl von 1 bis {total} ein,Enter a page number from 1 to {total}
+browser.citationAccessed,Skatīts: {date},Abgerufen am {date},Accessed {date}
+detail.languageView,Šīs teikas valodas skats,Sprachansicht dieser Sage,Language view of this legend
+detail.neighbours,Blakus teikas,Benachbarte Sagen,Neighbouring legends
+detail.editorialInfo,Redakcionālā informācija,Redaktionelle Angaben,Editorial information

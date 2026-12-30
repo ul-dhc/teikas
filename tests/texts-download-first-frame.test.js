@@ -27,7 +27,7 @@ test('the filter panel ends with the download menu and its hint, in the page', (
 
 test('the menu is closed and disabled, as the script leaves it before the first selection', () => {
   const menu = aside.match(/<details class="download-menu"[^>]*>/)[0];
-  assert.match(menu, /data-has-selection="false"/);
+  assert.doesNotMatch(menu, /data-has-selection/, 'nothing reads this attribute');
   assert.match(menu, /data-disabled="true"/);
   assert.doesNotMatch(menu, /\sopen\b/);
   const summary = aside
@@ -44,10 +44,8 @@ test('the menu is closed and disabled, as the script leaves it before the first 
 
 test('the texts in the menu are the Latvian ones of the dictionary', () => {
   assert.ok(aside.includes(`<span>${lv('browser.download')}</span>`));
-  assert.ok(aside.includes(`<legend>${lv('browser.citation')}</legend>`));
-  // The citation choice is hidden and checked for CLARIN-LV, as before.
-  assert.match(aside, /<fieldset class="download-citation" hidden>/);
-  assert.match(aside, /<input type="radio" name="download-citation" value="clarin" checked>/);
+  // Every download names both sources (corpus and site); there is no choice between them.
+  assert.ok(!aside.includes('download-citation'));
 });
 
 test('the script takes the menu from the page and keeps its texts up to date', () => {
@@ -60,9 +58,5 @@ test('the script takes the menu from the page and keeps its texts up to date', (
   assert.match(source, /filterSidebar\.querySelector<HTMLElement>\('\.download-hint'\)!/);
   // The same keys as the page uses, so that a language change gives the same texts.
   assert.match(source, /querySelector\('summary span'\)!\.textContent = tr\('browser\.download'\)/);
-  assert.match(
-    source,
-    /querySelector\('\.download-citation legend'\)!\.textContent = tr\('browser\.citation'\)/,
-  );
   assert.match(source, /downloadHint\.textContent = tr\('browser\.downloadHint'\)/);
 });

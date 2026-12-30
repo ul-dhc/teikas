@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { normalizeSearch, createSearchMetadata, matchesLegendSearch } from '../src/lib/search.ts';
+import {
+  normalizeSearch,
+  createSearchMetadata,
+  matchesLegendSearch,
+  splitSearchTerms,
+} from '../src/lib/search.ts';
 const source = JSON.parse(
   readFileSync(new URL('../teikas_json/legends.json', import.meta.url), 'utf8'),
 );
@@ -108,4 +113,17 @@ test('the placeholder name of unknown people is neither found nor sorted as a na
     ).length,
     5,
   );
+});
+
+test('splitSearchTerms keeps a phrase in quotes together, in any kind of quotation marks', () => {
+  assert.deepEqual(splitSearchTerms('Dievs velns'), ['Dievs', 'velns']);
+  assert.deepEqual(splitSearchTerms('"Reiz bija" velns'), ['Reiz bija', 'velns']);
+  // The marks of Latvian and German typing, and the French ones, work like the plain ones.
+  assert.deepEqual(splitSearchTerms('„Reiz bija“ velns'), ['Reiz bija', 'velns']);
+  assert.deepEqual(splitSearchTerms('“Reiz bija” velns'), ['Reiz bija', 'velns']);
+  assert.deepEqual(splitSearchTerms('«Reiz bija»'), ['Reiz bija']);
+  // A quote that is not closed does not stay in the word, and a repeated word counts once.
+  assert.deepEqual(splitSearchTerms('"velns Velns'), ['velns']);
+  assert.deepEqual(splitSearchTerms('  '), []);
+  assert.deepEqual(splitSearchTerms('""'), []);
 });
