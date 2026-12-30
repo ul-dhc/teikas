@@ -1,20 +1,26 @@
 // Map page, network view: builds the network of places.
 // A node is a recorded place. A line means that two places share something: the same
 // theme (type 'plots') or the same collector ('collectors'). It does not mean travel.
-export function buildMetadataNetwork(type, features) {
+//
+// `context` brings what the records do not hold themselves:
+//   placeCoordinates  place ID -> [longitude, latitude]. A node stands where its place stands on
+//                     the map, whichever record of the place is the first to match the filter.
+//   chapterOf         record -> { id, lv } of its chapter, or nothing. A theme is a chapter, told
+//                     apart by its ID, since two chapters can share a title.
+export function buildMetadataNetwork(type, features, { placeCoordinates, chapterOf }) {
   if (!['plots', 'collectors'].includes(type)) return { nodes: [], edges: [], recordCount: 0 };
   const places = new Map(),
     categories = new Map(),
     labels = new Map();
   for (const feature of features) {
     const record = feature.properties,
-      plot = record.themeLv?.trim() || '';
-    const relationship = type === 'collectors' ? record.collectorId?.trim() : plot;
-    if (!record.placeId || !relationship || !feature.geometry?.coordinates?.every(Number.isFinite))
-      continue;
+      chapter = chapterOf(record),
+      coordinates = placeCoordinates.get(record.placeId) || feature.geometry?.coordinates;
+    const relationship = type === 'collectors' ? record.collectorId?.trim() : chapter?.id;
+    if (!record.placeId || !relationship || !coordinates?.every(Number.isFinite)) continue;
     labels.set(
       relationship,
-      type === 'collectors' ? record.collector?.trim() || relationship : plot,
+      type === 'collectors' ? record.collector?.trim() || relationship : chapter.lv,
     );
     const id = `place:${record.placeId}`;
     let place = places.get(id);
@@ -23,7 +29,7 @@ export function buildMetadataNetwork(type, features) {
         id,
         kind: 'place',
         name: record.placeName,
-        coordinates: [...feature.geometry.coordinates],
+        coordinates: [...coordinates],
         ids: new Set(),
         themes: new Map(),
         collectors: new Map(),
@@ -32,7 +38,11 @@ export function buildMetadataNetwork(type, features) {
     }
     if (place.ids.has(record.id)) continue;
     place.ids.add(record.id);
-    if (plot) place.themes.set(plot, (place.themes.get(plot) || 0) + 1);
+    if (chapter) {
+      const theme = place.themes.get(chapter.id) || { label: chapter.lv, count: 0 };
+      theme.count++;
+      place.themes.set(chapter.id, theme);
+    }
     if (record.collectorId) {
       const collector = place.collectors.get(record.collectorId) || {
         id: record.collectorId,
@@ -51,30 +61,7 @@ export function buildMetadataNetwork(type, features) {
     ids.push(record.id);
     category.set(id, ids);
   }
-  const edges = new Map();
-  for (const [relationship, category] of categories) {
-    const entries = [...category].sort((a, b) => a[0].localeCompare(b[0]));
-    for (let i = 0; i < entries.length; i++)
-      for (let j = i + 1; j < entries.length; j++) {
-        const [fromId, fromRecords] = entries[i],
-          [toId, toRecords] = entries[j],
-          id = `${fromId}|${toId}`;
-        let edge = edges.get(id);
-        if (!edge) {
-          edge = { id, fromId, toId, ids: new Set(), shared: [] };
-          edges.set(id, edge);
-        }
-        fromRecords.forEach((id) => edge.ids.add(id));
-        toRecords.forEach((id) => edge.ids.add(id));
-        edge.shared.push({
-          plot: labels.get(relationship),
-          key: relationship,
-          from: fromRecords.length,
-          to: toRecords.length,
-          weight: fromRecords.length + toRecords.length,
-        });
-      }
-  }
+  const edges = sharedEdges(categories, labels);
   // Degree counts every unique attached connection in the full filtered graph.
   const connections = new Map();
   for (const edge of edges.values()) {
@@ -82,7 +69,10 @@ export function buildMetadataNetwork(type, features) {
   }
   return {
     nodes: [...places.values()].map((place) => {
-      const themes = [...place.themes].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+      /** @type {[string, number][]} */
+      const themes = [...place.themes.values()]
+        .map((theme) => [theme.label, theme.count])
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
       return {
         id: place.id,
         kind: 'place',
@@ -114,6 +104,36 @@ export function buildMetadataNetwork(type, features) {
     })),
     recordCount: new Set([...places.values()].flatMap((place) => [...place.ids])).size,
   };
+}
+
+// One edge for every two places that share something. `categories` maps what is shared (a theme or
+// a collector) to the records of every place that has it.
+function sharedEdges(categories, labels) {
+  const edges = new Map();
+  for (const [relationship, category] of categories) {
+    const entries = [...category].sort((a, b) => a[0].localeCompare(b[0]));
+    for (let i = 0; i < entries.length; i++)
+      for (let j = i + 1; j < entries.length; j++) {
+        const [fromId, fromRecords] = entries[i],
+          [toId, toRecords] = entries[j],
+          id = `${fromId}|${toId}`;
+        let edge = edges.get(id);
+        if (!edge) {
+          edge = { id, fromId, toId, ids: new Set(), shared: [] };
+          edges.set(id, edge);
+        }
+        fromRecords.forEach((id) => edge.ids.add(id));
+        toRecords.forEach((id) => edge.ids.add(id));
+        edge.shared.push({
+          plot: labels.get(relationship),
+          key: relationship,
+          from: fromRecords.length,
+          to: toRecords.length,
+          weight: fromRecords.length + toRecords.length,
+        });
+      }
+  }
+  return edges;
 }
 
 // The lines of the "strongest only" overview: for every place about the strongest tenth

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { chapterId, chapterIdsForValue, chapterOptions } from '../src/lib/chapter-options.ts';
+import {
+  chapterId,
+  chapterIdsForValue,
+  chapterLookup,
+  chapterOptions,
+} from '../src/lib/chapter-options.ts';
 
 // The theme filter of the list of texts tells chapters apart by their four-digit ID. Two chapters
 // of the collection are both called "Nauda" (volumes 14 and 15), and a filter by title would
@@ -34,4 +39,14 @@ test('a link by chapter ID or by title (older links) finds the chapters', () => 
   assert.deepEqual(chapterIdsForValue('Nauda', records).sort(), ['1406', '1508']);
   // A value that names no chapter stays as it is, so that it matches nothing.
   assert.deepEqual(chapterIdsForValue('Nav tādas', records), ['Nav tādas']);
+});
+
+test('a record finds its chapter by ID, and a chapter ID finds the chapter as well', () => {
+  const chapterOf = chapterLookup(records);
+  assert.equal(chapterOf({ id: '140601099' }).lv, 'Nauda (14.06)');
+  assert.equal(chapterOf({ id: '150801001' }).lv, 'Nauda (15.08)');
+  assert.equal(chapterOf({ id: '1301' }).de, 'Gott');
+  // A text without a chapter title, or of a chapter nobody knows, has no chapter.
+  assert.equal(chapterOf({ id: '151001001' }), undefined);
+  assert.equal(chapterOf({ id: '999901001' }), undefined);
 });

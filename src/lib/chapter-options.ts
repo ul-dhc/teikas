@@ -28,6 +28,13 @@ export function chapterOptions(records: ChapterSource[]): ChapterOption[] {
     .sort((a, b) => a.lv.localeCompare(b.lv, 'lv') || a.id.localeCompare(b.id));
 }
 
+// The chapter of a record, found by the record's ID. The map names its records one by one, and
+// the name carries the chapter code where two chapters have the same title.
+export function chapterLookup(records: ChapterSource[]) {
+  const chapters = new Map(chapterOptions(records).map((option) => [option.id, option]));
+  return (record: { id: string }) => chapters.get(chapterId(record));
+}
+
 // The chapters a ?theme= value stands for. The address carries chapter IDs. Older links carry the
 // title, which stands for every chapter with that title. A value that names no chapter stays as it
 // is: it matches no text, and its tag names it, instead of showing the whole collection.

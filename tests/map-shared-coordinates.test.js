@@ -50,6 +50,7 @@ test('Tukums flower and profile include all 54 legends while preserving 1, 1 and
       format: String,
       categoryColor: () => '#aaa',
       english: false,
+      chapterOf: () => undefined,
     });
     assert.ok(markup.includes(`href="${href}"`));
     assert.ok(!markup.includes('&amp;place='));
@@ -101,6 +102,7 @@ test('shared-point links escape names and omit empty filtered subsets', () => {
     format: String,
     categoryColor: () => '#aaa',
     english: false,
+    chapterOf: () => undefined,
     recordedPlaces: [
       { id: 'a', name: '<A>', count: 1, href: '/teksti/?selection=1&x=2' },
       { id: 'b', name: 'B', count: 0, href: '/teksti/' },

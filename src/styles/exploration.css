@@ -64,20 +64,6 @@
   --data-hover-ink: var(--ink);
 }
 
-.map-filter-collapse::before {
-  display: none;
-}
-
-.map-filter-collapse svg {
-  display: block;
-  width: 20px;
-  height: 20px;
-}
-
-.filters-collapsed .map-filter-collapse svg {
-  transform: rotate(180deg);
-}
-
 .basemap-options button[aria-checked='true']:before {
   display: none;
 }

@@ -10,6 +10,7 @@ import { hidePlatformTooltip as hideTooltip } from '../scripts/tooltips';
 import { dashboardCopy } from './dashboard-copy';
 import { treemap } from './treemap.js';
 import { flattenTypes, selectRecords, countsBy, selectionLink, UNKNOWN } from './statistics.js';
+import { csvText } from '../lib/csv';
 import type { types as sourceTypes, topics as sourceTopics } from './data';
 
 type Type = (typeof sourceTypes)[number];
@@ -585,10 +586,6 @@ export function createDashboard(options: Options) {
           'source_url',
           'record_url',
         ];
-      const cell = (value: unknown) => {
-        const text = String(value ?? '');
-        return `"${(/^[=+@\-\t\r]/.test(text) ? "'" + text : text).replace(/"/g, '""')}"`;
-      };
       const values = rows.map((row: Row) => [
         row.sourceTextId,
         row.id,
@@ -608,10 +605,7 @@ export function createDashboard(options: Options) {
         row.sourceUrl,
         new URL(`${base}teksti/${row.id}/`, location.origin).href,
       ]);
-      const blob = new Blob(
-        ['\uFEFF' + [columns, ...values].map((row) => row.map(cell).join(',')).join('\r\n')],
-        { type: 'text/csv;charset=utf-8' },
-      );
+      const blob = new Blob([csvText([columns, ...values])], { type: 'text/csv;charset=utf-8' });
       const href = URL.createObjectURL(blob),
         link = document.createElement('a');
       link.href = href;

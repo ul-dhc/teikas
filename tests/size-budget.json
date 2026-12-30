@@ -1,9 +1,9 @@
 {
   "longFunctions": {
     "src/network/network.ts:createNetwork": 1369,
-    "src/ml-index/dashboard.ts:createDashboard": 649,
-    "src/map/main.ts:applyTheme": 486,
-    "src/network/dashboard.ts:createDashboard": 470,
+    "src/ml-index/dashboard.ts:createDashboard": 642,
+    "src/map/main.ts:applyTheme": 478,
+    "src/network/dashboard.ts:createDashboard": 463,
     "src/network/network.ts:mount": 331,
     "src/network/network.ts:attach": 275,
     "src/scripts/legend-exploration.ts:renderLegendExploration": 185,
@@ -12,29 +12,28 @@
     "src/map/main.ts:updatePointSources": 160,
     "src/network/network.ts:handleClick": 153,
     "src/map/main.ts:applyNetworkFocus": 148,
-    "src/ml-index/dashboard.ts:root.addEventListener('click')": 142,
+    "src/ml-index/dashboard.ts:root.addEventListener('click')": 135,
     "src/persons/browser.ts:root.addEventListener('click')": 121,
-    "src/map/main.ts:syncFilterInterface": 162,
-    "src/network/dashboard.ts:root.addEventListener('click')": 125,
+    "src/map/main.ts:syncFilterInterface": 156,
+    "src/network/dashboard.ts:root.addEventListener('click')": 114,
     "src/persons/browser.ts:render": 115,
     "src/network/network.ts:draw": 123,
     "src/map/uncertainty.ts:installUncertaintyStrokes": 115,
-    "src/map/networks.js:buildMetadataNetwork": 114,
-    "src/network/network.ts:read": 104,
-    "src/map/main.ts:startMap": 626
+    "src/network/network.ts:read": 103,
+    "src/map/main.ts:startMap": 625
   },
   "longFiles": {
     "src/styles/polish.css": 5736,
-    "src/map/main.ts": 4550,
-    "src/map/style.css": 2842,
+    "src/map/main.ts": 4548,
+    "src/map/style.css": 2712,
     "src/network/style.css": 2359,
-    "src/pages/teksti/index.astro": 1851,
+    "src/pages/teksti/index.astro": 1838,
     "src/network/network.ts": 1433,
     "src/ml-index/style.css": 1202,
     "src/styles/global.css": 1178
   },
   "anyTypes": {
-    "src/map/main.ts": 47,
+    "src/map/main.ts": 46,
     "src/network/network.ts": 54,
     "src/map/uncertainty.ts": 9,
     "src/scripts/data-page.ts": 9
@@ -42,13 +41,13 @@
   "important": {
     "src/network/style.css": 96,
     "src/styles/polish.css": 35,
-    "src/map/style.css": 29,
+    "src/map/style.css": 28,
     "src/styles/interactions.css": 29,
     "src/styles/data-workspace.css": 16
   },
   "repeatedSelectors": {
     "src/styles/polish.css": 146,
-    "src/map/style.css": 25,
+    "src/map/style.css": 20,
     "src/network/style.css": 14,
     "src/styles/exploration.css": 13,
     "src/styles/global.css": 10,

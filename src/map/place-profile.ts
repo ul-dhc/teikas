@@ -1,5 +1,6 @@
 // Map page: the side panel that opens when a place is chosen.
 import { comparePersonNames } from '../lib/person-name-order.js';
+import type { ChapterOption } from '../lib/chapter-options';
 import type { LegendProperties, PlaceGeography } from './types';
 
 export const escapeHtml = (value: string) =>
@@ -42,6 +43,8 @@ export function placeProfileMarkup(options: {
   format: (count: number) => string;
   categoryColor: (record: LegendProperties) => string;
   english: boolean;
+  // The chapter of a record: the theme of a legend. Chapters are told apart by ID, not by title.
+  chapterOf: (record: LegendProperties) => ChapterOption | undefined;
   geography?: PlaceGeography;
   recordedPlaces?: { id: string; name: string; count: number; href: string }[];
   grouped?: boolean;
@@ -53,14 +56,18 @@ export function placeProfileMarkup(options: {
   // Translations come from an external sheet; everything below is HTML.
   const tr = (key: string, values?: Record<string, string | number>) =>
     escapeHtml(options.tr(key, values));
-  const themes = new Map<string, { record: LegendProperties; count: number }>();
+  const themes = new Map<
+    string,
+    { chapter: ChapterOption; record: LegendProperties; count: number }
+  >();
   const collectors = new Map<string, { name: string; count: number }>();
   const narrators = new Set<string>();
   for (const record of records) {
-    if (record.themeLv) {
-      const item = themes.get(record.themeLv) || { record, count: 0 };
+    const chapter = options.chapterOf(record);
+    if (chapter) {
+      const item = themes.get(chapter.id) || { chapter, record, count: 0 };
       item.count++;
-      themes.set(record.themeLv, item);
+      themes.set(chapter.id, item);
     }
     if (record.collectorId || record.collector) {
       const id = record.collectorId || record.collector;
@@ -84,17 +91,15 @@ export function placeProfileMarkup(options: {
     ['map.collectors', collectors.size],
   ] as const;
   const ranked = [...themes.values()]
-    .sort((a, b) => b.count - a.count || a.record.themeLv.localeCompare(b.record.themeLv))
+    .sort((a, b) => b.count - a.count || a.chapter.lv.localeCompare(b.chapter.lv, 'lv'))
     .slice(0, 5);
   const max = ranked[0]?.count || 1;
   const categories = ranked.length
     ? `<section class="network-profile-section"><h3>${tr('map.placeTopThemes')}</h3><ul class="network-category-chart">${ranked
-        .map(({ record, count }) => {
-          const [code, ...title] = (
-            english ? record.themeDe || record.themeLv : record.themeLv
-          ).split(' · ');
-          return `<li style="--category-tone:${categoryColor(record)};--category-share:${(count / max) * 100}%"><span class="network-category-code">${escapeHtml(code)}</span><span class="network-category-name">${escapeHtml(title.join(' · '))}</span><strong>${format(count)}</strong><i class="network-category-track"><b></b></i></li>`;
-        })
+        .map(
+          ({ chapter, record, count }) =>
+            `<li style="--category-tone:${categoryColor(record)};--category-share:${(count / max) * 100}%"><span class="network-category-name">${escapeHtml(english ? chapter.de : chapter.lv)}</span><strong>${format(count)}</strong><i class="network-category-track"><b></b></i></li>`,
+        )
         .join('')}</ul></section>`
     : '';
   const people = collectors.size

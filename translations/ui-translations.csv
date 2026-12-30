@@ -673,3 +673,4 @@ browser.citationAccessed,Skatīts: {date},Abgerufen am {date},Accessed {date}
 detail.languageView,Šīs teikas valodas skats,Sprachansicht dieser Sage,Language view of this legend
 detail.neighbours,Blakus teikas,Benachbarte Sagen,Neighbouring legends
 detail.editorialInfo,Redakcionālā informācija,Redaktionelle Angaben,Editorial information
+map.networkSamePoint,Citas vietas šajā punktā,Weitere Orte an diesem Punkt,Other places at this point

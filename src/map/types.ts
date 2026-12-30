@@ -37,8 +37,6 @@ export type LegendProperties = {
   themeLv: string;
   themeDe: string;
   volume: string;
-  county: string;
-  genre: string;
   translation: string;
   collectorId: string;
   narratorId: string;

@@ -57,10 +57,19 @@ test('unknown places are an alternative to the chosen places, as in the text bro
 });
 test('GraphML is built from the current selection, not from the network drawn last', () => {
   const body = part('constexportSelection', 'URL.createObjectURL');
-  assert.match(body, /graph=selectedNetwork\(\)\.graph/);
-  assert.match(body, /graph\.nodes\.map/);
-  assert.match(body, /graph\.edges\.map/);
-  assert.doesNotMatch(body, /\{network(Nodes|Edges)/);
+  assert.match(body, /networkGraphml\(selectedNetwork\(\)\.graph/);
+  assert.doesNotMatch(body, /networkGraphml\(network(Nodes|Edges)/);
+  const exported = compactCode(readFileSync('src/map/export.ts', 'utf8'));
+  assert.match(exported, /graph\.nodes\.map/);
+  assert.match(exported, /graph\.edges\.map/);
+});
+test('the network is exported as one GeoJSON collection of points and lines', () => {
+  const body = part('constexportSelection', 'URL.createObjectURL');
+  assert.match(body, /networkGeoJson\(networkNodes,networkEdges/);
+  assert.match(
+    compactCode(readFileSync('src/map/export.ts', 'utf8')),
+    /constnetworkGeoJson=.*type:'FeatureCollection',relationshipType,features:\[\.\.\.nodes\.map.*element:'node'.*\.\.\.edges\.map.*element:'edge'/,
+  );
 });
 test('opening a legend in the places view keeps its place open', () =>
   assert.match(

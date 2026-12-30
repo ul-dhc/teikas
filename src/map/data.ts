@@ -16,17 +16,20 @@ const dataset = raw as unknown as MapDataset;
 // so the map shows them the same way as the rest of the site.
 const enrich = (properties: LegendProperties): LegendProperties => {
   const legend = legendsById.get(properties.id);
+  const collector = legend
+    ? displayPersonName(collectorsById.get(legend.collectorId))
+    : properties.collector;
+  const narrator = legend?.narratorId
+    ? displayPersonName(narratorsById.get(legend.narratorId))
+    : '';
   return {
     ...properties,
-    collector: legend
-      ? displayPersonName(collectorsById.get(legend.collectorId))
-      : properties.collector,
-    narrator: legend?.narratorId ? displayPersonName(narratorsById.get(legend.narratorId)) : '',
+    collector,
+    narrator,
     year: legend ? legendYear(legend) || null : properties.year,
-    collectorId: properties.collector ? legend?.collectorId || '' : '',
-    narratorId: properties.narrator ? legend?.narratorId || '' : '',
-    county: properties.placeName,
-    genre: '',
+    // An id goes only with a name that is shown: the unknown collector and narrator have neither.
+    collectorId: collector ? legend?.collectorId || '' : '',
+    narratorId: narrator ? legend?.narratorId || '' : '',
     translation: legend?.text.de ? 'translated' : 'latvian-only',
   };
 };

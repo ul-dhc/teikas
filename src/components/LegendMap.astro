@@ -111,9 +111,10 @@ const { coordinates, placeName, href, uncertain = false } = Astro.props;
     let loading = false;
     const style = () =>
       `${section.dataset.base}data/map/openfreemap-${document.documentElement.dataset.theme === 'dark' ? 'dark' : 'positron'}.json`;
-    const showError = () => {
-      section.querySelector<HTMLElement>('[data-profile-map-error]')!.hidden = false;
+    const setError = (shown: boolean) => {
+      section.querySelector<HTMLElement>('[data-profile-map-error]')!.hidden = !shown;
     };
+    const showError = () => setError(true);
     const load = async () => {
       if (loading) return;
       loading = true;
@@ -146,7 +147,15 @@ const { coordinates, placeName, href, uncertain = false } = Astro.props;
           map?.resize();
           section.dataset.mapReady = 'true';
         });
-        map.on('error', showError);
+        // MapLibre reports every failed tile, font or icon as an error as well. The map still
+        // works then, so only a style that did not load is a failure; the message goes away
+        // when the map has loaded.
+        map.on('error', () => {
+          if (!map?.isStyleLoaded()) showError();
+        });
+        map.on('idle', () => {
+          if (map?.isStyleLoaded()) setError(false);
+        });
         const theme = new MutationObserver(() => map?.setStyle(style()));
         theme.observe(document.documentElement, {
           attributes: true,

@@ -1,6 +1,7 @@
 // Script of the persons page (personas/): the table of collectors and narrators, its
 // filters, sorting, saved and pinned people and the expandable rows.
 import type { AuthorityLink } from '../lib/garamantas';
+import { csvText } from '../lib/csv';
 import {
   matchPerson,
   textsHref,
@@ -765,9 +766,8 @@ root.addEventListener(
 );
 // Downloads the filtered people as a CSV file.
 function exportCsv() {
-  const cell = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`,
-    citation =
-      'Reinsone, Sanita; Kaščejeva, Simona; Spektors, Andrejs and Pakalns, Guntis (2025). Latvian Folk Legend Corpus of LPT (in Latvian). CLARIN-LV. https://hdl.handle.net/20.500.12574/147; Teikas. LU Digitālo humanitāro zinātņu centrs. https://dhc.lu.lv/teikas/';
+  const citation =
+    'Reinsone, Sanita; Kaščejeva, Simona; Spektors, Andrejs and Pakalns, Guntis (2025). Latvian Folk Legend Corpus of LPT (in Latvian). CLARIN-LV. https://hdl.handle.net/20.500.12574/147; Teikas. LU Digitālo humanitāro zinātņu centrs. https://dhc.lu.lv/teikas/';
   const rows = [
     ['id', 'name', 'role', 'gender', 'legend_count', 'matching_legend_count', 'notes', 'citation'],
     ...filtered.map((p) => [
@@ -781,11 +781,7 @@ function exportCsv() {
       citation,
     ]),
   ];
-  const url = URL.createObjectURL(
-      new Blob(['\ufeff' + rows.map((row) => row.map(cell).join(',')).join('\r\n')], {
-        type: 'text/csv;charset=utf-8',
-      }),
-    ),
+  const url = URL.createObjectURL(new Blob([csvText(rows)], { type: 'text/csv;charset=utf-8' })),
     a = document.createElement('a');
   a.href = url;
   a.download = 'teikas-personas.csv';

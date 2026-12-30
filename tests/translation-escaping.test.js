@@ -92,6 +92,7 @@ test('place profiles escape translated text in content and attributes', () => {
     format: String,
     categoryColor: () => '#aaa',
     english: false,
+    chapterOf: () => ({ id: '1301', lv: 'A · B', de: 'A · B' }),
     grouped: true,
     connections: 1,
     networkRecords: 2,

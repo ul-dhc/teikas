@@ -1879,6 +1879,11 @@
     "de": "Gemeinsame Themen",
     "en": "Shared themes"
   },
+  "map.networkSamePoint": {
+    "lv": "Citas vietas šajā punktā",
+    "de": "Weitere Orte an diesem Punkt",
+    "en": "Other places at this point"
+  },
   "map.strongestMatches": {
     "lv": "Spēcīgākās sakritības",
     "de": "Stärkste Übereinstimmungen",
