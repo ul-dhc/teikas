@@ -52,6 +52,8 @@ Do not use the interaction colour to indicate that an item is pinned. An unpinne
 
 Do not use yellow as a generic hover colour. Yellow is reserved for a persistent selected or pinned state and for text-search highlighting.
 
+One exception exists in the code: the icon links of `.exploration-actions` and `.legend-context-actions` turn `--pin` on hover (`--link-hover-color`, set in `icons.css` and `polish.css`). On the light theme `--pin` is a dark ochre with enough contrast; on the dark theme it is the pale ochre. Changing them to the interaction colour would remove the exception.
+
 The names `--interaction-green`, `--browse-green`, `--daily-green` and `--ambient-green` are historical: `palette.css` sets the first three to `--blue` ("blue is an action colour") and `--ambient-green` to a violet wash. Wherever this guide says "the interaction colour" it means that blue. Use the token, never a hex value, so that a later change of the palette needs no edits here.
 
 ### 3.3 Adding tokens
