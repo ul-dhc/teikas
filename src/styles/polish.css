@@ -558,15 +558,8 @@
   padding: 0 1.1rem;
 }
 
-.hero-search input:hover,
-.field input:hover,
-.field select:hover,
-.card-sort select:hover {
-  border-color: color-mix(in srgb, var(--accent), var(--line) 35%);
-}
-
-.hero-search input:focus,
-.field input:focus,
+/* A search field (type="search") gets only the focus ring of interactions.css. */
+.field input:not([type='search']):focus,
 .field select:focus,
 .card-sort select:focus {
   border-color: var(--accent);
@@ -2672,13 +2665,6 @@ body {
     border-color 0.18s ease,
     background-color 0.18s ease,
     box-shadow 0.18s ease;
-}
-
-.filter-sidebar .multi-search input:hover,
-.search-field input:hover,
-.card-sort select:hover {
-  border-color: var(--hover-line);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue), transparent 92%);
 }
 
 .filter-sidebar .undated-toggle:hover {
