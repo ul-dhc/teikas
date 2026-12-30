@@ -5176,7 +5176,14 @@ body {
   filter: drop-shadow(0 0 7px color-mix(in srgb, var(--browse-green), transparent 84%));
 }
 
-:root[data-theme='dark'] .browser-layout .dual-range input::-webkit-slider-thumb,
+:root[data-theme='dark'] .browser-layout .dual-range input::-webkit-slider-thumb {
+  border-color: var(--raised);
+  background: color-mix(in srgb, var(--browse-green), var(--raised) 24%);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--browse-green), transparent 48%),
+    0 0 12px color-mix(in srgb, var(--browse-green), transparent 82%);
+}
+
 :root[data-theme='dark'] .browser-layout .dual-range input::-moz-range-thumb {
   border-color: var(--raised);
   background: color-mix(in srgb, var(--browse-green), var(--raised) 24%);

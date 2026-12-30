@@ -20,15 +20,9 @@ test('the deploy runs every test between the build and the upload, and a failure
 });
 test('the deploy reports npm audit without blocking', () =>
   assert.match(steps[step(/run: npm audit/)], /continue-on-error: true/));
-// Marked `todo` while package-lock.json still holds maplibre-gl 5.24.0: the dependency update is a
-// separate change. Delete the option when the lockfile is updated, so that the test blocks again.
-test(
-  'the lockfile holds a MapLibre version with the sanitiser fix (GHSA-jrc7-96c5-q579)',
-  { todo: 'dependencies are updated separately' },
-  () => {
-    const [major, minor, patch] = JSON.parse(read('package-lock.json'))
-      .packages['node_modules/maplibre-gl'].version.split('.')
-      .map(Number);
-    assert.ok(major > 5 || (major === 5 && (minor > 24 || (minor === 24 && patch >= 1))));
-  },
-);
+test('the lockfile holds a MapLibre version with the sanitiser fix (GHSA-jrc7-96c5-q579)', () => {
+  const [major, minor, patch] = JSON.parse(read('package-lock.json'))
+    .packages['node_modules/maplibre-gl'].version.split('.')
+    .map(Number);
+  assert.ok(major > 5 || (major === 5 && (minor > 24 || (minor === 24 && patch >= 1))));
+});
