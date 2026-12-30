@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { filterTags, removeFilterTag } from '../src/lib/filter-tags.ts';
-import { nameForId } from '../src/lib/link-filter.ts';
+import { resolveEntityValue } from '../src/lib/entity-filter.ts';
 import { sectionTitle } from '../src/lib/section-scope.ts';
 import { readSelection, watchSelection } from '../src/lib/selection.js';
 import { compactCode } from './compact.js';
@@ -133,11 +133,11 @@ test('the text browser keeps an ID that no longer exists as a filter, and unname
   ];
   assert.deepEqual(
     ['collector-0001', 'collector-0499', 'collector-9999'].map((id) =>
-      nameForId(records, 'collector', id, '__unknown__'),
+      resolveEntityValue(records, 'collector', id),
     ),
-    ['A', '__unknown__', 'collector-9999'],
+    [['collector-0001'], ['__unknown__'], ['collector-9999']],
   );
-  assert.match(texts, /selections\[type\]\.add\(nameForId\(data,type,id,unknownPerson\)\)/);
+  assert.match(texts, /resolveEntityValue\(data,type,value\)/);
   assert.doesNotMatch(texts, /knownThemes|data\.some\(record=>record\.volume/);
   assert.match(
     compactCode(read('src/persons/browser.ts')),

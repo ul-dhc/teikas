@@ -18,13 +18,3 @@ export const findOrUnresolved = <T extends Choice>(
         records: [],
       } as unknown as T))
     : undefined;
-// The text browser filters by name. A known ID without a name belongs to the "unknown" option.
-export const nameForId = <F extends 'place' | 'collector' | 'narrator'>(
-  records: Record<F | `${F}Id`, string>[],
-  field: F,
-  id: string,
-  unknown: string,
-) => {
-  const record = records.find((record) => record[`${field}Id`] === id);
-  return record ? record[field] || unknown : id;
-};

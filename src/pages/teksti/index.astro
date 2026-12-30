@@ -4,6 +4,7 @@
 // Other pages link here with filters in the address (?theme=, ?selection=, ?q= ...).
 import { comparePersonNames } from '../../lib/person-name-order.js';
 import { chapterOptions as buildChapterOptions } from '../../lib/chapter-options';
+import { entityOptions, unknownEntity } from '../../lib/entity-filter';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import YearRange from '../../components/YearRange.astro';
 import { browseRecords, volumes } from '../../lib/data';
@@ -43,14 +44,15 @@ const firstRows = Object.fromEntries(
       .join(''),
   ]),
 );
-const people = [...new Set(browseRecords.map((r) => r.narrator).filter(Boolean))].sort(
-  comparePersonNames,
+// The options of the person and place filters are IDs; the names are their labels.
+const people = entityOptions(browseRecords, 'narrator').sort((a, b) =>
+  comparePersonNames(a.name, b.name),
 );
-const collectorPeople = [...new Set(browseRecords.map((r) => r.collector).filter(Boolean))].sort(
-  comparePersonNames,
+const collectorPeople = entityOptions(browseRecords, 'collector').sort((a, b) =>
+  comparePersonNames(a.name, b.name),
 );
-const placeNames = [...new Set(browseRecords.map((r) => r.place).filter(Boolean))].sort((a, b) =>
-  a.localeCompare(b, 'lv'),
+const places = entityOptions(browseRecords, 'place').sort((a, b) =>
+  a.name.localeCompare(b.name, 'lv'),
 );
 const years = browseRecords.map((r) => Number(r.year)).filter(Boolean);
 const minYear = Math.min(...years),
@@ -58,7 +60,7 @@ const minYear = Math.min(...years),
 const undatedCount = browseRecords.filter((r) => !r.year).length;
 const undatedPercent = Math.round((undatedCount / browseRecords.length) * 100);
 const chapterOptions = buildChapterOptions(browseRecords);
-const unknownPersonValue = '__unknown__';
+const unknownPersonValue = unknownEntity;
 ---
 
 <BaseLayout title="Teiku pārlūks" active="browse">
@@ -183,8 +185,9 @@ const unknownPersonValue = '__unknown__';
                 <span data-i18n="map.unknownNarrators">Nezināmie teicēji</span>
               </label>
               {people.map((v) => (
-                <label data-option={v}>
-                  <input type="checkbox" value={v} checked /> <span data-i18n-skip>{v}</span>
+                <label data-option={v.id}>
+                  <input type="checkbox" value={v.id} checked />{' '}
+                  <span data-i18n-skip>{v.label}</span>
                 </label>
               ))}
             </div>
@@ -222,8 +225,9 @@ const unknownPersonValue = '__unknown__';
                 <span data-i18n="map.unknownCollectors">Nezināmie pierakstītāji</span>
               </label>
               {collectorPeople.map((v) => (
-                <label data-option={v}>
-                  <input type="checkbox" value={v} checked /> <span data-i18n-skip>{v}</span>
+                <label data-option={v.id}>
+                  <input type="checkbox" value={v.id} checked />{' '}
+                  <span data-i18n-skip>{v.label}</span>
                 </label>
               ))}
             </div>
@@ -260,9 +264,10 @@ const unknownPersonValue = '__unknown__';
               <span data-i18n="filters.includeUnknownPlaces">Iekļaut nezināmās vietas</span>
             </label>
             <div class="multi-options" data-filter-options="place">
-              {placeNames.map((v) => (
-                <label data-option={v}>
-                  <input type="checkbox" value={v} checked /> <span data-i18n-skip>{v}</span>
+              {places.map((v) => (
+                <label data-option={v.id}>
+                  <input type="checkbox" value={v.id} checked />{' '}
+                  <span data-i18n-skip>{v.label}</span>
                 </label>
               ))}
             </div>
@@ -623,7 +628,12 @@ const unknownPersonValue = '__unknown__';
     } from '../../lib/selection.js';
     import { filterTags, removeFilterTag } from '../../lib/filter-tags';
     import { followResults, storeResults } from '../../lib/result-list.js';
-    import { nameForId } from '../../lib/link-filter';
+    import {
+      entityOptions,
+      entityValue,
+      resolveEntityValue,
+      unknownEntity,
+    } from '../../lib/entity-filter';
     import { getHomeTopic } from '../../lib/home-topics';
     import { createTranslator } from '../../lib/ui-text';
     import {
@@ -684,7 +694,7 @@ const unknownPersonValue = '__unknown__';
       filters: Record<string, string[]>;
     };
     type MultiType = 'theme' | 'narrator' | 'collector' | 'place' | 'volume';
-    const unknownPerson = '__unknown__',
+    const unknownPerson = unknownEntity,
       selectedThemes = new Set<string>(),
       selectedNarrators = new Set<string>(),
       selectedCollectors = new Set<string>(),
@@ -728,13 +738,15 @@ const unknownPersonValue = '__unknown__';
       .filter(Boolean)
       .forEach((value) => selectedVolumes.add(value));
     if (selectedVolumes.size) explicitSelections.add('volume');
-    // The IDs behind the names of the person and place filters, for the address.
-    const idsByName = Object.fromEntries(
-      (['narrator', 'collector', 'place'] as const).map((type) => [
+    // The person and place filters hold IDs. The names are their labels, in the tags.
+    const entityTypes = ['narrator', 'collector', 'place'] as const;
+    type EntityType = (typeof entityTypes)[number];
+    const entityLabels = Object.fromEntries(
+      entityTypes.map((type) => [
         type,
-        new Map(data.filter((r) => r[type]).map((r) => [r[type], r[`${type}Id`]])),
+        new Map(entityOptions(data, type).map((o) => [o.id, o.label])),
       ]),
-    ) as Record<'narrator' | 'collector' | 'place', Map<string, string>>;
+    ) as Record<EntityType, Map<string, string>>;
     // Keeps the address in line with the filters it can carry (search, themes, volumes, persons and
     // places), so that a copied address shows the same list and a filter cleared on the page does
     // not come back on reload. A long list of persons or places would make the address too long,
@@ -752,12 +764,10 @@ const unknownPersonValue = '__unknown__';
           selectedThemes.forEach((value) => url.searchParams.append('theme', value));
         else url.searchParams.append('theme', '');
       }
-      for (const type of ['narrator', 'collector', 'place'] as const) {
+      for (const type of entityTypes) {
         if (!explicitSelections.has(type) || selections[type].size > MAX_IDS_IN_ADDRESS) continue;
-        for (const name of selections[type]) {
-          const id = idsByName[type].get(name);
-          if (id) url.searchParams.append(type, id);
-        }
+        for (const value of selections[type])
+          if (value !== unknownPerson) url.searchParams.append(type, value);
       }
       if (url.href === location.href) return;
       try {
@@ -769,10 +779,14 @@ const unknownPersonValue = '__unknown__';
     const sectionParam = new URLSearchParams(location.search).get('section') || '';
     let selectedSection = /^\d{4}(\d{2})?$/.test(sectionParam) ? sectionParam : '';
     document.querySelector<HTMLElement>('[data-themes-return]')!.hidden = !selectedSection;
-    for (const type of ['place', 'collector', 'narrator'] as const) {
-      const id = initialFilters.get(type);
-      if (!id) continue;
-      selections[type].add(nameForId(data, type, id, unknownPerson));
+    // Every ID of the address is a chosen person or place; a name, as older links wrote it, stands for
+    // the people or places that have it.
+    for (const type of entityTypes) {
+      const values = initialFilters
+        .getAll(type)
+        .flatMap((value) => resolveEntityValue(data, type, value));
+      if (!values.length) continue;
+      values.forEach((value) => selections[type].add(value));
       explicitSelections.add(type);
       if (type === 'place') includeUnknownPlace.checked = false;
     }
@@ -916,7 +930,7 @@ const unknownPersonValue = '__unknown__';
       return matchesLegendSearch(r, terms, index?.get(r.id), mode());
     }
     function filterValue(r: R, type: MultiType) {
-      return type === 'theme' ? chapterId(r) : r[type];
+      return type === 'theme' ? chapterId(r) : type === 'volume' ? r.volume : entityValue(r, type);
     }
     function selected(type: MultiType, value: string) {
       return !explicitSelections.has(type) || selections[type].has(value || unknownPerson);
@@ -931,9 +945,9 @@ const unknownPersonValue = '__unknown__';
         (!pinnedOnly || pins.has(r.id)) &&
         (skip === 'theme' || selected('theme', chapterId(r))) &&
         (skip === 'place' ||
-          (r.place ? selected('place', r.place) : includeUnknownPlace.checked)) &&
-        (skip === 'narrator' || selected('narrator', r.narrator)) &&
-        (skip === 'collector' || selected('collector', r.collector)) &&
+          (r.place ? selected('place', entityValue(r, 'place')) : includeUnknownPlace.checked)) &&
+        (skip === 'narrator' || selected('narrator', entityValue(r, 'narrator'))) &&
+        (skip === 'collector' || selected('collector', entityValue(r, 'collector'))) &&
         (skip === 'volume' || selected('volume', r.volume)) &&
         (r.year
           ? Number(r.year) >= Number(yearFrom.value) && Number(r.year) <= Number(yearTo.value)
@@ -1027,6 +1041,9 @@ const unknownPersonValue = '__unknown__';
             return;
           }
           const chapter = type === 'theme' ? chapters.find((c) => c.id === value) : undefined;
+          const entity = entityTypes.includes(type as EntityType)
+            ? entityLabels[type as EntityType].get(value)
+            : undefined;
           const label =
             value === unknownPerson
               ? tr(type === 'narrator' ? 'map.unknownNarrators' : 'map.unknownCollectors')
@@ -1034,7 +1051,7 @@ const unknownPersonValue = '__unknown__';
                 ? document.documentElement.dataset.uiLang === 'de'
                   ? chapter.de
                   : chapter.lv
-                : value;
+                : (entity ?? value);
           entries.push([type, tr(tagKeys[type], { value: label }), value]);
         });
       });
@@ -1138,7 +1155,14 @@ const unknownPersonValue = '__unknown__';
         const values = state.filters[type];
         if (!values) continue;
         explicitSelections.add(type);
-        values.forEach((value) => selections[type].add(value));
+        // A state saved before the filters held IDs has names.
+        values
+          .flatMap((value) =>
+            entityTypes.includes(type as EntityType)
+              ? resolveEntityValue(data, type as EntityType, value)
+              : [value],
+          )
+          .forEach((value) => selections[type].add(value));
       }
       cardSort.value = sortKey;
       pageSizeLabel.textContent = String(size);
