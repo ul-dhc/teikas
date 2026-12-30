@@ -31,7 +31,6 @@ export const GET: APIRoute = () =>
     {
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
-        'Cache-Control': 'public, max-age=31536000, immutable',
       },
     },
   );

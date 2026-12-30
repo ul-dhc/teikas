@@ -58,7 +58,7 @@
 .daily-section {
   display: flex;
   flex-wrap: wrap;
-  gap: 2rem;
+  gap: 2.2rem;
   align-items: flex-start;
 }
 
@@ -576,10 +576,6 @@
   height: 38px;
   min-width: 38px;
   border-radius: 999px;
-}
-
-.daily-section {
-  gap: 2.2rem;
 }
 
 .daily-icon {
@@ -1299,7 +1295,8 @@ body {
 }
 
 /* ---- Attribution line, list view titles and highlighted search matches (<mark>) ---- */
-.daily-attribution {
+.daily-attribution,
+.daily-status {
   font-size: var(--text-sm);
   line-height: 1.55;
   color: var(--muted);

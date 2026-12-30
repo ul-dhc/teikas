@@ -74,6 +74,11 @@
     "de": "Dunkelmodus einschalten",
     "en": "Turn on dark mode"
   },
+  "header.navigation": {
+    "lv": "Galvenā navigācija",
+    "de": "Hauptnavigation",
+    "en": "Main navigation"
+  },
   "header.light": {
     "lv": "Ieslēgt gaišo režīmu",
     "de": "Hellmodus einschalten",
@@ -124,6 +129,11 @@
     "de": "Sammlungsstatistik",
     "en": "Collection statistics"
   },
+  "home.searchLabel": {
+    "lv": "Meklēt kolekcijā",
+    "de": "In der Sammlung suchen",
+    "en": "Search the collection"
+  },
   "stats.legends": {
     "lv": "teikas",
     "de": "Sagen",
@@ -168,6 +178,11 @@
     "lv": "Nokopēts",
     "de": "Kopiert",
     "en": "Copied"
+  },
+  "daily.untitled": {
+    "lv": "Bez nosaukuma",
+    "de": "Ohne Titel",
+    "en": "Untitled"
   },
   "daily.navigation": {
     "lv": "Dienas teiku navigācija",
@@ -3698,5 +3713,25 @@
     "lv": "Datu skatu neizdevās ielādēt. Pārbaudiet savienojumu un mēģiniet vēlreiz.",
     "de": "Die Datenansicht konnte nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
     "en": "The data view could not be loaded. Check your connection and try again."
+  },
+  "header.homeLink": {
+    "lv": "Teikas – sākumlapa",
+    "de": "Teikas – Startseite",
+    "en": "Teikas – home page"
+  },
+  "daily.noText": {
+    "lv": "Teksts nav norādīts.",
+    "de": "Text nicht angegeben.",
+    "en": "No text given."
+  },
+  "daily.loadFailed": {
+    "lv": "Izvēlētās dienas teiku neizdevās ielādēt.",
+    "de": "Die Sage des gewählten Tages konnte nicht geladen werden.",
+    "en": "The legend of the selected day could not be loaded."
+  },
+  "daily.copyFailed": {
+    "lv": "Nokopēt neizdevās",
+    "de": "Kopieren fehlgeschlagen",
+    "en": "Copying failed"
   }
 }

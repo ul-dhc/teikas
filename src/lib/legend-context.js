@@ -1,27 +1,18 @@
-// "Related texts" of a text: texts that share its collector or its narrator.
-// An empty name is never treated as a shared person.
-export function relatedLegendRecords(records, legendId) {
-  const source = records.find((record) => record.id === legendId);
-  if (!source) return records;
-  const identity = (record, field) =>
-    record[field] ? (record[`${field}Id`] ?? record[field]) : '';
-  return records.filter(
-    (record) =>
-      record.id === source.id ||
-      (identity(source, 'collector') &&
-        identity(record, 'collector') === identity(source, 'collector')) ||
-      (identity(source, 'narrator') &&
-        identity(record, 'narrator') === identity(source, 'narrator')),
-  );
+// Who a text's collector or narrator is. Two people can share a display name, so the catalogue ID
+// decides when the record has one; the name stands in only for a record without an ID.
+// An empty name means no person.
+function personIdentity(record, field) {
+  return record[field] ? (record[`${field}Id`] ?? record[field]) : '';
 }
+
 // Address of the related-texts view on the data page.
 export function legendDataHref(base, record, view) {
   const params = new URLSearchParams({ legend: record.id });
   return `${base}dati/?${params}#${view}`;
 }
 
-// For each known person of the text: that person's other texts. The text itself is
-// left out, so the drawing can show it once in the middle.
+// For each known person of the text: that person's other texts (texts that share its collector
+// or its narrator). The text itself is left out, so the drawing can show it once in the middle.
 export function legendBranches(records, legendId) {
   const source = records.find((record) => record.id === legendId);
   if (!source) return [];
@@ -31,7 +22,8 @@ export function legendBranches(records, legendId) {
       field,
       value: source[field],
       records: records.filter(
-        (record) => record.id !== legendId && record[field] === source[field],
+        (record) =>
+          record.id !== legendId && personIdentity(record, field) === personIdentity(source, field),
       ),
     }));
 }

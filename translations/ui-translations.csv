@@ -676,3 +676,10 @@ detail.editorialInfo,Redakcionālā informācija,Redaktionelle Angaben,Editorial
 map.networkSamePoint,Citas vietas šajā punktā,Weitere Orte an diesem Punkt,Other places at this point
 data.loading,Ielādē datus…,Daten werden geladen…,Loading the data…
 data.loadFailed,Datu skatu neizdevās ielādēt. Pārbaudiet savienojumu un mēģiniet vēlreiz.,Die Datenansicht konnte nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.,The data view could not be loaded. Check your connection and try again.
+header.navigation,Galvenā navigācija,Hauptnavigation,Main navigation
+header.homeLink,Teikas – sākumlapa,Teikas – Startseite,Teikas – home page
+home.searchLabel,Meklēt kolekcijā,In der Sammlung suchen,Search the collection
+daily.untitled,Bez nosaukuma,Ohne Titel,Untitled
+daily.noText,Teksts nav norādīts.,Text nicht angegeben.,No text given.
+daily.loadFailed,Izvēlētās dienas teiku neizdevās ielādēt.,Die Sage des gewählten Tages konnte nicht geladen werden.,The legend of the selected day could not be loaded.
+daily.copyFailed,Nokopēt neizdevās,Kopieren fehlgeschlagen,Copying failed

@@ -52,6 +52,8 @@ test('switching languages keeps the key even when a translated word is shared by
   const dictionary = {
     plural: { lv: 'Teicēji', de: 'Erzähler', en: 'Narrators' },
     singular: { lv: 'Teicējs', de: 'Erzähler', en: 'Narrator' },
+    'header.dark': ui['header.dark'],
+    'header.light': ui['header.light'],
   };
   const start = layout.search(/type UiLang\s*=/);
   const end = layout.indexOf('const translatePageLabel');
@@ -77,11 +79,25 @@ test('switching languages keeps the key even when a translated word is shared by
     setAttribute() {},
     addEventListener() {},
   });
+  // The page has one element that the layout looks up by a selector: it stands for the theme button
+  // as well as for the element that holds the dictionary.
+  const themeAttributes = {};
+  const themeButton = {
+    textContent: JSON.stringify(dictionary),
+    dataset: {},
+    getAttribute: (name) => themeAttributes[name] ?? null,
+    setAttribute: (name, value) => {
+      themeAttributes[name] = value;
+    },
+    addEventListener() {},
+    getBoundingClientRect() {},
+  };
   const document = {
     body: {},
     documentElement: { dataset: {}, classList: { remove() {} } },
-    querySelector: () => ({ textContent: JSON.stringify(dictionary), getBoundingClientRect() {} }),
-    querySelectorAll: (selector) => (selector === '*' ? [element] : ['lv', 'de', 'en'].map(button)),
+    querySelector: () => themeButton,
+    querySelectorAll: (selector) =>
+      selector === '*' ? [element, themeButton] : ['lv', 'de', 'en'].map(button),
     createTreeWalker: () => {
       let done = false;
       return { nextNode: () => (done ? null : ((done = true), textNode)) };
@@ -114,7 +130,10 @@ test('switching languages keeps the key even when a translated word is shared by
     window.applyTeikasUiLanguage(lang);
     assert.equal(textNode.textContent, ` ${dictionary.plural[lang]} `, `text in ${lang}`);
     assert.equal(attributes.title, dictionary.plural[lang], `title in ${lang}`);
+    // The theme button names the mode it switches to, in the language of the page.
+    assert.equal(themeAttributes['aria-label'], ui['header.dark'][lang], `theme button in ${lang}`);
   }
+  assert.notEqual(ui['header.dark'].lv, ui['header.dark'].de);
 });
 
 test('filter values and active filter chips written by the page script are translated', () => {

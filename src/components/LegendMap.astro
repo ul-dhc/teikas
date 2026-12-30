@@ -16,7 +16,7 @@ const { coordinates, placeName, href, uncertain = false } = Astro.props;
   data-base={import.meta.env.BASE_URL}
   data-coordinates={coordinates ? JSON.stringify(coordinates) : undefined}
   aria-label="Karte"
-  data-i18n-ariaLabel="nav.map"
+  data-i18n-aria-label="nav.map"
 >
   <header class="legend-location-heading">
     <div>{placeName && <p>{placeName}</p>}</div>
@@ -37,7 +37,7 @@ const { coordinates, placeName, href, uncertain = false } = Astro.props;
         data-profile-map-canvas
         role="region"
         aria-label="Karte"
-        data-i18n-ariaLabel="nav.map"
+        data-i18n-aria-label="nav.map"
       ></div>
       {uncertain && (
         <p class="legend-location-note" data-profile-map-uncertain>
