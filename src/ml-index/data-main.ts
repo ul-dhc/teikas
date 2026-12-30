@@ -16,7 +16,10 @@ const lang = () => (document.documentElement.dataset.uiLang || 'lv') as 'lv' | '
 let selectedTopic: Topic | undefined;
 let selectedType: Type | undefined;
 const codeKey = (type: Type) => type.id;
-const urlHistory = createUrlHistory();
+// data-page.ts keeps the links of the tabs up to date.
+const urlHistory = createUrlHistory(window, () =>
+  window.dispatchEvent(new Event('data-state-change')),
+);
 const dashboard = createDashboard({
   types,
   topics,

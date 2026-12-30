@@ -66,7 +66,11 @@ const styles = [
       </a>
     </nav>
     <section id="ml-dashboard" aria-labelledby="ml-dashboard-title">
-      <div id="ml-dashboard-content"></div>
+      <div id="ml-dashboard-content">
+        <p class="empty" role="status" data-data-loading>
+          Ielādē datus…
+        </p>
+      </div>
     </section>
     <div class="data-help-footer">
       <a class="context-help" href={`${base}par-projektu/#tikls`} target="_blank" rel="noopener">

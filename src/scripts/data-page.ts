@@ -97,11 +97,17 @@ const reloadView = () => {
 window.addEventListener('popstate', reloadView);
 window.addEventListener('hashchange', reloadView);
 const updateTabs = () => {
+  const lang = document.documentElement.dataset.uiLang;
+  document
+    .querySelector('.data-overview-tabs')!
+    .setAttribute(
+      'aria-label',
+      lang === 'de' ? 'Datenansichten' : lang === 'en' ? 'Data views' : 'Datu skati',
+    );
   document.querySelectorAll<HTMLAnchorElement>('.data-overview-tabs a').forEach((link) => {
     link.setAttribute('aria-current', link.dataset.dataView === view ? 'page' : 'false');
     link.href = tabUrl(link.dataset.dataView!);
   });
-  const lang = document.documentElement.dataset.uiLang;
   document.querySelector('[data-overview-tab]')!.textContent =
     lang === 'de' ? 'Übersicht' : lang === 'en' ? 'Overview' : 'Pārskats';
   document.querySelector('[data-network-tab]')!.textContent =
@@ -109,6 +115,17 @@ const updateTabs = () => {
 };
 updateTabs();
 window.addEventListener('ui-language-change', updateTabs);
+// The views tell when the filters changed, so that a copied tab link or one opened with a
+// modifier key carries the filters of now (a plain click builds the address itself).
+let tabsQueued = false;
+window.addEventListener('data-state-change', () => {
+  if (tabsQueued) return;
+  tabsQueued = true;
+  requestAnimationFrame(() => {
+    tabsQueued = false;
+    updateTabs();
+  });
+});
 function useStyles(mode: 'network' | 'overview' | 'legend') {
   document.querySelectorAll<HTMLStyleElement>('style[data-data-modes]').forEach((style) => {
     style.media = style.dataset.dataModes!.split(' ').includes(mode) ? 'all' : 'not all';
@@ -136,16 +153,25 @@ async function start() {
     await import('../ml-index/data-main');
   }
 }
-// Without this the page would stay empty when a file does not arrive or a view fails.
+// The page shows "loading" until a view replaces it. When a file does not arrive or a view fails,
+// it says so and offers to load the page again, instead of staying empty.
+const tr = createTranslator();
+const root = document.getElementById('ml-dashboard-content')!;
+const loading = root.querySelector<HTMLElement>('[data-data-loading]');
+if (loading) loading.textContent = tr('data.loading');
 start().catch((error) => {
   console.error(error);
-  const root = document.getElementById('ml-dashboard-content')!;
   const show = () => {
     const message = document.createElement('p');
     message.className = 'empty';
     message.setAttribute('role', 'alert');
-    message.textContent = createTranslator()('adminStats.unavailable');
-    root.replaceChildren(message);
+    message.textContent = tr('data.loadFailed');
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'text-button';
+    retry.textContent = tr('map.retry');
+    retry.addEventListener('click', () => location.reload());
+    root.replaceChildren(message, retry);
   };
   show();
   window.addEventListener('ui-language-change', show);

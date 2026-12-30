@@ -3688,5 +3688,15 @@
     "lv": "Ievadiet lapas numuru no 1 līdz {total}",
     "de": "Geben Sie eine Seitenzahl von 1 bis {total} ein",
     "en": "Enter a page number from 1 to {total}"
+  },
+  "data.loading": {
+    "lv": "Ielādē datus…",
+    "de": "Daten werden geladen…",
+    "en": "Loading the data…"
+  },
+  "data.loadFailed": {
+    "lv": "Datu skatu neizdevās ielādēt. Pārbaudiet savienojumu un mēģiniet vēlreiz.",
+    "de": "Die Datenansicht konnte nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+    "en": "The data view could not be loaded. Check your connection and try again."
   }
 }

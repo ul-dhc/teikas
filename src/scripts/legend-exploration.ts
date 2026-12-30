@@ -31,6 +31,7 @@ const copy = {
     overviewHint: 'Vienas teikas raksturojums un vieta krājumā.',
     networkHint: 'Izvēlētā teika un citas teikas, ko ar to saista pierakstītājs vai teicējs.',
     selected: 'Izvēlētā teika',
+    selectedInline: 'izvēlētā teika',
     related: 'saistītas teikas',
     volume: 'Sējums',
     chapter: 'Nodaļa',
@@ -69,6 +70,7 @@ const copy = {
     overviewHint: 'Merkmale einer Sage und ihre Stellung in der Sammlung.',
     networkHint: 'Die ausgewählte Sage und weitere Sagen desselben Sammlers oder Erzählers.',
     selected: 'Ausgewählte Sage',
+    selectedInline: 'ausgewählte Sage',
     related: 'verbundene Sagen',
     volume: 'Band',
     chapter: 'Kapitel',
@@ -109,6 +111,7 @@ const copy = {
     networkHint:
       'The selected legend and other legends connected through its collector or narrator.',
     selected: 'Selected legend',
+    selectedInline: 'selected legend',
     related: 'related legends',
     volume: 'Volume',
     chapter: 'Chapter',
@@ -254,7 +257,7 @@ export function renderLegendExploration(payload: Payload, id: string, view: stri
       branches.length === 1
         ? `<div class="legend-person-unknown unknown-${branches[0].field === 'collector' ? 'narrator' : 'collector'}">${branches[0].field === 'collector' ? t.missingNarrator : t.missingCollector}</div>`
         : '';
-    return `<section aria-label="${t.networkAria}"><p class="legend-network-count"><strong>1</strong> ${t.selected.toLocaleLowerCase(lang())} · <strong>${context.relatedCount}</strong> ${t.related}</p><div class="legend-person-network"><svg class="legend-person-lines" aria-hidden="true"></svg><article class="legend-focal-node" data-legend-node="focal"><span>${t.selected}</span><h3>${esc(title(source) || id)}</h3><small>${id}</small></article><div class="legend-person-branches">${branches
+    return `<section aria-label="${t.networkAria}"><p class="legend-network-count"><strong>1</strong> ${t.selectedInline} · <strong>${context.relatedCount}</strong> ${t.related}</p><div class="legend-person-network"><svg class="legend-person-lines" aria-hidden="true"></svg><article class="legend-focal-node" data-legend-node="focal"><span>${t.selected}</span><h3>${esc(title(source) || id)}</h3><small>${id}</small></article><div class="legend-person-branches">${branches
       .map(
         (branch) =>
           `<section class="legend-person-branch branch-${branch.field}"><header class="legend-person-node" data-legend-node="${branch.field}"><i data-lucide="${branch.field === 'collector' ? 'notebook-pen' : 'mic'}" aria-hidden="true"></i><div><span>${t[branch.field]}</span><h3>${esc(metadataLabels[branch.field][branch.value] || branch.value)}</h3></div></header><p class="legend-branch-caption">${t.other} (${branch.records.length})</p><ol>${branch.records

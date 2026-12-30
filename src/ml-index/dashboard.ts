@@ -1,16 +1,22 @@
 // The Overview tab: figures, charts by volume, chapter, place and person, and a panel
 // with the texts of the current selection. Loaded through ml-index/data-main.ts.
-import { comparePersonNames } from '../lib/person-name-order.js';
 import { formatPersonName } from '../lib/person-names.js';
 import { registerPopover, dismissOtherPopovers } from '../scripts/popovers';
 import { scopeRecordsToSelection } from '../lib/selection.js';
-import { readStoredTextMode } from '../lib/storage.js';
+import { readStoredTextMode, writeStored } from '../lib/storage.js';
 import { scopeRecordsToSection, sectionScope, sectionTitle } from '../lib/section-scope';
 import { hidePlatformTooltip as hideTooltip } from '../scripts/tooltips';
 import { dashboardCopy } from './dashboard-copy';
 import { treemap } from './treemap.js';
-import { flattenTypes, selectRecords, countsBy, selectionLink, UNKNOWN } from './statistics.js';
-import { csvText } from '../lib/csv';
+import { compareFacets, percentOf as percentFor } from './facet-order.js';
+import {
+  flattenTypes,
+  selectRecords,
+  countsBy,
+  selectionLink,
+  UNKNOWN,
+} from '../lib/statistics.js';
+import { legendCsv, type LegendCsvRow } from '../lib/legend-csv';
 import type { types as sourceTypes, topics as sourceTopics } from './data';
 
 type Type = (typeof sourceTypes)[number];
@@ -102,10 +108,9 @@ export function createDashboard(options: Options) {
     for (const [field, value] of Object.entries(sorts))
       if (value !== 'count-desc') params.set(`sort_${field}`, value);
   }
+  const percentOf = (count: number, total: number) => percentFor(count, total, lang());
   function ring(value: number, total: number, label: string, tone = 'blue') {
-    const percent = new Intl.NumberFormat(lang(), { maximumFractionDigits: 1 }).format(
-      total ? (value / total) * 100 : 0,
-    );
+    const percent = percentOf(value, total);
     return `<div class="ml-ring tone-${tone}" style="--ring-share:${total ? (value / total) * 100 : 0}%" role="img" aria-label="${esc(label)}: ${value} / ${total}"><div><strong>${percent}%</strong></div></div>`;
   }
   function metrics(rows: Row[]) {
@@ -114,7 +119,7 @@ export function createDashboard(options: Options) {
         label: tr('selection'),
         value: rows.length,
         icon: 'file-stack',
-        note: `${Math.round((rows.length / all.length) * 100)}% ${tr('fullCollection')}`,
+        note: `${percentOf(rows.length, all.length)}% ${tr('fullCollection')}`,
         tone: 'blue',
       },
       {
@@ -154,26 +159,18 @@ export function createDashboard(options: Options) {
     const current = sorts[field] || 'count-desc';
     return `<div class="ml-facet-sort"><button type="button" data-sort="${field}" aria-haspopup="menu" aria-expanded="false" aria-controls="ml-sort-${field}" aria-label="${tr('sort')}: ${label}"><span>${choices.find(([value]) => value === current)![1]}</span><i data-lucide="chevron-down"></i></button><div class="ml-sort-menu" id="ml-sort-${field}" role="menu" aria-label="${tr('sort')}: ${label}" hidden>${choices.map(([value, text]) => `<button type="button" role="menuitemradio" aria-checked="${current === value}" data-sort-option="${field}" data-sort-value="${value}" tabindex="-1"><span>${text}</span><i data-lucide="check"></i></button>`).join('')}</div></div>`;
   }
-  function compare(
+  const compare = (
     field: string,
     a: { count: number; label: string; code?: string },
     b: { count: number; label: string; code?: string },
-  ) {
-    const alphabetical = () =>
-      field === 'collector' || field === 'narrator'
-        ? comparePersonNames(a.label, b.label)
-        : a.label.localeCompare(b.label, lang(), { numeric: true });
-    switch (sorts[field] || 'count-desc') {
-      case 'name':
-        return alphabetical();
-      case 'code':
-        return (a.code || '').localeCompare(b.code || '', lang(), { numeric: true });
-      case 'count-asc':
-        return a.count - b.count || alphabetical();
-      default:
-        return b.count - a.count || alphabetical();
-    }
-  }
+  ) =>
+    compareFacets(
+      sorts[field] || 'count-desc',
+      field === 'collector' || field === 'narrator',
+      lang(),
+      a,
+      b,
+    );
   function rowButton(
     field: string,
     value: string,
@@ -192,10 +189,7 @@ export function createDashboard(options: Options) {
     const ordered = [...topics].sort((a, b) => a.id.localeCompare(b.id, lang(), { numeric: true }));
     const max = Math.max(...counts.values(), 1);
     const tone = (topic: Topic) => `ml-volume-${topics.indexOf(topic) % 3}`;
-    const percent = (count: number) =>
-      new Intl.NumberFormat(lang(), { maximumFractionDigits: 1 }).format(
-        total ? (count / total) * 100 : 0,
-      );
+    const percent = (count: number) => percentOf(count, total);
     const description = (topic: Topic, count: number) =>
       `${topic[lang()]}: ${count} ${lang() === 'de' ? tr('corpus') : tr('corpus').toLowerCase()} (${percent(count)}%)`;
     let angle = -Math.PI / 2;
@@ -345,19 +339,32 @@ export function createDashboard(options: Options) {
   // Rebuilds the whole tab from the current filters.
   function render(nextScope: Scope = scope) {
     hideTooltip();
+    // The lists of a card scroll on their own: when only the filters change, each one stays where it was.
+    const listKey = (list: Element) => list.closest('.ml-dash-card')?.classList[1];
+    const scrolls = new Map(
+      scope === nextScope
+        ? [...root.querySelectorAll('.ml-facet-list')].map((list) => [
+            listKey(list),
+            list.scrollTop,
+          ])
+        : [],
+    );
     if (scope.topic !== nextScope.topic) typeQuery = '';
     if (scope.topic !== nextScope.topic || scope.type !== nextScope.type) previewSize = 12;
     scope = nextScope;
     const rows = cohort();
     const selectedRows = resultRows();
     root.innerHTML = `<div class="ml-research-dashboard ${panelOpen ? 'has-text-panel' : ''}"><div class="ml-dashboard-canvas"><header class="ml-research-heading"><div><h2 id="ml-dashboard-title" class="${root.closest('.ml-data-page') ? 'sr-only' : ''}" tabindex="-1">${tr('title')}</h2><p>${tr('hint')}</p></div><div class="ml-research-actions"><button type="button" data-export-stats ${!rows.length ? 'disabled' : ''}><i data-lucide="download"></i>${tr('csv')}</button><button type="button" data-share-stats aria-label="${tr('share')}" data-tooltip="${tr('share')}"><i data-lucide="link"></i></button><button type="button" data-toggle-texts class="ml-show-texts" aria-expanded="${panelOpen}"><i data-lucide="list"></i><span>${tr('texts')}</span><b>${selectedRows.length}</b></button></div></header><p id="ml-stats-status" role="status"></p>${chips()}${metrics(rows)}<div class="ml-research-grid">${topicsChart()}${namedChart('collector', tr('collectors'))}${typesChart()}${namedChart('county', tr('counties'))}${translationChart()}</div>${!rows.length ? `<div class="ml-zero-state" role="status"><strong>${tr('noRecords')}</strong><p>${tr('emptyHint')}</p><button type="button" data-reset-stats>${tr('reset')}</button></div>` : ''}</div>${textPanel(selectedRows)}</div>`;
+    root
+      .querySelectorAll('.ml-facet-list')
+      .forEach((list) => (list.scrollTop = scrolls.get(listKey(list)) || 0));
     const modal =
       panelOpen &&
       document.getElementById('ml-dashboard')?.hidden === false &&
       matchMedia('(max-width:950px)').matches;
     document
       .querySelectorAll<HTMLElement>(
-        '.ml-dashboard-canvas,.site-header,.ml-hero,.ml-view-switch,.ml-method,.site-footer',
+        '.ml-dashboard-canvas,.site-header,.ml-hero,.data-overview-tabs,.data-help-footer,.site-footer,.skip-link',
       )
       .forEach((element) => (element.inert = modal));
     document.body.classList.toggle('ml-panel-visible', modal);
@@ -509,16 +516,33 @@ export function createDashboard(options: Options) {
     if (button.dataset.facet) {
       const field = button.dataset.facet,
         value = button.dataset.value!;
+      // The pressed control is replaced by a new one: the focus goes to the one of the same kind in the same card.
+      const card = button.closest('.ml-dash-card')?.className,
+        kind = button.classList[0];
       toggle(field, value);
-      root
-        .querySelector<HTMLElement>(
+      const matches = [
+        ...root.querySelectorAll<HTMLElement>(
           `[data-facet="${CSS.escape(field)}"][data-value="${CSS.escape(value)}"]`,
-        )
-        ?.focus({ preventScroll: true });
+        ),
+      ];
+      (
+        matches.find(
+          (el) => el.classList[0] === kind && el.closest('.ml-dash-card')?.className === card,
+        ) || matches[0]
+      )?.focus({ preventScroll: true });
       return;
     }
     if (button.dataset.removeFilter) {
+      // The chip is gone: the focus goes to the chip that took its place, or to the text button.
+      const index = [...root.querySelectorAll('[data-remove-filter]')].indexOf(button);
       remove(button.dataset.removeFilter);
+      const chips = root.querySelectorAll<HTMLElement>('[data-remove-filter]');
+      (
+        chips[Math.min(index, chips.length - 1)] ||
+        root.querySelector<HTMLElement>('[data-toggle-texts]')
+      )?.focus({
+        preventScroll: true,
+      });
       return;
     }
     if (button.hasAttribute('data-reset-stats')) {
@@ -527,6 +551,7 @@ export function createDashboard(options: Options) {
       section = '';
       recordSelection = null;
       options.scopeChange(undefined, undefined);
+      root.querySelector<HTMLElement>('#ml-dashboard-title')?.focus({ preventScroll: true });
       return;
     }
     if (button.hasAttribute('data-toggle-texts') || button.hasAttribute('data-close-texts')) {
@@ -542,6 +567,7 @@ export function createDashboard(options: Options) {
     }
     if (button.dataset.previewMode) {
       textMode = button.dataset.previewMode;
+      writeStored('teikas-content-mode', textMode);
       render();
       root
         .querySelector<HTMLElement>(`[data-preview-mode="${textMode}"]`)
@@ -549,11 +575,14 @@ export function createDashboard(options: Options) {
       return;
     }
     if (button.hasAttribute('data-more-texts')) {
-      const scroll = root.querySelector('.ml-preview-scroll')?.scrollTop || 0;
+      const scroll = root.querySelector('.ml-preview-scroll')?.scrollTop || 0,
+        shown = previewSize;
       previewSize += 12;
       render();
       const panel = root.querySelector('.ml-preview-scroll');
       if (panel) panel.scrollTop = scroll;
+      // The button is gone: the keyboard continues at the first text that was added.
+      root.querySelector<HTMLElement>(`.ml-text-panel li:nth-child(${shown + 1}) a`)?.focus();
       return;
     }
     if (button.hasAttribute('data-share-stats')) {
@@ -565,47 +594,20 @@ export function createDashboard(options: Options) {
       }
       return;
     }
+    // CSV of the selected tales: the same file as on the Network tab (lib/legend-csv.ts). It is
+    // made from the rows of the Network tab, which know more about every tale (the ids of place,
+    // collector, narrator and source, the metadata line); they are read only now.
     if (button.hasAttribute('data-export-stats')) {
-      const rows = resultRows(),
-        columns = [
-          'source_id',
-          'record_id',
-          'chapter_id',
-          'chapter_lv',
-          'chapter_de',
-          'topic',
-          'title_lv',
-          'title_de',
-          'place_name',
-          'place',
-          'collector',
-          'narrator',
-          'record_or_source_year',
-          'german_translation',
-          'archive_signature',
-          'source_url',
-          'record_url',
-        ];
-      const values = rows.map((row: Row) => [
-        row.sourceTextId,
-        row.id,
-        row.typeId,
-        row.typeLv,
-        row.typeDe,
-        row.topic,
-        row.titleLv,
-        row.titleDe,
-        row.county,
-        row.place,
-        row.collector,
-        row.narrator,
-        row.year,
-        row.translated,
-        row.archiveSignature,
-        row.sourceUrl,
-        new URL(`${base}teksti/${row.id}/`, location.origin).href,
-      ]);
-      const blob = new Blob([csvText([columns, ...values])], { type: 'text/csv;charset=utf-8' });
+      const payload = JSON.parse(document.getElementById('ml-data')!.textContent!),
+        byId = new Map<string, LegendCsvRow>(
+          flattenTypes(payload.types).map((row: LegendCsvRow) => [row.id, row]),
+        );
+      const csv = legendCsv(
+        resultRows().flatMap((row: Row) => byId.get(row.id) || []),
+        (field, value) => payload.metadataLabels[field]?.[value] || value,
+        (id) => new URL(`${base}teksti/${id}/`, location.origin).href,
+      );
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
       const href = URL.createObjectURL(blob),
         link = document.createElement('a');
       link.href = href;

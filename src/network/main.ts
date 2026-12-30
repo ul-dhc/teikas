@@ -25,6 +25,8 @@ let selectedTopic: Topic | undefined,
 const key = (type: Type) => type.code.replace(/\s/g, '');
 const urlHistory = createUrlHistory(window, () => {
   currentRoute = location.href;
+  // data-page.ts keeps the links of the tabs up to date.
+  window.dispatchEvent(new Event('data-state-change'));
 });
 const dashboard = createDashboard({
   types,
@@ -35,8 +37,9 @@ const dashboard = createDashboard({
   scopeChange: (topic, type) => {
     selectedTopic = topic;
     selectedType = type;
-    sync(true);
+    // Draw first: the drawing sets the zoom that the address has to carry.
     render();
+    sync(true);
   },
   stateChange: (push = true) => sync(push),
 });

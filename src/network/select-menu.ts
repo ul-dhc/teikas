@@ -8,11 +8,26 @@ let opened: {
   menu: HTMLElement;
   active: number;
   input?: HTMLInputElement;
+  width: number;
 } | null = null;
 let serial = 0;
 let search = '',
   searchAt = 0;
 const labels = new WeakMap<HTMLSelectElement, HTMLButtonElement>();
+// Puts the menu under its trigger, or above it when there is no room below.
+function place(menu: HTMLElement, trigger: HTMLElement) {
+  const rect = trigger.getBoundingClientRect(),
+    gap = 6;
+  const width = Math.min(Math.max(rect.width, 230), innerWidth - 20);
+  menu.style.width = `${width}px`;
+  menu.style.left = `${Math.max(10, Math.min(rect.left, innerWidth - width - 10))}px`;
+  const below = innerHeight - rect.bottom - gap - 10,
+    above = rect.top - gap - 10;
+  const upward = below < 180 && above > below;
+  menu.style.maxHeight = `${Math.max(80, Math.min(320, upward ? above : below))}px`;
+  menu.style.top = upward ? '' : `${rect.bottom + gap}px`;
+  menu.style.bottom = upward ? `${innerHeight - rect.top + gap}px` : '';
+}
 function close(restore = false) {
   if (!opened) return;
   const { trigger, menu } = opened;
@@ -200,18 +215,8 @@ function open(select: HTMLSelectElement, trigger: HTMLButtonElement) {
   ].forEach((token) => menu.style.setProperty(token, theme.getPropertyValue(token)));
   // Keep dropdowns inside the active modal workspace for keyboard and assistive technology.
   (trigger.closest('.ml-network-workspace.is-presentation') || document.body).append(menu);
-  const rect = trigger.getBoundingClientRect(),
-    gap = 6;
-  const width = Math.min(Math.max(rect.width, 230), innerWidth - 20);
-  menu.style.width = `${width}px`;
-  menu.style.left = `${Math.max(10, Math.min(rect.left, innerWidth - width - 10))}px`;
-  const below = innerHeight - rect.bottom - gap - 10,
-    above = rect.top - gap - 10;
-  const upward = below < 180 && above > below;
-  menu.style.maxHeight = `${Math.max(80, Math.min(320, upward ? above : below))}px`;
-  if (upward) menu.style.bottom = `${innerHeight - rect.top + gap}px`;
-  else menu.style.top = `${rect.bottom + gap}px`;
-  opened = { select, trigger, menu, active: select.selectedIndex, input };
+  place(menu, trigger);
+  opened = { select, trigger, menu, active: select.selectedIndex, input, width: innerWidth };
   trigger.setAttribute('aria-expanded', 'true');
   window.dispatchEvent(new Event('lucide-refresh'));
   highlight(select.selectedIndex, false);
@@ -318,11 +323,20 @@ export function enhanceSelects(root: HTMLElement) {
 registerPopover(() =>
   opened ? { content: opened.menu, trigger: opened.trigger, close: () => close() } : null,
 );
-window.addEventListener('resize', () => close());
+// The on-screen keyboard changes the height of the window and may scroll the page: that keeps the
+// menu open and keeps it in the visible part of the window and beside its trigger, while a change of the
+// width or a trigger that is gone closes it.
+window.addEventListener('resize', () => {
+  if (!opened) return;
+  if (innerWidth !== opened.width) close();
+  else place(opened.menu, opened.trigger);
+});
 document.addEventListener(
   'scroll',
   (event) => {
-    if (opened && !opened.menu.contains(event.target as Node)) close();
+    if (!opened || opened.menu.contains(event.target as Node)) return;
+    if (opened.trigger.isConnected) place(opened.menu, opened.trigger);
+    else close();
   },
   true,
 );

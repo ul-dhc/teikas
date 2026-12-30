@@ -1,21 +1,20 @@
 {
   "longFunctions": {
-    "src/network/network.ts:createNetwork": 1369,
-    "src/ml-index/dashboard.ts:createDashboard": 642,
+    "src/network/network.ts:createNetwork": 1354,
+    "src/ml-index/dashboard.ts:createDashboard": 638,
     "src/map/main.ts:applyTheme": 478,
-    "src/network/dashboard.ts:createDashboard": 463,
+    "src/network/dashboard.ts:createDashboard": 439,
     "src/network/network.ts:mount": 331,
     "src/network/network.ts:attach": 275,
     "src/scripts/legend-exploration.ts:renderLegendExploration": 185,
     "src/map/main.ts:updatePointCenterSelection": 180,
-    "src/network/select-menu.ts:open": 161,
+    "src/network/select-menu.ts:open": 151,
     "src/map/main.ts:updatePointSources": 160,
-    "src/network/network.ts:handleClick": 153,
+    "src/network/network.ts:handleClick": 143,
     "src/map/main.ts:applyNetworkFocus": 148,
-    "src/ml-index/dashboard.ts:root.addEventListener('click')": 135,
+    "src/ml-index/dashboard.ts:root.addEventListener('click')": 130,
     "src/persons/browser.ts:root.addEventListener('click')": 121,
     "src/map/main.ts:syncFilterInterface": 156,
-    "src/network/dashboard.ts:root.addEventListener('click')": 114,
     "src/persons/browser.ts:render": 115,
     "src/network/network.ts:draw": 123,
     "src/map/uncertainty.ts:installUncertaintyStrokes": 115,
@@ -28,13 +27,13 @@
     "src/map/style.css": 2712,
     "src/network/style.css": 2359,
     "src/pages/teksti/index.astro": 1838,
-    "src/network/network.ts": 1433,
+    "src/network/network.ts": 1420,
     "src/ml-index/style.css": 1202,
     "src/styles/global.css": 1178
   },
   "anyTypes": {
     "src/map/main.ts": 46,
-    "src/network/network.ts": 54,
+    "src/network/network.ts": 53,
     "src/map/uncertainty.ts": 9,
     "src/scripts/data-page.ts": 9
   },
@@ -49,7 +48,6 @@
     "src/styles/polish.css": 146,
     "src/map/style.css": 20,
     "src/network/style.css": 14,
-    "src/styles/exploration.css": 13,
     "src/styles/global.css": 10,
     "src/styles/mobile.css": 6
   }

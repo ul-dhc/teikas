@@ -10,8 +10,7 @@ import {
   selectionHref,
   watchSelection,
 } from '../src/lib/selection.js';
-import { selectionLink as networkLink } from '../src/network/statistics.js';
-import { selectionLink as overviewLink } from '../src/ml-index/statistics.js';
+import { selectionLink } from '../src/lib/statistics.js';
 import { explorationHrefs, textsHref } from '../src/persons/model.js';
 import { compactCode } from './compact.js';
 
@@ -48,8 +47,7 @@ for (const [name, records] of Object.entries(cohorts))
     const ids = records.map((record) => record.id),
       person = { id: 'narrator-1', role: 'narrator', name: 'X', ids, unknown: true };
     for (const href of [
-      networkLink('/teikas/', records),
-      overviewLink('/teikas/', records),
+      selectionLink('/teikas/', records),
       textsHref('/teikas/', person),
       selectionHref('/teikas/teksti/?place=place-0001', ids),
       ...Object.values(explorationHrefs('/teikas/', person)),

@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { flattenTypes, selectionLink, UNKNOWN } from '../src/network/statistics.js';
-import { selectionLink as overviewLink } from '../src/ml-index/statistics.js';
+import { flattenTypes, selectionLink, UNKNOWN } from '../src/lib/statistics.js';
 import { decodeSelection, readSelection } from '../src/lib/selection.js';
 import {
   buildRelationships,
@@ -107,7 +106,6 @@ test('text links from the network use the compact selection codec', () => {
     rows.filter((r) => r.collector === rows.find((r) => r.collector).collector),
   ]) {
     const link = selectionLink('/teikas/', selection);
-    assert.equal(link, overviewLink('/teikas/', selection));
     assert.deepEqual(
       decodeSelection(readSelection(new URL(link, 'http://localhost')), rows).sort(),
       selection.map((r) => r.id).sort(),
@@ -117,8 +115,7 @@ test('text links from the network use the compact selection codec', () => {
 });
 test('every page script builds selection links with the shared helper', () => {
   for (const file of [
-    'src/network/statistics.js',
-    'src/ml-index/statistics.js',
+    'src/lib/statistics.js',
     'src/pages/teksti/index.astro',
     'src/scripts/legend-exploration.ts',
     'src/map/main.ts',

@@ -19,6 +19,7 @@ import {
   pinchCamera,
   echoDistances,
   scatterNetwork,
+  nearestEdge,
 } from './network-layout.js';
 import { positionWithMotion, motionAmplitudeScale } from './network-motion.js';
 import {
@@ -42,8 +43,9 @@ import {
   limitMenu,
   moreNodesButton,
 } from './network-toolbar';
-import { UNKNOWN } from './statistics.js';
+import { UNKNOWN } from '../lib/statistics.js';
 import { arrangeAround, nextNode } from './node-focus.js';
+import { nodeMark } from './node-mark';
 import {
   networkCopy as copy,
   settingsCopy,
@@ -86,6 +88,7 @@ export function createNetwork({
   let multiSelect = false,
     selectionLogic = 'any';
   let scaleControl: string | null = null,
+    // Moves the nodes and links of the drawing to their positions without rebuilding the markup.
     redraw: (() => void) | null = null,
     pinch: any = null;
   let settingsOpen = false,
@@ -100,6 +103,9 @@ export function createNetwork({
     lastFrame = 0;
   let selection: any = null,
     graph: any = { nodes: [], edges: [] };
+  // With "all selected nodes" the ids of the tales that have every selected node; the drawing
+  // marks only the connections of these tales, as the count beside it does.
+  let sharedRecordIds: Set<string> | null = null;
   // The node that Tab leads to, and the letters typed to find one.
   let focusNode = '',
     typed = '',
@@ -135,8 +141,6 @@ export function createNetwork({
       const type = types.find((t) => t.id === value);
       return type?.[lang()] || type?.lv || value;
     }
-    if (field === 'translated')
-      return value === 'translated' ? extraCopy[lang()].translated : tr().untranslated;
     return metadataLabels[field]?.[value] || value;
   }
   const selectedRows = (rows: any[]) => relationshipSelection(rows, selection);
@@ -337,10 +341,10 @@ export function createNetwork({
   }
   function activeEdge(edge: any) {
     if (['node', 'nodes'].includes(selection?.kind))
-      return [edge.source, edge.target].some((id) => {
-        const n = nodeById.get(id);
-        return activeNode(n);
-      });
+      return (
+        [edge.source, edge.target].some((id) => activeNode(nodeById.get(id))) &&
+        (!sharedRecordIds || edge.recordIds.some((id: string) => sharedRecordIds!.has(id)))
+      );
     if (selection?.kind !== 'edge') return false;
     const a = nodeById.get(edge.source),
       b = nodeById.get(edge.target);
@@ -350,17 +354,6 @@ export function createNetwork({
       b.field === selection.right &&
       b.value === selection.rightValue
     );
-  }
-  function nodeShape(field: string, r: number) {
-    if (shape === 'circle' || ['collector', 'narrator'].includes(field))
-      return `<circle class="node-mark" r="${r}"/>`;
-    if (['typeId', 'year'].includes(field))
-      return `<rect class="node-mark" x="${-r}" y="${-r}" width="${r * 2}" height="${r * 2}" rx="${Math.max(2, r * 0.2)}"/>`;
-    if (field === 'topic')
-      return `<polygon class="node-mark" points="0,${-r} ${r * 0.92},${r * 0.82} ${-r * 0.92},${r * 0.82}"/>`;
-    if (['county', 'place', 'translated'].includes(field))
-      return `<path class="node-mark" d="M${-r * 0.88} ${-r * 0.5} L0 ${-r} L${r * 0.88} ${-r * 0.5} L${r * 0.88} ${r * 0.5} L0 ${r} L${-r * 0.88} ${r * 0.5} Z"/>`;
-    return `<path class="node-mark" d="M0 ${-r * 1.3} L${r * 1.3} 0 L0 ${r * 1.3} L${-r * 1.3} 0 Z"/>`;
   }
   const shownLabels = () => labelsFor(labelChoice, graph.nodes.length);
   // Tab leads to the node used last, otherwise to a selected one, otherwise to the first.
@@ -389,6 +382,9 @@ export function createNetwork({
         .filter((n: any) => activeNode(n) || (selection?.kind === 'edge' && relatedIds.has(n.id)))
         .map((n: any) => n.id),
     );
+    const columnSizes = new Map<string, number>();
+    for (const node of graph.nodes)
+      columnSizes.set(node.field, (columnSizes.get(node.field) || 0) + 1);
     // Selected nodes come last, which draws them above the others.
     const stop = tabStop(),
       nodeOrder = [...graph.nodes.keys()].sort(
@@ -414,8 +410,7 @@ export function createNetwork({
           name = label(node.field, node.value),
           related = activeNode(node) || relatedIds.has(node.id);
         const radius = nodeRadius(node, layout, sizeMode) * nodeSize;
-        const column = graph.nodes.filter((n: any) => n.field === node.field),
-          diagonal = layout === 'hierarchical' && column.length > 10;
+        const diagonal = layout === 'hierarchical' && (columnSizes.get(node.field) || 0) > 10;
         const labelX =
           layout === 'bipartite'
             ? node.side === 0
@@ -442,7 +437,7 @@ export function createNetwork({
                   ? 'start'
                   : 'end';
 
-        return `<g transform="translate(${p.x} ${p.y})" style="--wave-delay:${-(p.x / 900) * 4.8}s;--echo-delay:${Math.min(echo.get(node.id) || 0, 6) * 0.14}s" class="ml-network-node field-${node.field} ${selection && echo.has(node.id) ? 'has-echo-path' : ''} ${activeNode(node) ? 'is-selected' : ''} ${related ? 'is-active' : ''} ${selection && !related ? 'is-muted' : ''}" role="button" tabindex="${index === stop ? 0 : -1}" data-network-node="${index}" aria-label="${esc(name)}: ${node.count} ${tr().count}" aria-pressed="${activeNode(node)}" data-tooltip="${esc(name)}: ${node.count} ${tr().count}"><g class="node-depth"><circle class="node-hit-target" r="${Math.max(radius, 7)}"/>${nodeShape(node.field, radius)}</g>${labelMode !== 'off' ? `<text x="${labelX}" y="${labelY}" ${diagonal ? `transform="rotate(-45 ${labelX} ${labelY})"` : ''} text-anchor="${anchor}" font-size="${(layout === 'bipartite' ? 5 : 8) * textSize}">${esc(name)}</text>` : ''}</g>`;
+        return `<g transform="translate(${p.x} ${p.y})" style="--wave-delay:${-(p.x / 900) * 4.8}s;--echo-delay:${Math.min(echo.get(node.id) || 0, 6) * 0.14}s" class="ml-network-node field-${node.field} ${selection && echo.has(node.id) ? 'has-echo-path' : ''} ${activeNode(node) ? 'is-selected' : ''} ${related ? 'is-active' : ''} ${selection && !related ? 'is-muted' : ''}" role="button" tabindex="${index === stop ? 0 : -1}" data-network-node="${index}" aria-label="${esc(name)}: ${node.count} ${tr().count}" aria-pressed="${activeNode(node)}" data-tooltip="${esc(name)}: ${node.count} ${tr().count}"><g class="node-depth"><circle class="node-hit-target" r="${Math.max(radius, 7)}"/>${nodeMark(shape, node.field, radius)}</g>${labelMode !== 'off' ? `<text x="${labelX}" y="${labelY}" ${diagonal ? `transform="rotate(-45 ${labelX} ${labelY})"` : ''} text-anchor="${anchor}" font-size="${(layout === 'bipartite' ? 5 : 8) * textSize}">${esc(name)}</text>` : ''}</g>`;
       })
       .join('')}</g><g class="ml-network-focus-ring" aria-hidden="true"><circle/><circle/></g></g>`;
   }
@@ -470,6 +465,10 @@ export function createNetwork({
       );
       if (!selection.nodes.length) selection = null;
     } else if (selection && !selectedRows(rows).length) selection = null;
+    sharedRecordIds =
+      selection?.kind === 'nodes' && selection.logic === 'all'
+        ? new Set(selectedRows(rows).map((row: any) => row.id))
+        : null;
     const previousKey = graphKey;
     const nextSizeKey = rows.map((row) => row.id).join(',');
     if (sizeKey !== nextSizeKey) {
@@ -501,7 +500,7 @@ export function createNetwork({
             : selection
               ? `${label(selection.left, selection.leftValue)} / ${label(selection.right, selection.rightValue)}`
               : t.select;
-    return `<div style="${paletteVariables(palette)};--thread-brightness:${threadBrightness}" class="ml-network-workspace ${filtersOpen ? '' : 'filters-collapsed'} ${presentation ? 'is-presentation' : ''}" ${presentation ? `role="dialog" aria-modal="true" aria-label="${t.network}"` : ''}><button class="ml-network-filter-scrim" data-network-action="filters" aria-label="${t.hideFilters}" ${filtersOpen ? '' : 'hidden'}></button><aside class="platform-filter-panel ml-network-filters" ${filtersOpen ? '' : 'hidden'}><h3><i data-lucide="list-filter"></i>${t.filters}<button class="ml-mobile-filter-close" data-network-action="filters" aria-label="${t.hideFilters}"><i data-lucide="chevron-left"></i></button></h3>${layout !== 'bipartite' ? `<fieldset class="ml-network-categories"><legend>${t.show}</legend>${freeFields.map((field) => `<button type="button" class="ml-layer-chip field-${field}" data-network-action="category-${field}" aria-pressed="${enabledFields.includes(field)}"><b></b>${fieldLabel(field)}</button>`).join('')}</fieldset>` : ''}${limitSelect}${filterHtml}<button type="button" data-reset-stats><i data-lucide="rotate-ccw"></i>${t.reset}</button>${downloadHtml}</aside><section class="ml-network-surface" aria-label="${t.network}"><div class="ml-network-toolbar">${toolButton(`data-network-action="filters" aria-expanded="${filtersOpen}"`, 'list-filter', t.filters)}<label>${t.layout}<select aria-label="${t.layout}" data-network-setting="layout">${['bipartite', 'free', 'hierarchical'].map((mode) => `<option value="${mode}" ${mode === layout ? 'selected' : ''}>${(t as any)[mode]}</option>`).join('')}</select></label>${layout === 'bipartite' ? `<label>${t.left}<select aria-label="${t.left}" data-network-setting="left">${options(left, right)}</select></label><label>${t.right}<select aria-label="${t.right}" data-network-setting="right">${options(right, left)}</select></label>` : ''}${toolButton(`data-network-action="settings" aria-expanded="${settingsOpen}" aria-controls="ml-network-settings"`, 'settings-2', t.settings)}<div class="ml-network-tools">${toolButton(`data-network-action="motion" aria-pressed="${moving}"`, moving ? 'pause' : 'play', moving ? t.static : t.dynamic)}${toolButton(`data-network-action="labels" data-label-mode="${names}" aria-pressed="${names === 'off' ? 'false' : names === 'all' ? 'true' : 'mixed'}"`, names === 'off' ? 'eye-off' : 'eye', `${t.labels}: ${names === 'off' ? t.labelsOff : names === 'all' ? t.all : t.contextual}`)}${scalePicker('nodeSize', t.nodeSize, nodeSize, 0.2, 2, 'circle')}${scalePicker('textSize', t.textSize, textSize, 0.5, 3, 'type')}${toolButton('data-network-action="scatter"', 'chart-scatter', extraCopy[lang()].scatter)}${toolButton('data-network-action="fit"', 'rotate-ccw', t.fit)}${toolButton('data-network-action="zoomOut"', 'zoom-out', t.zoomOut)}<output aria-label="Zoom">${Math.round(zoom * 100)}%</output>${toolButton('data-network-action="zoomIn"', 'zoom-in', t.zoomIn)}${toolButton('data-copy-stats', 'link', extraCopy[lang()].share)}</div><div class="ml-network-legend shape-${shape}" aria-label="${t.legend}">${categories.map((field) => `<span class="field-${field}"><b></b>${fieldLabel(field)}</span>`).join('')}</div></div><div class="ml-network-stage">${graph.edges.length > 500 ? '<canvas class="ml-network-link-canvas" width="2000" height="1280" aria-hidden="true"></canvas>' : ''}${rows.length ? `<svg class="ml-network-svg layout-${layout} ${graph.nodes.length > 500 ? 'is-dense' : ''} style-standard ${selection ? 'has-selection' : ''} animation-${animation} ${moving ? '' : 'motion-paused'} ${names === 'all' ? 'labels-all' : 'labels-contextual'}" role="group" viewBox="0 0 900 ${height}" style="height:${height}px" aria-label="${t.network}" aria-describedby="ml-network-keys"><rect class="ml-network-background" width="900" height="${height}"/>${svgContent()}</svg>` : `<div class="ml-zero-state"><strong>${t.empty}</strong><p>${t.reset}</p></div>`}<button type="button" class="ml-network-fullscreen" data-network-action="fullscreen" aria-label="${presentation ? t.exitFullscreen : t.fullscreen}" data-tooltip="${presentation ? t.exitFullscreen : t.fullscreen}"><i data-lucide="${presentation ? 'minimize-2' : 'maximize-2'}"></i></button></div><div class="ml-network-coverage-bar"><p class="ml-network-coverage" role="status" tabindex="-1">${graph.represented} / ${rows.length} ${t.coverage} · ${graph.nodes.length} / ${graph.totalNodes} ${t.nodes} ${t.shown} · ${graph.edges.length} ${t.links}${capped ? `<br>${t.limited}` : ''}</p>${capped ? moreNodesButton(t.moreNodes) : ''}</div><p class="sr-only" id="ml-network-keys">${extraCopy[lang()].nodeKeys}</p><p class="ml-network-caption">${layout === 'free' ? t.freeHelp : layout === 'hierarchical' ? t.hierarchyHelp : t.meaning}</p><div class="ml-network-inspector"><div><h3>${esc(selectionTitle)}</h3><p>${selection ? `${selected.length} ${t.count}` : t.help}</p>${connectionList()}</div><div><button type="button" data-network-action="texts" aria-expanded="${textsOpen}"><i data-lucide="list"></i>${selection ? t.texts : extraCopy[lang()].texts} <b>${selected.length}</b></button>${selection ? `<button type="button" data-network-action="clear"><i data-lucide="x"></i>${t.clear}</button>` : ''}</div></div></section>${settingsPanel()}</div>`;
+    return `<div style="${paletteVariables(palette)};--thread-brightness:${threadBrightness}" class="ml-network-workspace ${filtersOpen ? '' : 'filters-collapsed'} ${presentation ? 'is-presentation' : ''}" ${presentation ? `role="dialog" aria-modal="true" aria-label="${t.network}"` : ''}><button class="ml-network-filter-scrim" data-network-action="filters" aria-label="${t.hideFilters}" ${filtersOpen ? '' : 'hidden'}></button><aside class="platform-filter-panel ml-network-filters" ${filtersOpen ? '' : 'hidden'}><h3><i data-lucide="list-filter"></i>${t.filters}<button class="ml-mobile-filter-close" data-network-action="filters" aria-label="${t.hideFilters}"><i data-lucide="chevron-left"></i></button></h3>${layout !== 'bipartite' ? `<fieldset class="ml-network-categories"><legend>${t.show}</legend>${freeFields.map((field) => `<button type="button" class="ml-layer-chip field-${field}" data-network-action="category-${field}" aria-pressed="${enabledFields.includes(field)}"><b></b>${fieldLabel(field)}</button>`).join('')}</fieldset>` : ''}${limitSelect}${filterHtml}<button type="button" data-reset-stats><i data-lucide="rotate-ccw"></i>${t.reset}</button>${downloadHtml}</aside><section class="ml-network-surface" aria-label="${t.network}"><div class="ml-network-toolbar">${toolButton(`data-network-action="filters" aria-expanded="${filtersOpen}"`, 'list-filter', t.filters)}<label>${t.layout}<select aria-label="${t.layout}" data-network-setting="layout">${['bipartite', 'free', 'hierarchical'].map((mode) => `<option value="${mode}" ${mode === layout ? 'selected' : ''}>${(t as any)[mode]}</option>`).join('')}</select></label>${layout === 'bipartite' ? `<label>${t.left}<select aria-label="${t.left}" data-network-setting="left">${options(left, right)}</select></label><label>${t.right}<select aria-label="${t.right}" data-network-setting="right">${options(right, left)}</select></label>` : ''}${toolButton(`data-network-action="settings" aria-expanded="${settingsOpen}" aria-controls="ml-network-settings"`, 'settings-2', t.settings)}<div class="ml-network-tools">${toolButton(`data-network-action="motion" aria-pressed="${moving}"`, moving ? 'pause' : 'play', moving ? t.static : t.dynamic)}${toolButton(`data-network-action="labels" data-label-mode="${names}" aria-pressed="${names === 'off' ? 'false' : names === 'all' ? 'true' : 'mixed'}"`, names === 'off' ? 'eye-off' : 'eye', `${t.labels}: ${names === 'off' ? t.labelsOff : names === 'all' ? t.all : t.contextual}`)}${scalePicker('nodeSize', t.nodeSize, nodeSize, 0.2, 2, 'circle')}${scalePicker('textSize', t.textSize, textSize, 0.5, 3, 'type')}${toolButton('data-network-action="scatter"', 'chart-scatter', extraCopy[lang()].scatter)}${toolButton('data-network-action="fit"', 'rotate-ccw', t.fit)}${toolButton('data-network-action="zoomOut"', 'zoom-out', t.zoomOut)}<output aria-label="${t.zoom}">${Math.round(zoom * 100)}%</output>${toolButton('data-network-action="zoomIn"', 'zoom-in', t.zoomIn)}${toolButton('data-copy-stats', 'link', extraCopy[lang()].share)}</div><div class="ml-network-legend shape-${shape}" aria-label="${t.legend}">${categories.map((field) => `<span class="field-${field}"><b></b>${fieldLabel(field)}</span>`).join('')}</div></div><div class="ml-network-stage">${graph.edges.length > 500 ? '<canvas class="ml-network-link-canvas" width="2000" height="1280" aria-hidden="true"></canvas>' : ''}${rows.length ? `<svg class="ml-network-svg layout-${layout} style-standard ${selection ? 'has-selection' : ''} animation-${animation} ${moving ? '' : 'motion-paused'} ${names === 'all' ? 'labels-all' : 'labels-contextual'}" role="group" viewBox="0 0 900 ${height}" style="height:${height}px" aria-label="${t.network}" aria-describedby="ml-network-keys"><rect class="ml-network-background" width="900" height="${height}"/>${svgContent()}</svg>` : `<div class="ml-zero-state"><strong>${t.empty}</strong><p>${t.reset}</p></div>`}<button type="button" class="ml-network-fullscreen" data-network-action="fullscreen" aria-label="${presentation ? t.exitFullscreen : t.fullscreen}" data-tooltip="${presentation ? t.exitFullscreen : t.fullscreen}"><i data-lucide="${presentation ? 'minimize-2' : 'maximize-2'}"></i></button></div><div class="ml-network-coverage-bar"><p class="ml-network-coverage" role="status" tabindex="-1">${graph.represented} / ${rows.length} ${t.coverage} · ${graph.nodes.length} / ${graph.totalNodes} ${t.nodes} ${t.shown} · ${graph.edges.length} ${t.links}${capped ? `<br>${t.limited}` : ''}</p>${capped ? moreNodesButton(t.moreNodes) : ''}</div><p class="sr-only" id="ml-network-keys">${extraCopy[lang()].nodeKeys}</p><p class="ml-network-caption">${layout === 'free' ? t.freeHelp : layout === 'hierarchical' ? t.hierarchyHelp : t.meaning}</p><div class="ml-network-inspector"><div><h3>${esc(selectionTitle)}</h3><p>${selection ? `${selected.length} ${t.count}` : t.help}</p>${connectionList()}</div><div><button type="button" data-network-action="texts" aria-expanded="${textsOpen}"><i data-lucide="list"></i>${selection ? t.texts : extraCopy[lang()].texts} <b>${selected.length}</b></button>${selection ? `<button type="button" data-network-action="clear"><i data-lucide="x"></i>${t.clear}</button>` : ''}</div></div></section>${settingsPanel()}</div>`;
   }
   // The connections of the selected nodes as buttons: lines in the drawing cannot be reached with the keyboard.
   function connectionList() {
@@ -569,7 +568,6 @@ export function createNetwork({
         leftValue: a.value,
         rightValue: b.value,
       };
-      if (b.field === 'record') selection = { kind: 'node', field: 'record', value: b.value };
     } else {
       const n = graph.nodes[index];
       if (multiSelect || additive) {
@@ -605,23 +603,12 @@ export function createNetwork({
       const p = point.matrixTransform(svg.getScreenCTM()!.inverse()),
         x = 450 + (p.x - 450 - pan.x) / zoom,
         y = 285 + (p.y - 285 - pan.y) / zoom;
-      let distance = 3 / zoom,
-        index = -1;
-      graph.edges.forEach((e: any, i: number) => {
-        const a = displayedPositions.get(e.source) || positions.get(e.source),
-          b = displayedPositions.get(e.target) || positions.get(e.target),
-          dx = b.x - a.x,
-          dy = b.y - a.y,
-          t = Math.max(
-            0,
-            Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)),
-          ),
-          d = Math.hypot(x - a.x - t * dx, y - a.y - t * dy);
-        if (d < distance) {
-          distance = d;
-          index = i;
-        }
-      });
+      const index = nearestEdge(
+        graph.edges,
+        (id) => displayedPositions.get(id) || positions.get(id),
+        { x, y },
+        3 / zoom,
+      );
       if (index >= 0) {
         select(root, index, true);
         return true;
@@ -675,6 +662,7 @@ export function createNetwork({
       graphKey = '';
       arrange();
       refreshSVG(root);
+      updateCamera(root);
       return true;
     }
     if (action.startsWith('category-')) {
@@ -699,7 +687,7 @@ export function createNetwork({
     if (action.startsWith('moving-')) moving = action === 'moving-dynamic';
     if (action.startsWith('shape-')) shape = action.slice(6);
     if (action === 'scatter') {
-      positions = scatterNetwork(graph, positions, layout, nodeSize);
+      positions = scatterNetwork(graph, positions, layout, nodeSize, sizeMode);
     }
     if (action === 'motion') moving = !moving;
     if (action === 'defaults') {
@@ -763,7 +751,6 @@ export function createNetwork({
     if (setting === 'motion') {
       clock = 0;
     }
-    if (setting === 'moving') moving = target.value === '1';
     if (setting === 'motion') motion = target.value;
     if (setting === 'intensity') intensity = Number(target.value);
     if (setting === 'animation') animation = target.value;
@@ -1050,7 +1037,7 @@ export function createNetwork({
           x: drag.start.x + dx / zoom,
           y: drag.start.y + dy / zoom,
         });
-      refreshSVG(root);
+      redraw?.();
     });
     root.addEventListener('pointerup', (event) => {
       if (!drag) return;

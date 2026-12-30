@@ -1,5 +1,5 @@
 // Data of the Overview tab. Built once when the site is built and embedded in dati/.
-import { browseRecords, legendsById, resolveLegend } from '../lib/data';
+import { browseRecords, legendsById } from '../lib/data';
 export const topics = [...new Set(browseRecords.map((record) => record.volume))]
   .sort()
   .map((volume) => ({
@@ -24,7 +24,6 @@ export const types = [...groups].map(([id, group]) => ({
   topic: group[0].volume,
   records: group.map((record) => {
     const legend = legendsById.get(record.id)!;
-    const resolved = resolveLegend(legend);
     return {
       id: record.id,
       sourceTextId: record.id,
@@ -41,8 +40,6 @@ export const types = [...groups].map(([id, group]) => ({
       excerptDe: record.excerptDe,
       translated: !!legend.text.de,
       translatedEn: !!legend.text.en?.trim(),
-      archiveSignature: '',
-      sourceUrl: resolved.primarySources[0]?.source.url || '',
     };
   }),
 }));

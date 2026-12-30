@@ -12,13 +12,19 @@
  */
 import { comparePersonNames } from '../lib/person-name-order.js';
 import { placeSelection, scopeRecordsToSelection } from '../lib/selection.js';
-import { readStoredTextMode } from '../lib/storage.js';
+import { readStoredTextMode, writeStored } from '../lib/storage.js';
 import { scopeRecordsToSection, sectionScope, sectionTitle } from '../lib/section-scope';
 import { enhanceSelects } from './select-menu';
 import { createNetwork } from './network';
 import { dashboardCopy } from './copy';
-import { flattenTypes, selectRecords, countsBy, selectionLink, UNKNOWN } from './statistics.js';
-import { csvText } from '../lib/csv';
+import {
+  flattenTypes,
+  selectRecords,
+  countsBy,
+  selectionLink,
+  UNKNOWN,
+} from '../lib/statistics.js';
+import { legendCsv } from '../lib/legend-csv';
 import type { types as sourceTypes, topics as sourceTopics } from './data';
 
 type Type = (typeof sourceTypes)[number];
@@ -86,7 +92,7 @@ export function createDashboard(options: Options) {
   // How many texts the panel shows; "show more" adds 12.
   let previewSize = 12;
   // Language of the texts in the panel: lv, de or both.
-  let textMode: string = readStoredTextMode('teikas-network-content-mode');
+  let textMode: string = readStoredTextMode('teikas-content-mode');
   // A fixed set of tales passed in the address (?selection=...).
   let recordSelection: string | null = null;
   // A section of a theme passed in the address (?section=...).
@@ -259,6 +265,7 @@ export function createDashboard(options: Options) {
       top: previousStage?.scrollTop || 0,
       left: previousStage?.scrollLeft || 0,
     };
+    const settingsScroll = root.querySelector('#ml-network-settings')?.scrollTop || 0;
     if (scope.topic !== nextScope.topic || scope.type !== nextScope.type) previewSize = 12;
     scope = nextScope;
     const rows = cohort();
@@ -286,6 +293,9 @@ export function createDashboard(options: Options) {
     root.querySelector('.ml-network-workspace')?.insertAdjacentHTML('afterbegin', chips());
     network.mount(root);
     enhanceSelects(root);
+    // The settings panel scrolls on a phone: it stays where it was.
+    const settings = root.querySelector('#ml-network-settings');
+    if (settings) settings.scrollTop = settingsScroll;
     // Keep the scroll position, unless the graph itself is different.
     const stage = root.querySelector('.ml-network-stage');
     if (stage && !network.graphChanged) {
@@ -391,6 +401,7 @@ export function createDashboard(options: Options) {
     }
     if (button.dataset.previewMode) {
       textMode = button.dataset.previewMode;
+      writeStored('teikas-content-mode', textMode);
       render();
       root
         .querySelector<HTMLElement>(`[data-preview-mode="${textMode}"]`)
@@ -398,11 +409,14 @@ export function createDashboard(options: Options) {
       return;
     }
     if (button.hasAttribute('data-more-texts')) {
-      const scroll = root.querySelector('.ml-preview-scroll')?.scrollTop || 0;
+      const scroll = root.querySelector('.ml-preview-scroll')?.scrollTop || 0,
+        shown = previewSize;
       previewSize += 12;
       render();
       const panel = root.querySelector('.ml-preview-scroll');
       if (panel) panel.scrollTop = scroll;
+      // The button is gone: the keyboard continues at the first text that was added.
+      root.querySelector<HTMLElement>(`.ml-network-texts li:nth-child(${shown + 1}) a`)?.focus();
       return;
     }
     if (button.hasAttribute('data-share-stats') || button.hasAttribute('data-copy-stats')) {
@@ -414,48 +428,14 @@ export function createDashboard(options: Options) {
       }
       return;
     }
-    // CSV of the selected tales. A leading = + @ - is quoted so spreadsheets do not run it.
+    // CSV of the selected tales: the same file as on the Overview tab (lib/legend-csv.ts).
     if (button.hasAttribute('data-export-stats')) {
-      const rows = resultRows(),
-        columns = [
-          'source_id',
-          'record_id',
-          'chapter_code',
-          'chapter_lv',
-          'chapter_de',
-          'volume',
-          'title_lv',
-          'title_de',
-          'place',
-          'source',
-          'collector',
-          'narrator',
-          'collection_year',
-          'german_translation',
-          'archive_signature',
-          'source_url',
-          'record_url',
-        ];
-      const values = rows.map((row) => [
-        row.sourceTextId,
-        row.id,
-        row.code,
-        row.typeLv,
-        row.typeDe,
-        row.topic,
-        row.titleLv,
-        row.titleDe,
-        named('county', row.county),
-        named('place', row.place),
-        named('collector', row.collector),
-        named('narrator', row.narrator),
-        row.year,
-        row.translated,
-        row.archiveSignature,
-        row.sourceUrl,
-        new URL(`${base}teksti/${row.id}/`, location.origin).href,
-      ]);
-      const blob = new Blob([csvText([columns, ...values])], { type: 'text/csv;charset=utf-8' });
+      const csv = legendCsv(
+        resultRows(),
+        named,
+        (id) => new URL(`${base}teksti/${id}/`, location.origin).href,
+      );
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
       const href = URL.createObjectURL(blob),
         link = document.createElement('a');
       link.href = href;
@@ -489,10 +469,12 @@ export function createDashboard(options: Options) {
         ?.focus({ preventScroll: true });
     }
   });
-  // Escape closes the text panel.
+  // Escape closes the text panel, unless the key has already closed a menu, the settings or the
+  // full screen view (network.ts calls preventDefault for these).
   document.addEventListener('keydown', (event) => {
     if (
       event.key === 'Escape' &&
+      !event.defaultPrevented &&
       panelOpen &&
       document.getElementById('ml-dashboard')?.hidden === false
     ) {

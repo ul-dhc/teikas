@@ -1,12 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { flattenTypes, selectRecords, selectionLink, UNKNOWN } from '../src/ml-index/statistics.js';
-import {
-  buildRelationships,
-  relationshipSelection,
-  buildHierarchy,
-} from '../src/network/network-data.js';
+import { flattenTypes, selectRecords, selectionLink, UNKNOWN } from '../src/lib/statistics.js';
+import { buildRelationships, relationshipSelection } from '../src/network/network-data.js';
 import { encodeSelection, decodeSelection, readSelection } from '../src/lib/selection.js';
 import {
   buildMetadataNetwork,
@@ -121,11 +117,6 @@ test('network connection selections contain precisely their supporting records',
       edge.recordIds,
     );
   }
-  const hierarchy = buildHierarchy(
-    rows.filter((r) => r.typeId === rows[0].typeId),
-    24,
-  );
-  assert.equal(hierarchy.represented, rows.filter((r) => r.typeId === rows[0].typeId).length);
 });
 test('map metadata networks exclude unlocated records and never invent geographic people nodes', () => {
   const graph = buildMetadataNetwork('collectors', map.legends.features, networkContext);

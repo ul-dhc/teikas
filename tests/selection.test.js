@@ -2,8 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { encodeSelection, decodeSelection, scopeRecordsToSelection } from '../src/lib/selection.js';
-import { selectionLink as overviewLink } from '../src/ml-index/statistics.js';
-import { selectionLink as networkLink } from '../src/network/statistics.js';
+import { selectionLink } from '../src/lib/statistics.js';
 
 // Every text of the corpus: the ones on the map and the ones without coordinates.
 const map = JSON.parse(readFileSync('src/data/map-data.json', 'utf8'));
@@ -179,10 +178,8 @@ test('scopeRecordsToSelection works with the compact form', () => {
 });
 
 test('the links of the data page open the same texts in the list, and are short', () => {
-  for (const link of [overviewLink, networkLink]) {
-    const href = link('/teikas/', mapped);
-    const value = new URL(href, 'https://example.org').searchParams.get('selection');
-    assert.ok(href.length < 2500, `${href.length} characters`);
-    assert.deepEqual(sorted(decodeSelection(value, corpus)), sorted(ids(mapped)));
-  }
+  const href = selectionLink('/teikas/', mapped);
+  const value = new URL(href, 'https://example.org').searchParams.get('selection');
+  assert.ok(href.length < 2500, `${href.length} characters`);
+  assert.deepEqual(sorted(decodeSelection(value, corpus)), sorted(ids(mapped)));
 });

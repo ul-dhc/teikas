@@ -93,7 +93,7 @@ Object.assign(globalThis, {
   cancelAnimationFrame() {},
 });
 const { createNetwork } = await import('../src/network/network.ts'),
-  { flattenTypes } = await import('../src/network/statistics.js');
+  { flattenTypes } = await import('../src/lib/statistics.js');
 const rows = flattenTypes(data.types);
 const draw = (query = '', lang = 'lv') => {
   const network = createNetwork({

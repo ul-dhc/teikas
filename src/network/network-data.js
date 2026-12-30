@@ -1,6 +1,6 @@
 // Network tab: turns tale records into nodes (values of a field) and links (two values
 // that occur in the same tale). Every link keeps the ids of its tales.
-import { UNKNOWN } from './statistics.js';
+import { UNKNOWN } from '../lib/statistics.js';
 export const relationshipFields = ['county', 'collector', 'narrator', 'typeId', 'topic'];
 export const nodeId = (field, value) => JSON.stringify([field, value]);
 // How many values of each category the graph shows: the most frequent ones. The first view
@@ -87,47 +87,6 @@ export function buildRelationships(
     totalNodes: leftCounts.length + rightCounts.length,
   };
 }
-export function buildHierarchy(rows, limit = 24) {
-  const counts = new Map();
-  for (const row of rows) counts.set(row.typeId, (counts.get(row.typeId) || 0) + 1);
-  const types = [...counts]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'no', { numeric: true }))
-    .slice(0, limit);
-  const included = new Set(types.map(([id]) => id)),
-    shown = rows.filter((row) => included.has(row.typeId));
-  const topics = new Map(),
-    edges = new Map();
-  const nodes = types.map(([value, count]) => ({
-    id: nodeId('typeId', value),
-    field: 'typeId',
-    value,
-    count,
-    side: 1,
-  }));
-  for (const row of shown) {
-    topics.set(row.topic, (topics.get(row.topic) || 0) + 1);
-    const source = nodeId('topic', row.topic),
-      target = nodeId('typeId', row.typeId),
-      id = JSON.stringify([source, target]);
-    if (!edges.has(id)) edges.set(id, { id, source, target, recordIds: [] });
-    edges.get(id).recordIds.push(row.id);
-  }
-  nodes.unshift(
-    ...[...topics].map(([value, count]) => ({
-      id: nodeId('topic', value),
-      field: 'topic',
-      value,
-      count,
-      side: 0,
-    })),
-  );
-  return {
-    nodes,
-    edges: [...edges.values()],
-    represented: shown.length,
-    totalNodes: counts.size + new Set(rows.map((row) => row.topic)).size,
-  };
-}
 export function relationshipSelection(rows, selection) {
   if (!selection) return rows;
   if (selection.kind === 'nodes')
@@ -147,12 +106,7 @@ export function relationshipSelection(rows, selection) {
 
 export const freeFields = [...relationshipFields, 'place'];
 export const defaultFreeFields = ['county', 'collector', 'typeId', 'topic'];
-const metadataValue = (row, field) =>
-  field === 'translated'
-    ? row.translated
-      ? 'translated'
-      : 'untranslated'
-    : String(row[field] || UNKNOWN);
+const metadataValue = (row, field) => String(row[field] || UNKNOWN);
 // Metadata nodes connect directly when they occur in the same legend record.
 // Keep exact record IDs behind each weighted connection for text inspection.
 // Of every field only the `limit` most frequent values become nodes (the ones that occur in

@@ -674,3 +674,5 @@ detail.languageView,Šīs teikas valodas skats,Sprachansicht dieser Sage,Languag
 detail.neighbours,Blakus teikas,Benachbarte Sagen,Neighbouring legends
 detail.editorialInfo,Redakcionālā informācija,Redaktionelle Angaben,Editorial information
 map.networkSamePoint,Citas vietas šajā punktā,Weitere Orte an diesem Punkt,Other places at this point
+data.loading,Ielādē datus…,Daten werden geladen…,Loading the data…
+data.loadFailed,Datu skatu neizdevās ielādēt. Pārbaudiet savienojumu un mēģiniet vēlreiz.,Die Datenansicht konnte nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.,The data view could not be loaded. Check your connection and try again.
