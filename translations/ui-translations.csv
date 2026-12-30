@@ -683,3 +683,7 @@ daily.untitled,Bez nosaukuma,Ohne Titel,Untitled
 daily.noText,Teksts nav norādīts.,Text nicht angegeben.,No text given.
 daily.loadFailed,Izvēlētās dienas teiku neizdevās ielādēt.,Die Sage des gewählten Tages konnte nicht geladen werden.,The legend of the selected day could not be loaded.
 daily.copyFailed,Nokopēt neizdevās,Kopieren fehlgeschlagen,Copying failed
+adminStats.screen_largephone,Lielie telefoni un mazie planšetdatori,"Große Smartphones, kleine Tablets","Large phones, small tablets"
+adminStats.tooManyLater,Pārāk daudz nepareizu paroļu. Mēģini vēlreiz vēlāk.,Zu viele falsche Passwörter. Bitte später erneut versuchen.,Too many wrong passwords. Try again later.
+adminStats.wrongAddress,Statistika darbojas tikai adresē,Die Statistik funktioniert nur unter,The statistics page only works at
+adminStats.scriptOld,Statistikas skripts ir novecojis. Jāizvieto jaunākā versija (scripts/feedback/README.md).,Das Statistik-Skript ist veraltet. Die neueste Version muss bereitgestellt werden (scripts/feedback/README.md).,The statistics script is out of date. Deploy the latest version (scripts/feedback/README.md).

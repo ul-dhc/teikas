@@ -3504,6 +3504,11 @@
     "de": "Zu viele Versuche. Bitte in einer Minute erneut versuchen.",
     "en": "Too many attempts. Try again in a minute."
   },
+  "adminStats.tooManyLater": {
+    "lv": "Pārāk daudz nepareizu paroļu. Mēģini vēlreiz vēlāk.",
+    "de": "Zu viele falsche Passwörter. Bitte später erneut versuchen.",
+    "en": "Too many wrong passwords. Try again later."
+  },
   "adminStats.page": {
     "lv": "Lapa",
     "de": "Seite",
@@ -3649,6 +3654,11 @@
     "de": "Smartphones",
     "en": "Phones"
   },
+  "adminStats.screen_largephone": {
+    "lv": "Lielie telefoni un mazie planšetdatori",
+    "de": "Große Smartphones, kleine Tablets",
+    "en": "Large phones, small tablets"
+  },
   "adminStats.screen_tablet": {
     "lv": "Planšetdatori",
     "de": "Tablets",
@@ -3733,5 +3743,15 @@
     "lv": "Nokopēt neizdevās",
     "de": "Kopieren fehlgeschlagen",
     "en": "Copying failed"
+  },
+  "adminStats.wrongAddress": {
+    "lv": "Statistika darbojas tikai adresē",
+    "de": "Die Statistik funktioniert nur unter",
+    "en": "The statistics page only works at"
+  },
+  "adminStats.scriptOld": {
+    "lv": "Statistikas skripts ir novecojis. Jāizvieto jaunākā versija (scripts/feedback/README.md).",
+    "de": "Das Statistik-Skript ist veraltet. Die neueste Version muss bereitgestellt werden (scripts/feedback/README.md).",
+    "en": "The statistics script is out of date. Deploy the latest version (scripts/feedback/README.md)."
   }
 }

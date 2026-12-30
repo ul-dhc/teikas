@@ -33,19 +33,21 @@ function parseDate(text, zone) {
   const guess = local - offsetAt(local);
   return new Date(local - offsetAt(guess));
 }
-// The script's own Date, with a clock that stands still when the test says so.
-const clockAt = (now) =>
+// The script's own Date, with a clock that stands still when the test says so and moves when the test
+// says so (the second value is the number of milliseconds that have passed).
+const clockAt = (now, passed) =>
   now
     ? class extends Date {
         constructor(...args) {
-          super(...(args.length ? args : [now]));
+          super(...(args.length ? args : [Date.parse(now) + passed.ms]));
         }
         static now() {
-          return Date.parse(now);
+          return Date.parse(now) + passed.ms;
         }
       }
     : Date;
 function gateway(now) {
+  const passed = { ms: 0 };
   const cache = new Map(),
     lifetimes = new Map(),
     props = new Map([
@@ -54,8 +56,9 @@ function gateway(now) {
     ]);
   let reads = 0,
     fetches = 0;
+  const locks = { script: 0, user: 0 };
   const context = vm.createContext({
-    Date: clockAt(now),
+    Date: clockAt(now, passed),
     console,
     FEEDBACK_SHEET_ID: 'test',
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props.get(k) }) },
@@ -68,9 +71,20 @@ function gateway(now) {
           lifetimes.set(k, seconds);
         },
         remove: (k) => cache.delete(k),
+        removeAll: (keys) => keys.forEach((k) => cache.delete(k)),
       }),
     },
-    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    // The sign-in has a lock of its own; the script lock belongs to the feedback writes.
+    LockService: {
+      getScriptLock: () => {
+        locks.script++;
+        return { waitLock() {}, releaseLock() {} };
+      },
+      getUserLock: () => {
+        locks.user++;
+        return { waitLock() {}, releaseLock() {} };
+      },
+    },
     Utilities: {
       DigestAlgorithm: { SHA_256: 1 },
       Charset: { UTF_8: 1 },
@@ -136,7 +150,16 @@ function gateway(now) {
     });
     return { data, html: output.html };
   }
-  return { context, post, props, cache, lifetimes, counters: () => ({ reads, fetches }) };
+  return {
+    context,
+    post,
+    props,
+    cache,
+    lifetimes,
+    locks,
+    advance: (ms) => (passed.ms += ms),
+    counters: () => ({ reads, fetches }),
+  };
 }
 test('stats authentication prevents private reads and rejects invalid origins', () => {
   const g = gateway();
@@ -168,7 +191,7 @@ test('authenticated reports survive a visit API failure; HTML cannot execute rep
 test('password changes revoke sessions and missing setup fails closed', () => {
   const g = gateway(),
     token = g.post({ action: 'stats-login', password: 'test-only-password' }).data.token;
-  g.props.set('TEIKAS_STATS_PASSWORD', 'changed');
+  g.props.set('TEIKAS_STATS_PASSWORD', 'a-changed-long-password');
   assert.equal(g.post({ action: 'stats-read', token, days: 7 }).data.code, 'unauthorized');
   g.props.delete('TEIKAS_STATS_PASSWORD');
   assert.equal(g.post({ action: 'stats-read', token, days: 7 }).data.code, 'setup');
@@ -473,4 +496,95 @@ test('reports are answered without asking GoatCounter, and older pages still get
   const both = read();
   assert.equal(both.reports.total, 1);
   assert.equal(both.visits, null);
+});
+
+const login = (g, password) => g.post({ action: 'stats-login', password }).data;
+const right = 'test-only-password';
+test('only wrong passwords use up the limit, and a right one gives its place back', () => {
+  const g = gateway('2026-06-15T12:00:00Z');
+  for (let round = 0; round < 12; round++) assert.equal(login(g, right).ok, true);
+  for (let wrong = 1; wrong <= 5; wrong++) assert.equal(login(g, 'wrong').code, 'unauthorized');
+  // The sixth attempt of the minute is refused before the password is looked at, even the right one.
+  assert.equal(login(g, right).code, 'busy');
+  assert.equal(login(g, 'wrong').code, 'busy');
+  g.advance(61000);
+  assert.equal(login(g, right).ok, true);
+});
+test('wrong passwords are also limited per hour and per six hours', () => {
+  const g = gateway('2026-06-15T12:00:00Z');
+  // Four a minute stay under the limit of a minute.
+  const wrongPasswords = (count) => {
+    for (let i = 0; i < count; i++) {
+      assert.equal(login(g, 'wrong').code, 'unauthorized');
+      if (i % 4 === 3) g.advance(61000);
+    }
+  };
+  wrongPasswords(20); // 12:00 to 12:05: the limit of the hour (20) is reached
+  assert.equal(login(g, right).code, 'locked');
+  g.advance(3600 * 1000); // a new hour
+  assert.equal(login(g, right).ok, true);
+  wrongPasswords(20); // 13:05: another 20, so the six hours have 40
+  g.advance(3600 * 1000); // a new hour, but the same six hours
+  assert.equal(login(g, right).code, 'locked');
+  g.advance(4 * 3600 * 1000); // the next six hours
+  assert.equal(login(g, right).ok, true);
+});
+test('the sign-in counters use the user lock, so that feedback writes cannot make the owner wait', () => {
+  const g = gateway('2026-06-15T12:00:00Z');
+  login(g, 'wrong');
+  login(g, right);
+  assert.equal(g.locks.script, 0);
+  assert.ok(g.locks.user >= 3);
+});
+test('the owner can clear the limits when wrong passwords have used them up', () => {
+  const g = gateway('2026-06-15T12:00:00Z');
+  for (let i = 0; i < 5; i++) login(g, 'wrong');
+  assert.equal(login(g, right).code, 'busy');
+  g.context.resetTeikasStatsLimits();
+  assert.equal(login(g, right).ok, true);
+});
+test('a password that is too short is refused before an attempt is counted', () => {
+  const g = gateway('2026-06-15T12:00:00Z');
+  g.props.set('TEIKAS_STATS_PASSWORD', 'short-2000');
+  assert.equal(login(g, 'short-2026').code, 'setup');
+  g.props.set('TEIKAS_STATS_PASSWORD', 'exactly-16-chars');
+  assert.equal(login(g, 'exactly-16-chars').ok, true);
+  g.props.set('TEIKAS_STATS_PASSWORD', 'fifteen-chars-1');
+  assert.equal(login(g, 'fifteen-chars-1').code, 'setup');
+  assert.equal(
+    [...g.cache.keys()].filter((key) => key.startsWith('stats-attempts:')).length,
+    3,
+    'only the attempt with the right length took a place',
+  );
+});
+test('request ids must have the shape of a UUID', () => {
+  const g = gateway();
+  for (const requestId of ['1'.repeat(36), 'a'.repeat(36), 'not-a-uuid', ''])
+    assert.equal(
+      g.post({ action: 'stats-login', password: right, requestId }).data.code,
+      'invalid',
+    );
+});
+test('a path segment that is a property of every object counts under other pages', () => {
+  const { context: c } = gateway();
+  for (const segment of ['constructor', 'toString', 'valueOf', 'hasOwnProperty', '__proto__'])
+    assert.equal(c.statsSection(`/teikas/${segment}/`), 'other', segment);
+  assert.equal(c.statsSection('/teikas/teksti/12/'), 'texts');
+  assert.equal(c.statsSection('/teikas/'), 'home');
+  assert.equal(c.statsSection('/teikas'), 'home');
+  assert.equal(c.statsSection('/teikas/par-projektu/'), 'about');
+  c.statsPathIds = () => [1];
+  c.statsApi = () => ({
+    hits: [
+      { path: '/teikas/constructor/', count: 3, stats: [] },
+      { path: '/teikas/karte/', count: 2, stats: [] },
+    ],
+  });
+  assert.deepEqual(
+    Array.from(c.statsVisits(7).sections, ({ key, count }) => [key, count]),
+    [
+      ['other', 3],
+      ['map', 2],
+    ],
+  );
 });

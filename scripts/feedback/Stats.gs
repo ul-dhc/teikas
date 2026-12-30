@@ -1,11 +1,47 @@
 // Private statistics gateway. Secrets live only in Script Properties.
 // GOATCOUNTER_API_TOKEN: read-statistics key for ludhc.goatcounter.com.
 // TEIKAS_STATS_PASSWORD: shared password entered by the project owner.
-// A trailing four-digit year follows the current year in Europe/Riga.
+// A trailing four-digit year follows the current year in Europe/Riga. The part in front of it must be long
+// and random: the year is public, so it adds nothing against a guess.
 // Earliest day of the all-time period. GoatCounter returns every day of the range for every page.
 const STATS_SINCE = '2026-08-01';
+// The version of this script that the statistics page asks for (expectedStatsVersion in
+// src/lib/endpoints.js). Raise it with the page when the page needs something that an older script lacks,
+// and write the deployment into the table of scripts/feedback/README.md.
+const STATS_VERSION = 2;
+// A shorter password (the year included) is not accepted; sign-in answers 'setup' until it is changed.
+const STATS_MIN_PASSWORD_LENGTH = 16;
+// The shape of a random request ID (crypto.randomUUID in the browser).
+const STATS_REQUEST_ID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+// A web app cannot tell its callers apart, so these limits are shared by everyone, the owner included. They
+// count wrong passwords only: an attempt takes a place before the password is compared, and gives it back
+// when the password is right. The longest time CacheService keeps a value is six hours, so the longest
+// window is six hours: at most 40 wrong passwords in 6 hours, 160 a day, against 14,400 before.
+// An attacker can still block the sign-in for the rest of a window; the owner then runs
+// resetTeikasStatsLimits in the script editor (see README.md).
+const STATS_ATTEMPT_LIMITS = [
+  { name: 'minute', seconds: 60, max: 5, code: 'busy' },
+  { name: 'hour', seconds: 3600, max: 20, code: 'locked' },
+  { name: 'six-hours', seconds: 21600, max: 40, code: 'locked' },
+];
+// The first path segment of a page and the section of the statistics it is counted in.
+const STATS_SECTIONS = {
+  teksti: 'texts',
+  teikas: 'texts',
+  personas: 'people',
+  temas: 'themes',
+  karte: 'map',
+  dati: 'data',
+  'par-projektu': 'about',
+  home: 'home',
+};
 function statsPost(p) {
-  const result = { type: 'teikas-stats', requestId: String(p.requestId || ''), ok: false };
+  const result = {
+    type: 'teikas-stats',
+    requestId: String(p.requestId || ''),
+    ok: false,
+    version: STATS_VERSION,
+  };
   let origin = 'https://dhc.lu.lv';
   try {
     const match = String(p.clientUrl || '').match(/^(https?:\/\/[^/]+)(\/[^?#]*)/);
@@ -13,7 +49,7 @@ function statsPost(p) {
       !match ||
       !/^(https:\/\/dhc\.lu\.lv|http:\/\/(127\.0\.0\.1|localhost):\d+)$/.test(match[1]) ||
       match[2] !== '/teikas/stats/' ||
-      !/^[a-f0-9-]{36}$/i.test(result.requestId)
+      !STATS_REQUEST_ID.test(result.requestId)
     )
       throw new Error('invalid');
     origin = match[1];
@@ -24,24 +60,17 @@ function statsPost(p) {
       /\d{4}$/,
       Utilities.formatDate(new Date(), 'Europe/Riga', 'yyyy'),
     );
+    if (password.length < STATS_MIN_PASSWORD_LENGTH) throw new Error('setup');
     const cache = CacheService.getScriptCache();
     const passwordHash = statsHash(password);
     if (p.action === 'stats-login') {
-      const lock = LockService.getScriptLock();
-      lock.waitLock(3000);
-      try {
-        const key = 'stats-attempt:' + Math.floor(Date.now() / 60000);
-        const count = Number(cache.get(key) || 0);
-        if (count >= 10) throw new Error('busy');
-        cache.put(key, String(count + 1), 120);
-      } finally {
-        lock.releaseLock();
-      }
+      const attempt = statsTakeAttempt(cache);
       const supplied = statsHash(String(p.password || '').slice(0, 256));
       let difference = supplied.length ^ passwordHash.length;
       for (let i = 0; i < passwordHash.length; i++)
         difference |= passwordHash.charCodeAt(i) ^ supplied.charCodeAt(i);
       if (difference) throw new Error('unauthorized');
+      statsGiveBackAttempt(cache, attempt);
       const token = Utilities.getUuid() + Utilities.getUuid();
       cache.put('stats-session:' + token, passwordHash, 1800);
       result.token = token;
@@ -68,7 +97,7 @@ function statsPost(p) {
     }
     result.ok = true;
   } catch (error) {
-    result.code = ['invalid', 'setup', 'busy', 'unauthorized'].includes(error.message)
+    result.code = ['invalid', 'setup', 'busy', 'locked', 'unauthorized'].includes(error.message)
       ? error.message
       : 'unavailable';
   }
@@ -80,6 +109,59 @@ function statsPost(p) {
       JSON.stringify(origin) +
       ');</script>',
   ).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+function statsAttemptCounters(cache, now) {
+  return STATS_ATTEMPT_LIMITS.map((limit) => {
+    const key = 'stats-attempts:' + limit.name + ':' + Math.floor(now / (limit.seconds * 1000));
+    return Object.assign({ key, count: Number(cache.get(key) || 0) }, limit);
+  });
+}
+
+// Takes a place for one attempt, or throws the code of the limit that is used up ('busy' or 'locked').
+// The counters have a lock of their own (the user lock): feedback writes hold the script lock, and a flood
+// of feedback must not keep the owner from signing in.
+function statsTakeAttempt(cache) {
+  const lock = LockService.getUserLock();
+  lock.waitLock(3000);
+  try {
+    const counters = statsAttemptCounters(cache, Date.now());
+    const used = counters.find((limit) => limit.count >= limit.max);
+    if (used) throw new Error(used.code);
+    counters.forEach((limit) => {
+      cache.put(limit.key, String(limit.count + 1), Math.min(limit.seconds * 2, 21600));
+      if (limit.count + 1 === limit.max)
+        console.warn(
+          'TEIKAS statistics sign-in: ' +
+            limit.max +
+            ' wrong passwords in the ' +
+            limit.name +
+            ' window',
+        );
+    });
+    return counters;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function statsGiveBackAttempt(cache, counters) {
+  const lock = LockService.getUserLock();
+  lock.waitLock(3000);
+  try {
+    counters.forEach((limit) => {
+      const count = Number(cache.get(limit.key) || 0);
+      if (count > 0) cache.put(limit.key, String(count - 1), Math.min(limit.seconds * 2, 21600));
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Run by the owner in the script editor when wrong passwords have used up the limits of sign-in.
+function resetTeikasStatsLimits() {
+  const cache = CacheService.getScriptCache();
+  cache.removeAll(statsAttemptCounters(cache, Date.now()).map((limit) => limit.key));
 }
 
 function statsHash(value) {
@@ -114,6 +196,14 @@ function statsIsTeikas(path, event) {
     (clean === '/teikas' || clean.startsWith('/teikas/')) &&
     !/^\/teikas\/stats(?:\/|$)/.test(clean)
   );
+}
+
+// Anyone can record a hit for any path, so the first segment may be any word, 'constructor' included.
+function statsSection(path) {
+  const part = String(path).split('/')[2] || 'home';
+  return Object.prototype.hasOwnProperty.call(STATS_SECTIONS, part)
+    ? STATS_SECTIONS[part]
+    : 'other';
 }
 
 function statsApi(path, params) {
@@ -302,18 +392,7 @@ function statsVisits(days) {
   }
   const sections = {};
   pages.forEach((page) => {
-    const part = page.path.split('/')[2] || 'home';
-    const key =
-      {
-        teksti: 'texts',
-        teikas: 'texts',
-        personas: 'people',
-        temas: 'themes',
-        karte: 'map',
-        dati: 'data',
-        'par-projektu': 'about',
-        home: 'home',
-      }[part] || 'other';
+    const key = statsSection(page.path);
     sections[key] = (sections[key] || 0) + page.count;
   });
   const result = {
