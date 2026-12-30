@@ -65,12 +65,15 @@ test('the texts of the default state are the ones the script writes into the pag
     'person-filter-label="theme"': lv('filters.allF'),
     'person-filter-label="place"': lv('filters.allF'),
     'person-filter-label="gender"': lv('persons.all'),
-    'result-status': resultStatusText(shown, 'lv', lv('persons.people')),
+    'result-status': resultStatusText(shown, 'lv', lv('persons.people'), lv('persons.person')),
     'person-sort-label': lv('persons.randomOrder'),
   });
   assert.ok(shown > 1000, 'most people have texts');
   // The page script writes these with the same texts and the same function.
-  assert.match(browser, /resultStatusText\(filtered\.length, language\(\), t\(\)\.people\)/);
+  assert.match(
+    browser,
+    /resultStatusText\(filtered\.length, language\(\), t\(\)\.people, t\(\)\.person\)/,
+  );
   assert.doesNotMatch(browser, /personas ieraksts/);
   assert.match(browser, /allF'\]\[language\(\)\]/);
   assert.match(browser, /size = personPageSize/);

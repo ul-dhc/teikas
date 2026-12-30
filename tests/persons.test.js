@@ -234,15 +234,26 @@ test('place search and active filters must apply to the same legend records', ()
 });
 
 test('the count above the list has the Latvian singular only for counts ending in 1 but not 11', () => {
-  const text = (count) => resultStatusText(count, 'lv', 'personu ieraksti');
+  const text = (count) => resultStatusText(count, 'lv', 'personu ieraksti', 'personas ieraksts');
   assert.equal(text(1), '1 personas ieraksts');
   assert.equal(text(21), '21 personas ieraksts');
   assert.equal(text(101), '101 personas ieraksts');
   for (const count of [0, 2, 10, 11, 111, 1306]) assert.match(text(count), /personu ieraksti$/);
   assert.equal(text(1306), '1306 personu ieraksti');
-  assert.equal(resultStatusText(1, 'de', 'Personeneinträge'), '1 Personeneinträge');
-  assert.equal(resultStatusText(1306, 'de', 'Personeneinträge'), '1.306 Personeneinträge');
-  assert.equal(resultStatusText(1306, 'en', 'person records'), '1,306 person records');
+  // German and English have a singular too.
+  assert.equal(
+    resultStatusText(1, 'de', 'Personeneinträge', 'Personeneintrag'),
+    '1 Personeneintrag',
+  );
+  assert.equal(
+    resultStatusText(1306, 'de', 'Personeneinträge', 'Personeneintrag'),
+    '1.306 Personeneinträge',
+  );
+  assert.equal(resultStatusText(1, 'en', 'person records', 'person record'), '1 person record');
+  assert.equal(
+    resultStatusText(1306, 'en', 'person records', 'person record'),
+    '1,306 person records',
+  );
   assert.equal(personPageSize, 20);
 });
 

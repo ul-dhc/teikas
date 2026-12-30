@@ -3094,6 +3094,31 @@
     "de": "Der Link konnte nicht kopiert werden. Kopieren Sie ihn aus der Adressleiste.",
     "en": "The link could not be copied. Copy it from the browser address bar."
   },
+  "persons.copyFailedField": {
+    "lv": "Saiti neizdevās nokopēt. Nokopējiet to no lauka zemāk.",
+    "de": "Der Link konnte nicht kopiert werden. Kopieren Sie ihn aus dem Feld darunter.",
+    "en": "The link could not be copied. Copy it from the field below."
+  },
+  "persons.person": {
+    "lv": "personas ieraksts",
+    "de": "Personeneintrag",
+    "en": "person record"
+  },
+  "persons.excerptsLoading": {
+    "lv": "Teikas tiek ielādētas…",
+    "de": "Die Sagen werden geladen …",
+    "en": "Loading the legends…"
+  },
+  "persons.excerptsFailed": {
+    "lv": "Teikas neizdevās ielādēt.",
+    "de": "Die Sagen konnten nicht geladen werden.",
+    "en": "The legends could not be loaded."
+  },
+  "persons.retry": {
+    "lv": "Mēģināt vēlreiz",
+    "de": "Erneut versuchen",
+    "en": "Try again"
+  },
   "persons.storageFailed": {
     "lv": "Šajā pārlūkā piespraudes nav iespējams saglabāt.",
     "de": "Speichern ist in diesem Browser nicht verfügbar.",

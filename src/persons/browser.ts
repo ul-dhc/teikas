@@ -76,7 +76,7 @@ const query = el<HTMLInputElement>('[data-query]'),
 const params = new URLSearchParams(location.search);
 let role = params.get('role') || '',
   view = params.get('view') === 'table' ? 'table' : 'list',
-  page = Math.max(1, Number(params.get('page')) || 1),
+  page = Math.max(1, Math.floor(Number(params.get('page'))) || 1),
   focusId = params.get('person') || params.get('collector') || params.get('narrator') || '',
   selection = new Set(decodeSelection(params.get('selection') || '', profiles)),
   selectionOnly = params.has('selection'),
@@ -85,9 +85,9 @@ let role = params.get('role') || '',
 const readSaved = () => {
   try {
     return new Set<string>(
-      JSON.parse(
-        localStorage.getItem('teikas-person-saved') || localStorage.getItem('teikas-pins') || '[]',
-      ).filter((id: string) => peopleById.has(id)),
+      JSON.parse(localStorage.getItem('teikas-person-saved') || '[]').filter((id: string) =>
+        peopleById.has(id),
+      ),
     );
   } catch {
     return new Set<string>();
@@ -156,12 +156,21 @@ const legendCount = (n: number) =>
     ? `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'teika' : 'teikas'}`
     : `${n} ${language() === 'de' ? (n === 1 ? 'Sage' : 'Sagen') : n === 1 ? 'legend' : 'legends'}`;
 let excerptsLoaded = false,
+  excerptsFailed = false,
   excerptsRequest: Promise<void> | null = null;
 function syncMinimum() {
   const count = minimumCount(),
     singular = new Intl.PluralRules(language()).select(count) === 'one';
   el('[data-minimum-output]').textContent = count <= 1 ? t().all : `${count}+`;
   minimum.setAttribute('aria-valuetext', String(count));
+  // The rail is green from the thumb to the right end, as in the map's sliders.
+  const range = Number(minimum.max) - Number(minimum.min || 0);
+  minimum
+    .closest<HTMLElement>('.dual-range')
+    ?.style.setProperty(
+      '--range-left',
+      `${range > 0 ? ((Number(minimum.value) - Number(minimum.min || 0)) / range) * 100 : 0}%`,
+    );
   el('[data-minimum-help]').textContent = t()[
     singular ? 'minimumHelpOne' : 'minimumHelpOther'
   ].replace('{count}', String(count));
@@ -169,7 +178,8 @@ function syncMinimum() {
 // Text excerpts are a separate file, fetched only when a row is opened.
 function loadExcerpts() {
   if (excerptsLoaded) return Promise.resolve();
-  if (!excerptsRequest)
+  if (!excerptsRequest) {
+    excerptsFailed = false;
     excerptsRequest = fetch(`${base}person-excerpts.json`)
       .then((response) => {
         if (!response.ok) throw Error('excerpts');
@@ -184,18 +194,31 @@ function loadExcerpts() {
       })
       .catch(() => {
         excerptsRequest = null;
+        excerptsFailed = true;
       });
+  }
   return excerptsRequest;
 }
-async function refreshExcerpts() {
-  await loadExcerpts();
-  if (!excerptsLoaded) return;
+// Titles and excerpts arrive after the rows are drawn. Only the excerpt part of each open row is
+// drawn again, so a 'Show all' list or a selection in the same row stays as it is. A row that is
+// opened after the file has arrived is drawn from the loaded data and needs nothing.
+function paintExcerpts() {
   root.querySelectorAll<HTMLDetailsElement>('[data-detail][open]').forEach((details) => {
-    details.querySelector('[data-detail-content]')!.innerHTML = detailsBody(
-      peopleById.get(details.dataset.detail!)!,
-    );
+    const section = details.querySelector('[data-person-excerpts]');
+    if (section) section.innerHTML = excerptsHtml(peopleById.get(details.dataset.detail!)!);
   });
 }
+async function refreshExcerpts() {
+  if (excerptsLoaded) return;
+  const request = loadExcerpts();
+  paintExcerpts();
+  await request;
+  paintExcerpts();
+}
+// The bucket of legends without a collector or narrator is not a person: it is named in the
+// interface language, like the same bucket in the lists of connected people.
+const displayName = (p: Profile) =>
+  p.unknown ? (p.role === 'collector' ? t().unknownCollector : t().unknownNarrator) : p.name;
 const peerLabel = (p: Profile, g: Group) =>
   g.unknown ? (p.role === 'narrator' ? t().unknownCollector : t().unknownNarrator) : g.label;
 function personHref(id: string) {
@@ -234,7 +257,7 @@ function syncPersonFilterMenus() {
     ['gender', gender, 'map.searchGenders'],
   ] as const) {
     const search = el<HTMLInputElement>(`[data-person-filter-search="${key}"]`),
-      searchLabel = ui[searchKey][language()];
+      searchLabel = ui[searchKey][language()].replace(/…$/, '');
     search.placeholder = searchLabel + '…';
     search.setAttribute('aria-label', searchLabel);
     el(`[data-person-filter-search-label="${key}"]`).textContent = searchLabel;
@@ -316,21 +339,32 @@ function groupList(p: Profile, groups: Group[], kind: 'themes' | 'places' | 'pee
     `<li><a href="${esc(kind === 'peers' ? personHref(g.id) : groupLink(p, g))}"><span>${esc(kind === 'themes' ? themeLabel(g.id) : kind === 'peers' ? peerLabel(p, g) : g.label)}</span><span>${g.ids.length}</span></a></li>`;
   return `<ul>${groups.slice(0, 5).map(item).join('')}</ul>${groups.length > 5 ? `<details><summary>${esc(t().showAll)} (${groups.length})</summary><ul>${groups.slice(5).map(item).join('')}</ul></details>` : ''}`;
 }
+// The first two texts of the person. Before the file of titles has arrived there is a note, and
+// after a failed download a note with a button to try again; with nothing to show, no heading.
+function excerptsHtml(p: Profile) {
+  const shown = (personMatch(p).records as RecordRow[])
+    .filter((r) => r.titleLv || r.titleDe)
+    .slice(0, 2);
+  if (!shown.length)
+    return excerptsLoaded
+      ? ''
+      : excerptsFailed
+        ? `<p class="result-metadata" role="alert">${esc(t().excerptsFailed)} <button type="button" class="text-button" data-retry-excerpts>${esc(t().retry)}</button></p>`
+        : `<p class="result-metadata" role="status">${esc(t().excerptsLoading)}</p>`;
+  return `<section class="person-excerpts"><h3 class="result-section-title">${esc(t().preview)}</h3><ol>${shown
+    .map(
+      (r) =>
+        `<li><a href="${base}teksti/${encodeURIComponent(r.id)}/">${esc(localTitle(r))}</a><p class="result-excerpt">${esc(localExcerpt(r).slice(0, 240))}${localExcerpt(r).length > 240 ? '…' : ''}</p></li>`,
+    )
+    .join('')}</ol></section>`;
+}
 function detailsBody(p: Profile) {
-  const related = personMatch(p).records as RecordRow[];
   const sameNames = (names.get(p.name.trim().toLocaleLowerCase('lv')) || []).filter(
     (other) => other.id !== p.id,
   );
-  return `<div class="person-detail-body">${sameNames.length ? `<p class="result-metadata person-identity-note">${esc(t().identity)} ${sameNames.map((other) => `<a href="${esc(personHref(other.id))}">${esc(other.name)} · ${esc(label(other))}</a>`).join(' · ')}</p>` : ''}
+  return `<div class="person-detail-body">${sameNames.length ? `<p class="result-metadata person-identity-note">${esc(t().identity)} ${sameNames.map((other) => `<a href="${esc(personHref(other.id))}">${esc(displayName(other))} · ${esc(label(other))}</a>`).join(' · ')}</p>` : ''}
  <div class="read-full-person person-detail-grid"><section class="person-stat"><h3 class="person-stat-title">${esc(t().themes)} (${p.themes.length})</h3>${groupList(p, p.themes, 'themes')}</section><section class="person-stat"><h3 class="person-stat-title">${esc(t().places)} (${p.places.length})</h3>${groupList(p, p.places, 'places')}</section>${p.peers.length ? `<section class="person-stat"><h3 class="person-stat-title">${esc(p.role === 'narrator' ? t().peersCollector : t().peersNarrator)} (${p.peers.length})</h3>${groupList(p, p.peers, 'peers')}</section>` : ''}</div>
- <section class="person-excerpts"><h3 class="result-section-title">${esc(t().preview)}</h3><ol>${related
-   .filter((r) => r.titleLv || r.titleDe)
-   .slice(0, 2)
-   .map(
-     (r) =>
-       `<li><a href="${base}teksti/${encodeURIComponent(r.id)}/">${esc(localTitle(r))}</a><p class="result-excerpt">${esc(localExcerpt(r).slice(0, 240))}${localExcerpt(r).length > 240 ? '…' : ''}</p></li>`,
-   )
-   .join('')}</ol></section>
+ <div data-person-excerpts>${excerptsHtml(p)}</div>
 
  ${p.notes ? `<div class="result-metadata person-source"><p>${esc(t().notes)}: ${esc(p.notes)}</p></div>` : ''}</div>`;
 }
@@ -350,17 +384,17 @@ function explorationActions(p: Profile) {
     { href: hrefs.network, icon: 'network', label: t().network },
     { href: hrefs.overview, icon: 'chart-no-axes-column', label: t().overview },
   ];
-  return `<div class="exploration-actions person-exploration-actions">${actions.map((action) => `<a href="${esc(action.href)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(`${action.label}: ${p.name}`)}" data-tooltip="${esc(action.label)}"><i data-lucide="${action.icon}" aria-hidden="true"></i></a>`).join('')}${authorityActions(p)}</div>`;
+  return `<div class="exploration-actions person-exploration-actions">${actions.map((action) => `<a href="${esc(action.href)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(`${action.label}: ${displayName(p)}`)}" data-tooltip="${esc(action.label)}"><i data-lucide="${action.icon}" aria-hidden="true"></i></a>`).join('')}${authorityActions(p)}</div>`;
 }
 function saveButton(p: Profile) {
   const pinned = saved.has(p.id),
     action = pinned ? t().unpin : t().save;
-  return `<button class="pin-button person-save" type="button" data-save="${esc(p.id)}" aria-pressed="${pinned}" aria-label="${esc(`${action}: ${p.name}`)}" data-tooltip="${esc(action)}"><i data-lucide="pin" aria-hidden="true"></i></button>`;
+  return `<button class="pin-button person-save" type="button" data-save="${esc(p.id)}" aria-pressed="${pinned}" aria-label="${esc(`${action}: ${displayName(p)}`)}" data-tooltip="${esc(action)}"><i data-lucide="pin" aria-hidden="true"></i></button>`;
 }
 function row(p: Profile) {
   const matches = personMatch(p).records,
     ids = matches.map((r) => r.id);
-  return `<li class="result-card person-row${saved.has(p.id) ? ' is-pinned' : ''}" id="person-${esc(p.id)}"><div><h2><a href="${esc(personHref(p.id))}" data-open-person="${esc(p.id)}" aria-expanded="${expanded.has(p.id)}" aria-controls="person-details-${esc(p.id)}">${esc(p.name)}</a></h2><p class="result-metadata person-meta"><span class="person-role">${esc(label(p))}</span><span>${legendCount(p.ids.length)}</span></p>
+  return `<li class="result-card person-row${saved.has(p.id) ? ' is-pinned' : ''}" id="person-${esc(p.id)}"><div><h2><a href="${esc(personHref(p.id))}" data-open-person="${esc(p.id)}" aria-expanded="${expanded.has(p.id)}" aria-controls="person-details-${esc(p.id)}">${esc(displayName(p))}</a></h2><p class="result-metadata person-meta"><span class="person-role">${esc(label(p))}</span><span>${legendCount(p.ids.length)}</span></p>
  ${placeMatchHint(p)}
  ${
    p.themes.length
@@ -378,7 +412,7 @@ function row(p: Profile) {
          .join(' · ')}${p.peers.length > 2 ? ` (+${p.peers.length - 2})` : ''}</p>`
      : ''
  }
- ${theme.value || place.value || personMatch(p).places.length ? `<p class="result-metadata person-summary">${legendCount(matches.length)} ${esc(t().matched)}</p>` : ''}</div>
+ ${theme.value || place.value ? `<p class="result-metadata person-summary">${legendCount(matches.length)} ${esc(t().matched)}</p>` : ''}</div>
  <div class="person-actions"><a class="read-full person-read" href="${esc(textsHref(base, p, ids))}">${esc(t().read)} (${ids.length}) <i data-lucide="arrow-right" aria-hidden="true"></i></a><div class="person-quick-actions">${explorationActions(p)}${saveButton(p)}</div></div>
  <details class="result-preview person-details" id="person-details-${esc(p.id)}" data-detail="${esc(p.id)}" ${expanded.has(p.id) ? 'open' : ''}><summary>${esc(t().more)}</summary><div data-detail-content>${expanded.has(p.id) ? detailsBody(p) : ''}</div></details></li>`;
 }
@@ -399,7 +433,7 @@ function table(rows: Profile[]) {
     .join('')}<th scope="col"><span>${esc(t().read)}</span></th></tr></thead><tbody>${rows
     .map(
       (p) =>
-        `<tr class="result-card person-table-row ${saved.has(p.id) ? 'is-pinned' : ''}"><td><h2><a href="${esc(personHref(p.id))}">${esc(p.name)}</a></h2>${placeMatchHint(p)}</td><td class="result-type">${esc(label(p))}</td><td class="result-legendcount">${p.ids.length}</td><td class="result-gender">${esc(p.gender === 'F' ? t().female : p.gender === 'M' ? t().male : t().unknown)}</td><td><a class="read-full person-read" href="${esc(
+        `<tr class="result-card person-table-row ${saved.has(p.id) ? 'is-pinned' : ''}"><td><h2><a href="${esc(personHref(p.id))}">${esc(displayName(p))}</a></h2>${placeMatchHint(p)}</td><td class="result-type">${esc(label(p))}</td><td class="result-legendcount">${p.ids.length}</td><td class="result-gender">${esc(p.gender === 'F' ? t().female : p.gender === 'M' ? t().male : t().unknown)}</td><td><a class="read-full person-read" href="${esc(
           textsHref(
             base,
             p,
@@ -409,11 +443,71 @@ function table(rows: Profile[]) {
     )
     .join('')}</tbody></table></div>`;
 }
-const resultStatus = () => resultStatusText(filtered.length, language(), t().people);
+// The note under the filters. It is cleared before it is written again, so that a screen reader
+// announces a repeated message. A plain note goes away by itself after 8 seconds. A note with a
+// link stays, with the link in a field to copy from, for a browser that refuses the clipboard,
+// until the list is redrawn.
+let showTimer = 0,
+  hideTimer = 0;
+function say(text: string, link = '') {
+  const feedback = el('[data-feedback]');
+  clearTimeout(showTimer);
+  clearTimeout(hideTimer);
+  feedback.replaceChildren();
+  if (!text) return;
+  showTimer = window.setTimeout(() => {
+    feedback.append(text);
+    if (link) {
+      const field = document.createElement('input');
+      field.readOnly = true;
+      field.value = link;
+      field.setAttribute('aria-label', text);
+      field.addEventListener('focus', () => field.select());
+      feedback.append(field);
+      field.focus();
+    } else hideTimer = window.setTimeout(() => feedback.replaceChildren(), 8000);
+  }, 50);
+}
+const resultStatus = () => resultStatusText(filtered.length, language(), t().people, t().person);
 const mobileCards = matchMedia('(max-width:850px)');
 mobileCards.addEventListener('change', () => render());
+/** Pinned people first, then the chosen sort; ties fall back to the name, then the id. */
+function comparePeople(a: Profile, b: Profile) {
+  const pinned = Number(saved.has(b.id)) - Number(saved.has(a.id));
+  if (pinned) return pinned;
+  const names = a.sortName.localeCompare(b.sortName, 'lv');
+  const field = sort.value.replace(/-desc$/, '');
+  const value = (p: Profile) =>
+    field === 'role'
+      ? label(p)
+      : field === 'gender'
+        ? p.gender === 'F'
+          ? t().female
+          : p.gender === 'M'
+            ? t().male
+            : ''
+        : p.sortName;
+  const first = value(a),
+    second = value(b);
+  const missing = field === 'gender' ? Number(!first) - Number(!second) : 0;
+  // Names follow Latvian order in every interface language; only the translated labels of
+  // the role and gender columns follow the interface language.
+  const textOrder =
+    first.localeCompare(second, field === 'name' ? 'lv' : language()) *
+    (sort.value.endsWith('-desc') ? -1 : 1);
+  const primary =
+    sort.value === 'random'
+      ? discoveryOrder.get(a.id)! - discoveryOrder.get(b.id)!
+      : sort.value === 'count'
+        ? b.ids.length - a.ids.length
+        : sort.value === 'count-asc'
+          ? a.ids.length - b.ids.length
+          : missing || textOrder;
+  return primary || names || a.id.localeCompare(b.id);
+}
 // Redraws the list from the current filters.
 function render() {
+  say('');
   if (!saved.size) savedOnly.checked = false;
   el('[data-saved-only-filter]').hidden = !saved.size;
   const effectiveView = mobileCards.matches ? 'list' : view;
@@ -430,36 +524,7 @@ function render() {
       (!selectionOnly || selection.has(p.id)) &&
       personMatch(p).records.length > 0,
   );
-  filtered.sort((a, b) => {
-    const pinned = Number(saved.has(b.id)) - Number(saved.has(a.id));
-    if (pinned) return pinned;
-    const names = a.sortName.localeCompare(b.sortName, 'lv');
-    const field = sort.value.replace(/-desc$/, '');
-    const value = (p: Profile) =>
-      field === 'role'
-        ? label(p)
-        : field === 'gender'
-          ? p.gender === 'F'
-            ? t().female
-            : p.gender === 'M'
-              ? t().male
-              : ''
-          : p.sortName;
-    const first = value(a),
-      second = value(b);
-    const missing = field === 'gender' ? Number(!first) - Number(!second) : 0;
-    const textOrder =
-      first.localeCompare(second, language()) * (sort.value.endsWith('-desc') ? -1 : 1);
-    const primary =
-      sort.value === 'random'
-        ? discoveryOrder.get(a.id)! - discoveryOrder.get(b.id)!
-        : sort.value === 'count'
-          ? b.ids.length - a.ids.length
-          : sort.value === 'count-asc'
-            ? a.ids.length - b.ids.length
-            : missing || textOrder;
-    return primary || names || a.id.localeCompare(b.id);
-  });
+  filtered.sort(comparePeople);
   const totalPages = Math.max(1, Math.ceil(filtered.length / size));
   page = Math.min(page, totalPages);
   const rows = filtered.slice((page - 1) * size, page * size);
@@ -531,7 +596,7 @@ function render() {
           [
             'person',
             peopleById.has(focusId)
-              ? `${label(peopleById.get(focusId)!)}: ${peopleById.get(focusId)!.name}`
+              ? `${label(peopleById.get(focusId)!)}: ${displayName(peopleById.get(focusId)!)}`
               : focusId,
           ],
         ]
@@ -566,7 +631,7 @@ function translate() {
     .forEach((node) =>
       node.setAttribute('aria-label', t()[node.dataset.copyAria as keyof typeof copy.lv]),
     );
-  query.placeholder = t().searchPersonOrPlace + '…';
+  query.placeholder = t().searchPersonOrPlace.replace(/…$/, '') + '…';
   document.title = `${t().title} – Teikas`;
   populateFilters();
   render();
@@ -637,8 +702,17 @@ root.addEventListener('change', (event) => {
 root.addEventListener('change', (event) => {
   const input = event.target as HTMLInputElement;
   if (input.hasAttribute('data-person-page-current')) {
+    const hadFocus = document.activeElement === input;
     page = Math.max(1, Math.floor(Number(input.value) || 1));
     render();
+    // Enter in the field redraws the pagination, so the new field gets the focus; leaving the
+    // field with Tab keeps the focus where the user moved it.
+    if (hadFocus) {
+      el('[data-result-status]').scrollIntoView({ block: 'start' });
+      root
+        .querySelector<HTMLInputElement>('[data-person-page-current]')
+        ?.focus({ preventScroll: true });
+    }
   }
 });
 root.addEventListener('keydown', (event) => {
@@ -689,6 +763,35 @@ root.addEventListener(
   },
   true,
 );
+// Downloads the filtered people as a CSV file.
+function exportCsv() {
+  const cell = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`,
+    citation =
+      'Reinsone, Sanita; Kaščejeva, Simona; Spektors, Andrejs and Pakalns, Guntis (2025). Latvian Folk Legend Corpus of LPT (in Latvian). CLARIN-LV. https://hdl.handle.net/20.500.12574/147; Teikas. LU Digitālo humanitāro zinātņu centrs. https://dhc.lu.lv/teikas/';
+  const rows = [
+    ['id', 'name', 'role', 'gender', 'legend_count', 'matching_legend_count', 'notes', 'citation'],
+    ...filtered.map((p) => [
+      p.id,
+      p.name,
+      p.role,
+      p.gender,
+      p.ids.length,
+      personMatch(p).records.length,
+      p.notes,
+      citation,
+    ]),
+  ];
+  const url = URL.createObjectURL(
+      new Blob(['\ufeff' + rows.map((row) => row.map(cell).join(',')).join('\r\n')], {
+        type: 'text/csv;charset=utf-8',
+      }),
+    ),
+    a = document.createElement('a');
+  a.href = url;
+  a.download = 'teikas-personas.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 root.addEventListener('click', async (event) => {
   const origin = event.target as HTMLElement;
   // Blank row space and metadata expand the preview; nested controls retain
@@ -763,7 +866,11 @@ root.addEventListener('click', async (event) => {
       .querySelector<HTMLInputElement>('[data-person-page-current]')
       ?.focus({ preventScroll: true });
   }
-  if (target.hasAttribute('data-open-person')) {
+  if (target.hasAttribute('data-retry-excerpts')) void refreshExcerpts();
+  if (
+    target.hasAttribute('data-open-person') &&
+    !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+  ) {
     event.preventDefault();
     const id = target.dataset.openPerson!,
       details = root.querySelector<HTMLDetailsElement>(`[data-detail="${id}"]`)!;
@@ -782,61 +889,28 @@ root.addEventListener('click', async (event) => {
       root.querySelector<HTMLElement>(`[data-save="${id}"]`)?.focus({ preventScroll: true });
     } catch {
       saved = previous;
-      el('[data-feedback]').textContent = t().storageFailed;
+      say(t().storageFailed);
     }
   }
   if (target.hasAttribute('data-copy-link')) {
+    // With 'pinned only' the address bar holds ?saved=1, which depends on this browser's own pins,
+    // so the link to share is the one with the IDs.
+    const link = savedOnly.checked
+      ? sharedPersonSelectionUrl(
+          location.href,
+          filtered.map((p) => p.id),
+        )
+      : location.href;
     try {
-      await navigator.clipboard.writeText(
-        savedOnly.checked
-          ? sharedPersonSelectionUrl(
-              location.href,
-              filtered.map((p) => p.id),
-            )
-          : location.href,
-      );
-      el('[data-feedback]').textContent = t().copied;
+      await navigator.clipboard.writeText(link);
+      say(t().copied);
     } catch {
-      el('[data-feedback]').textContent = t().copyFailed;
+      say(t().copyFailedField, link);
     }
   }
   if (target.hasAttribute('data-export')) {
     el<HTMLDetailsElement>('[data-person-download]').open = false;
-    const cell = (value: unknown) => `"${String(value ?? '').replace(/"/g, '""')}"`,
-      citation =
-        'Reinsone, Sanita; Kaščejeva, Simona; Spektors, Andrejs and Pakalns, Guntis (2025). Latvian Folk Legend Corpus of LPT (in Latvian). CLARIN-LV. https://hdl.handle.net/20.500.12574/147; Teikas. LU Digitālo humanitāro zinātņu centrs. https://dhc.lu.lv/teikas/';
-    const rows = [
-      [
-        'id',
-        'name',
-        'role',
-        'gender',
-        'legend_count',
-        'matching_legend_count',
-        'notes',
-        'citation',
-      ],
-      ...filtered.map((p) => [
-        p.id,
-        p.name,
-        p.role,
-        p.gender,
-        p.ids.length,
-        personMatch(p).records.length,
-        p.notes,
-        citation,
-      ]),
-    ];
-    const url = URL.createObjectURL(
-        new Blob(['\ufeff' + rows.map((row) => row.map(cell).join(',')).join('\r\n')], {
-          type: 'text/csv;charset=utf-8',
-        }),
-      ),
-      a = document.createElement('a');
-    a.href = url;
-    a.download = 'teikas-personas.csv';
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    exportCsv();
   }
 });
 const reloadSaved = () => {

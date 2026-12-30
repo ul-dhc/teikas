@@ -555,6 +555,11 @@ themes.searchInTexts,Meklēt arī teiku tekstos un metadatos,Auch Sagentexte und
 "persons.matched","atbilst tēmas un vietas atlasei","entsprechen der Themen- und Ortsauswahl","match the theme and place filters"
 "persons.copied","Atlases saite nokopēta.","Auswahllink kopiert.","Selection link copied."
 "persons.copyFailed","Saiti neizdevās nokopēt. To var kopēt no pārlūka adreses joslas.","Der Link konnte nicht kopiert werden. Kopieren Sie ihn aus der Adressleiste.","The link could not be copied. Copy it from the browser address bar."
+persons.copyFailedField,Saiti neizdevās nokopēt. Nokopējiet to no lauka zemāk.,Der Link konnte nicht kopiert werden. Kopieren Sie ihn aus dem Feld darunter.,The link could not be copied. Copy it from the field below.
+persons.person,personas ieraksts,Personeneintrag,person record
+persons.excerptsLoading,Teikas tiek ielādētas…,Die Sagen werden geladen …,Loading the legends…
+persons.excerptsFailed,Teikas neizdevās ielādēt.,Die Sagen konnten nicht geladen werden.,The legends could not be loaded.
+persons.retry,Mēģināt vēlreiz,Erneut versuchen,Try again
 "persons.storageFailed","Šajā pārlūkā piespraudes nav iespējams saglabāt.","Speichern ist in diesem Browser nicht verfügbar.","Saving is unavailable in this browser."
 "persons.name","Vārds","Name","Name"
 "persons.count","Teiku skaits","Sagen","Legends"
