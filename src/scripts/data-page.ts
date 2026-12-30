@@ -15,8 +15,9 @@ watchSelection();
 if (!location.hash) history.replaceState({}, '', location.pathname + location.search + '#network');
 const data = JSON.parse(document.getElementById('ml-data')!.textContent!);
 const overview = JSON.parse(document.getElementById('overview-data')!.textContent!);
-// Address of the other tab that keeps the current filters. The two tabs name chapters
-// and people differently, so the values are translated through a shared record.
+// Address of the other tab that keeps the current filters. The two tabs name chapters differently,
+// so the chapter is translated through a shared record. The places, collectors and narrators are the
+// same IDs on both tabs.
 function tabUrl(target: string) {
   const params = new URLSearchParams(location.search);
   if (params.has('legend'))
@@ -44,21 +45,6 @@ function tabUrl(target: string) {
           target === 'network' ? destination.code.replace(/\s/g, '') : destination.id,
         );
       else if (source) params.delete('type');
-    }
-    for (const field of ['county', 'collector', 'narrator']) {
-      const value = params.get(field);
-      if (!value) continue;
-      const sourceRows = (view === 'network' ? data.types : overview.types).flatMap(
-        (type: any) => type.records,
-      );
-      const source = sourceRows.find((record: any) => record[field] === value);
-      const destination =
-        source &&
-        (target === 'network' ? data.types : overview.types)
-          .flatMap((type: any) => type.records)
-          .find((record: any) => record.id === source.id);
-      const mapped = destination?.[field];
-      if (mapped) params.set(field, mapped);
     }
   }
   params.delete('selection');

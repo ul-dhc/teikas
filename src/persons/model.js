@@ -125,9 +125,9 @@ export function explorationHrefs(base, profile) {
   }
   networkParams.set(profile.role, profile.id);
   return {
-    map: `${base}karte/?${new URLSearchParams({ [`${profile.role}Mode`]: 'selection', [profile.role]: profile.name })}`,
+    map: `${base}karte/?${new URLSearchParams({ [`${profile.role}Mode`]: 'selection', [profile.role]: profile.id })}`,
     network: `${base}dati/?${networkParams}#network`,
-    overview: `${base}dati/?${new URLSearchParams({ [profile.role]: profile.name })}#overview`,
+    overview: `${base}dati/?${new URLSearchParams({ [profile.role]: profile.id })}#overview`,
   };
 }
 

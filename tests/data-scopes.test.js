@@ -156,10 +156,7 @@ for (const view of ['network', 'overview']) {
       assert.equal(page.count(), 3586, query);
       assert.equal(page.url().search, '');
     }
-    const known = await open(
-      view,
-      view === 'network' ? '?collector=collector-0001' : '?collector=-ts',
-    );
+    const known = await open(view, '?collector=collector-0001');
     assert.equal(known.count(), 3);
   });
   test(`${view}: opens when browser storage is blocked`, async () => {
@@ -181,3 +178,15 @@ for (const view of ['network', 'overview']) {
     }
   });
 }
+test('overview: a person or place named in an older address is found by name, and every tag shows the name', async () => {
+  for (const query of ['?collector=-ts', '?collector=collector-0001']) {
+    const page = await open('overview', query);
+    assert.equal(page.count(), 3, query);
+    assert.deepEqual(page.tags(), [['collector', '-ts']], query);
+    page.remove('collector');
+    assert.equal(page.count(), 3586);
+  }
+  const place = await open('overview', '?county=Aumeisteri');
+  assert.equal(place.count(), 163);
+  assert.deepEqual(place.tags(), [['county', 'Aumeisteri']]);
+});

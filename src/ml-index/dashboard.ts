@@ -17,6 +17,7 @@ import {
   UNKNOWN,
 } from '../lib/statistics.js';
 import { legendCsv, type LegendCsvRow } from '../lib/legend-csv';
+import { resolveEntityValue } from '../lib/entity-filter';
 import type { types as sourceTypes, topics as sourceTopics } from './data';
 
 type Type = (typeof sourceTypes)[number];
@@ -34,6 +35,7 @@ type Scope = { topic?: Topic; type?: Type };
 type Options = {
   types: Type[];
   topics: Topic[];
+  metadataLabels: Record<string, Record<string, string>>;
   base: string;
   lang: () => 'lv' | 'de' | 'en';
   scopeChange: (topic?: Topic, type?: Type) => void;
@@ -41,7 +43,7 @@ type Options = {
 };
 // Returns read (state from the address), write (state to the address) and render.
 export function createDashboard(options: Options) {
-  const { types, topics, base, lang } = options;
+  const { types, topics, metadataLabels, base, lang } = options;
   const all = flattenTypes(types) as Row[];
   const root = document.getElementById('ml-dashboard-content')!;
   const tr = (key: keyof typeof dashboardCopy.en) => dashboardCopy[lang()][key];
@@ -51,6 +53,8 @@ export function createDashboard(options: Options) {
       (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
     );
   const name = (type: Type) => (lang() === 'de' ? type.de || type.lv : type.lv);
+  // The place, collector and narrator of a tale are IDs; this is how they are called.
+  const named = (field: string, value: string) => metadataLabels[field]?.[value] || value;
   const key = (type: Type) => type.id;
   type Sort = 'count-desc' | 'count-asc' | 'name' | 'code';
   const sortFields = ['type', 'county', 'collector'];
@@ -73,6 +77,26 @@ export function createDashboard(options: Options) {
     ) as Row[];
   const countUnique = (rows: Row[], field: 'county' | 'collector' | 'narrator' | 'typeId') =>
     new Set(rows.map((row) => row[field]).filter(Boolean)).size;
+  // The ID that an address means by a place, collector or narrator. An older address names them by
+  // name; that is the one with the name. If several have it, the address does not say which, and the
+  // value stays as it is: a filter that matches no tale.
+  function entityId(field: 'county' | 'collector' | 'narrator', value: string) {
+    const records = all.map((row) => ({
+        narrator: named('narrator', row.narrator),
+        narratorId: row.narrator,
+        collector: named('collector', row.collector),
+        collectorId: row.collector,
+        place: named('county', row.county),
+        placeId: row.county,
+      })),
+      ids = resolveEntityValue(
+        records,
+        field === 'county' ? 'place' : field,
+        value,
+        field === 'county' ? undefined : formatPersonName,
+      );
+    return ids.length === 1 ? ids[0] : value;
+  }
   function read(params: URLSearchParams) {
     recordSelection = params.get('selection');
     section = sectionScope(params.get('section'));
@@ -88,11 +112,8 @@ export function createDashboard(options: Options) {
     }
     for (const field of ['county', 'collector', 'narrator', 'translation'] as Filter[]) {
       const rawValue = params.get(field);
-      const value =
-        rawValue && (field === 'collector' || field === 'narrator')
-          ? formatPersonName(rawValue)
-          : rawValue;
-      if (!value) continue;
+      if (!rawValue) continue;
+      const value = field === 'translation' ? rawValue : entityId(field, rawValue);
       if (field === 'translation' && !['translated', 'original'].includes(value)) continue;
       filters[field] = value;
     }
@@ -254,8 +275,8 @@ export function createDashboard(options: Options) {
     const sorted = [...counts].sort((a, b) =>
       compare(
         field,
-        { count: a[1], label: a[0] === UNKNOWN ? tr('unknown') : a[0] },
-        { count: b[1], label: b[0] === UNKNOWN ? tr('unknown') : b[0] },
+        { count: a[1], label: a[0] === UNKNOWN ? tr('unknown') : named(field, a[0]) },
+        { count: b[1], label: b[0] === UNKNOWN ? tr('unknown') : named(field, b[0]) },
       ),
     );
     const entries = field === 'county' ? sorted.filter(([value]) => value !== UNKNOWN) : sorted;
@@ -267,8 +288,15 @@ export function createDashboard(options: Options) {
     const bars = shown
       .map(([value, count]) =>
         field === 'collector'
-          ? `<li><button type="button" class="ml-collector-bar ${filters[field] === value ? 'is-selected' : ''}" data-facet="${field}" data-value="${esc(value)}" aria-pressed="${filters[field] === value}" style="--bar-share:${(count / max) * 100}%"><span class="ml-collector-fill" aria-hidden="true"></span><span class="ml-collector-name">${esc(value === UNKNOWN ? tr('unknown') : value)}</span><b>${count}</b></button></li>`
-          : rowButton(field, value, value, count, max, filters[field] === value),
+          ? `<li><button type="button" class="ml-collector-bar ${filters[field] === value ? 'is-selected' : ''}" data-facet="${field}" data-value="${esc(value)}" aria-pressed="${filters[field] === value}" style="--bar-share:${(count / max) * 100}%"><span class="ml-collector-fill" aria-hidden="true"></span><span class="ml-collector-name">${esc(value === UNKNOWN ? tr('unknown') : named(field, value))}</span><b>${count}</b></button></li>`
+          : rowButton(
+              field,
+              value,
+              value === UNKNOWN ? tr('unknown') : named(field, value),
+              count,
+              max,
+              filters[field] === value,
+            ),
       )
       .join('');
     return `<section class="ml-dash-card ml-${field}-chart ${expanded ? 'is-expanded' : ''}">${chartHeading(label, sortControl(field, label))}${field === 'county' ? `<p class="ml-chart-subtitle">${tr('placesCaption')}</p>` : ''}<ol class="ml-facet-list ${field === 'collector' ? 'ml-collector-bars' : ''}">${bars}</ol>${field === 'county' ? `<button class="ml-undated-choice ${filters.county === UNKNOWN ? 'is-selected' : ''}" type="button" data-facet="county" data-value="${UNKNOWN}" aria-pressed="${filters.county === UNKNOWN}">${tr('unknownPlace')} <strong>${counts.get(UNKNOWN) || 0}</strong></button>` : ''}<div class="ml-chart-details"><button type="button" data-toggle-chart-list="${field}" aria-expanded="${expanded}"><i data-lucide="chevron-down"></i>${field === 'county' ? tr('allPlaces') : tr('allCollectors')} (${entries.length})</button></div></section>`;
@@ -283,7 +311,7 @@ export function createDashboard(options: Options) {
   function label(field: Filter, value: string) {
     if (value === UNKNOWN) return tr('unknown');
     if (field === 'translation') return tr(value as 'translated' | 'original');
-    return value;
+    return named(field, value);
   }
   function chips() {
     const choices: Array<{ field: string; value: string; label: string }> = [];
@@ -328,7 +356,7 @@ export function createDashboard(options: Options) {
             .slice(0, previewSize)
             .map(
               (row) =>
-                `<li><small>${esc(row.sourceTextId)} · ${esc(row.typeLv)}</small><h4><a href="${base}teksti/${row.id}/" target="_blank" rel="noopener">${esc(textMode === 'de' ? row.titleDe || row.titleLv : row.titleLv)}</a></h4><p class="ml-preview-metadata">${esc([row.place, row.year, row.collector].filter(Boolean).join(' · '))}</p>${previewText(row)}<a class="ml-read-full icon-link" href="${base}teksti/${row.id}/" target="_blank" rel="noopener">${tr('read')}<i data-lucide="external-link"></i></a></li>`,
+                `<li><small>${esc(row.sourceTextId)} · ${esc(row.typeLv)}</small><h4><a href="${base}teksti/${row.id}/" target="_blank" rel="noopener">${esc(textMode === 'de' ? row.titleDe || row.titleLv : row.titleLv)}</a></h4><p class="ml-preview-metadata">${esc([named('county', row.county), row.year, named('collector', row.collector)].filter(Boolean).join(' · '))}</p>${previewText(row)}<a class="ml-read-full icon-link" href="${base}teksti/${row.id}/" target="_blank" rel="noopener">${tr('read')}<i data-lucide="external-link"></i></a></li>`,
             )
             .join(
               '',

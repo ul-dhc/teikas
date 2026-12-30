@@ -1,7 +1,7 @@
 {
   "longFunctions": {
     "src/network/network.ts:createNetwork": 1354,
-    "src/ml-index/dashboard.ts:createDashboard": 638,
+    "src/ml-index/dashboard.ts:createDashboard": 664,
     "src/map/main.ts:applyTheme": 478,
     "src/network/dashboard.ts:createDashboard": 439,
     "src/network/network.ts:mount": 331,
@@ -35,7 +35,7 @@
     "src/map/main.ts": 46,
     "src/network/network.ts": 53,
     "src/map/uncertainty.ts": 9,
-    "src/scripts/data-page.ts": 9
+    "src/scripts/data-page.ts": 5
   },
   "important": {
     "src/network/style.css": 96,

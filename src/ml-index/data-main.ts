@@ -9,8 +9,13 @@ type Type = (typeof collection)[number];
 type Topic = (typeof topicData)[number];
 const payload = JSON.parse(
   (document.getElementById('overview-data') || document.getElementById('ml-data'))!.textContent!,
-) as { types: Type[]; topics: Topic[]; base: string };
-const { topics, base } = payload;
+) as {
+  types: Type[];
+  topics: Topic[];
+  metadataLabels: Record<string, Record<string, string>>;
+  base: string;
+};
+const { topics, metadataLabels, base } = payload;
 const types = payload.types;
 const lang = () => (document.documentElement.dataset.uiLang || 'lv') as 'lv' | 'de' | 'en';
 let selectedTopic: Topic | undefined;
@@ -23,6 +28,7 @@ const urlHistory = createUrlHistory(window, () =>
 const dashboard = createDashboard({
   types,
   topics,
+  metadataLabels,
   base,
   lang,
   scopeChange: (topic, type) => {

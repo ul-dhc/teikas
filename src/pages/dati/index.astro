@@ -13,7 +13,11 @@ import explorationStyle from '../../styles/exploration.css?inline';
 import legendStyle from '../../styles/legend-exploration.css?inline';
 import workspaceStyle from '../../styles/data-workspace.css?inline';
 import { types, topics, metadataLabels } from '../../network/data';
-import { types as overviewTypes, topics as overviewTopics } from '../../ml-index/data';
+import {
+  types as overviewTypes,
+  topics as overviewTopics,
+  metadataLabels as overviewLabels,
+} from '../../ml-index/data';
 import { embedJson } from '../../lib/embed-json.js';
 const base = import.meta.env.BASE_URL;
 // In this order they apply, so a later set overrides an earlier one. `modes` are the views
@@ -92,7 +96,12 @@ const styles = [
     type="application/json"
     id="overview-data"
     is:inline
-    set:html={embedJson({ types: overviewTypes, topics: overviewTopics, base })}
+    set:html={embedJson({
+      types: overviewTypes,
+      topics: overviewTopics,
+      metadataLabels: overviewLabels,
+      base,
+    })}
   />
   <script>
     import '../../scripts/data-page';
