@@ -12,7 +12,7 @@ When an existing implementation conflicts with this guide, treat this guide as t
 
 1. **Content comes first.** Interface styling must support reading and research rather than compete with the legends.
 2. **Use semantic tokens.** Choose a colour by meaning, not by its hex value.
-3. **One interaction, one visual meaning.** Green communicates interaction and navigation; yellow communicates pinned or deliberately selected content.
+3. **One interaction, one visual meaning.** The interaction colour (blue, see 3.2) communicates interaction and navigation; yellow communicates pinned or deliberately selected content.
 4. **Keep controls quiet.** Default states should be neutral. Colour appears on hover, focus, selection, or status.
 5. **Preserve the palette.** New sections may use different combinations and transparency levels, but must not introduce a new brand palette.
 6. **Light and dark themes are equal.** A component is not complete until it has been checked in both themes.
@@ -39,18 +39,22 @@ The project already uses semantic CSS custom properties. New components must use
 
 | Token | Meaning | Rules |
 | --- | --- | --- |
-| `--interaction-green` | Global interactive green | Links, navigation hover, back links, interactive icons |
-| `--browse-green` | Browser/detail interaction green | May alias the global interaction colour within browsing views |
+| `--interaction-green` | Global interaction colour | Links, navigation hover, back links, interactive icons |
+| `--browse-green` | Browser/detail interaction colour | May alias the global interaction colour within browsing views |
 | `--focus` | Keyboard focus | Focus rings only; keep visibly distinct from the background |
 | `--pin` | Pinned/selected status | Pins, pinned borders, intentional persistent selection |
 | `--pin-soft` | Soft yellow surface | Search highlights and subtle pinned emphasis |
 | `--ambient-blue` | Blue atmosphere | Large, low-contrast decorative washes |
-| `--ambient-green` | Green atmosphere | Interactive ambience and subtle decorative washes |
+| `--ambient-green` | Violet atmosphere | Interactive ambience and subtle decorative washes |
 | `--ambient-yellow` | Yellow atmosphere | Very restrained pinned/highlight ambience |
 
-Do not use green to indicate that an item is pinned. An unpinned pin icon uses the normal text colour; a pinned item uses `--pin`.
+Do not use the interaction colour to indicate that an item is pinned. An unpinned pin icon uses the normal text colour; a pinned item uses `--pin`.
 
 Do not use yellow as a generic hover colour. Yellow is reserved for a persistent selected or pinned state and for text-search highlighting.
+
+One exception exists in the code: the icon links of `.exploration-actions` and `.legend-context-actions` turn `--pin` on hover (`--link-hover-color`, set in `icons.css` and `polish.css`). On the light theme `--pin` is a dark ochre with enough contrast; on the dark theme it is the pale ochre. Changing them to the interaction colour would remove the exception.
+
+The names `--interaction-green`, `--browse-green`, `--daily-green` and `--ambient-green` are historical: `palette.css` sets the first three to `--blue` ("blue is an action colour") and `--ambient-green` to a violet wash. Wherever this guide says "the interaction colour" it means that blue. Use the token, never a hex value, so that a later change of the palette needs no edits here.
 
 ### 3.3 Adding tokens
 
@@ -119,11 +123,11 @@ Avoid bold text as a substitute for hierarchy. Prefer spacing, colour, size, or 
 
 ### 5.2 Navigation and utility links
 
-- Header navigation hover: green text with a restrained transition.
-- Active header navigation: green text and a green underline.
-- Back links: muted by default; green text and icon on hover.
-- The Teikas wordmark: retain its default brand colour; use the same green hover language as other global navigation.
-- Previous/next legend links: title and directional label become green together on hover.
+- Header navigation hover: interaction-colour text with a restrained transition.
+- Active header navigation: interaction-colour text and underline.
+- Back links: muted by default; interaction-colour text and icon on hover.
+- The Teikas wordmark: retain its default brand colour; use the same hover language as other global navigation.
+- Previous/next legend links: title and directional label take the interaction colour together on hover.
 
 Avoid scaling ordinary text links. If motion is used in primary navigation, keep it extremely subtle and consistent.
 
@@ -156,13 +160,13 @@ Use a fully rounded pill for text controls and a circle for icon-only controls. 
 
 - Transparent or lightly raised background.
 - `--line` border and `--ink` or `--blue` text.
-- Hover uses a subtle green-tinted border or wash.
+- Hover uses a subtle border or wash tinted with the interaction colour.
 
 #### Text action
 
 - No enclosing border unless needed for discoverability.
 - Text and icon use the same colour.
-- Hover changes both to green.
+- Hover changes both to the interaction colour.
 - Do not underline button elements; underlines are for links.
 
 #### Icon button
@@ -170,7 +174,7 @@ Use a fully rounded pill for text controls and a circle for icon-only controls. 
 - Provide an accessible name with visible text or `aria-label`.
 - Use the compact size consistently.
 - Default icon colour is `--ink` or `--muted` according to importance.
-- Hover uses green with a very light green surface.
+- Hover uses the interaction colour with a very light surface of the same colour.
 
 #### Pinned state
 
@@ -185,7 +189,7 @@ Language, list/grid, and similar mutually exclusive options use a shared pill co
 - Inactive option: muted text, transparent background.
 - Hover: light interaction wash.
 - Active option: outlined persistent state, not a heavy filled capsule.
-- Use yellow only when the selection is intentionally part of the existing yellow selection language; otherwise use green consistently.
+- Use yellow only when the selection is intentionally part of the existing yellow selection language; otherwise use the interaction colour consistently.
 
 ### 6.4 Disabled controls
 
@@ -202,7 +206,7 @@ Language, list/grid, and similar mutually exclusive options use a shared pill co
 - Default background is `--raised` or a very lightly transparent derivation of it.
 - Placeholder text uses `--muted` and must remain readable in dark mode.
 - Hover slightly strengthens the border.
-- Focus uses one visible green/focus ring; do not stack several outlines.
+- Focus uses one visible `--focus` ring; do not stack several outlines.
 - Error states require text as well as colour.
 - Native controls may be used only when their appearance is acceptable and consistent across supported browsers; otherwise use the established custom menu pattern.
 
@@ -213,12 +217,12 @@ Language, list/grid, and similar mutually exclusive options use a shared pill co
 Sorting, page-size, download, and future selection menus must share the same structure:
 
 - rounded raised panel;
-- `--line` or a subtle green-mixed border;
+- `--line` or a subtle border mixed with the interaction colour;
 - restrained ambient shadow;
 - optional backdrop blur;
 - rows with a transparent default background;
-- green wash on hover;
-- green check and text for the selected row;
+- a wash of the interaction colour on hover;
+- a check and text in the interaction colour for the selected row;
 - no native blue selection fill.
 
 Menus close when the user selects an option, presses Escape, or clicks outside the menu.
@@ -229,14 +233,14 @@ Filter blocks, “Additional metadata”, and editorial comments share one discl
 
 - sans-serif label with normal weight;
 - chevron rotates when opened;
-- green text/icon and a faint green surface on hover;
+- text/icon in the interaction colour and a faint surface of the same colour on hover;
 - the entire summary row is clickable;
 - no bold label solely to signal that the section can be opened.
 
 ### 8.3 Checkboxes
 
 - Use an unfilled box by default.
-- Checked state uses a green check without a heavy filled background.
+- Checked state uses a check in the interaction colour without a heavy filled background.
 - The label remains the main clickable target.
 - Use the same checkbox treatment for places, people, undated texts, and future filter categories.
 
@@ -262,7 +266,7 @@ Do not create another background level with a new hard-coded colour.
 ### 9.2 Interactive cards
 
 - Default: subtle border, quiet translucent background.
-- Hover: no more than `translateY(-2px)`, a slightly greener border, and a restrained ambient shadow.
+- Hover: no more than `translateY(-2px)`, a border tinted a little more with the interaction colour, and a restrained ambient shadow.
 - Focus-visible: clear focus ring independent of hover.
 - Pinned: persistent yellow indication that remains distinguishable from hover.
 
@@ -380,11 +384,21 @@ Before considering a new section complete, confirm:
 
 ## 17. Current implementation note
 
-The current site loads styles in this order:
+The layout (`src/layouts/BaseLayout.astro`) loads the styles in this order:
 
-1. `global.css`
-2. `polish.css`
-3. `responsive-fix.css`
-4. `icons.css`
+1. `type-scale.css`: the font-size tokens.
+2. `global.css`: base elements, header, footer.
+3. `polish.css`: refinements of the text list, the legend page, the home page and many shared components.
+4. `responsive-fix.css`
+5. `icons.css`
+6. `garamantas.css`
+7. `tooltips.css`
+8. `filter-panels.css`
+9. `search.css`
+10. `interactions.css`: the final hover, focus and pinned rules of the shared components.
+11. `palette.css`: the final colour tokens, light and dark. It is loaded after everything above, so its values are the ones the site uses.
+12. `mobile.css`: rules for narrow screens.
 
-At present, `polish.css` contains historical refinements and repeated overrides for several shared components. Future standardisation should consolidate these definitions carefully, component by component, while preserving the current appearance. Until that work is complete, verify the final computed styles rather than assuming the first matching rule is authoritative.
+Pages and views add their own files after these (`exploration.css`, `home-topics.css`, `data-workspace.css`, the map and network styles).
+
+The final interaction values (colours, hover and focus rules) are set in `interactions.css` and `palette.css`. Look there first, and do not add a rule for the same property earlier in the cascade. `polish.css` still contains historical refinements and repeated overrides for several shared components. Future standardisation should consolidate these definitions carefully, component by component, while preserving the current appearance. Until that work is complete, verify the final computed styles rather than assuming the first matching rule is authoritative.

@@ -22,6 +22,8 @@
 "home.searchPlaceholder","Meklēt pēc atslēgvārda, teicēja vārda vai vietas…","Nach Stichwort, Erzähler oder Ort suchen…","Search by keyword, narrator or place…"
 "home.searchPlaceholderPerson","Meklēt personu…","Person suchen…","Search for a person…"
 "home.openBrowser","Atvērt teiku pārlūku","Sagenbrowser öffnen","Open the legend browser"
+"home.title","Teikas","Sagen","Legends"
+"home.statsLabel","Kolekcijas statistika","Sammlungsstatistik","Collection statistics"
 "stats.legends","teikas","Sagen","legends"
 "stats.collectors","pierakstītāji","Aufzeichnende","collectors"
 "stats.narrators","teicēji","Erzählende","narrators"
@@ -31,6 +33,13 @@
 "daily.read","Lasīt teiku","Sage lesen","Read the legend"
 "daily.copy","Kopēt dienas teiku","Sage des Tages kopieren","Copy the legend of the day"
 "daily.copied","Nokopēts","Kopiert","Copied"
+"daily.navigation","Dienas teiku navigācija","Navigation der Sagen des Tages","Daily legend navigation"
+"daily.previous","Iepriekšējā diena","Vorheriger Tag","Previous day"
+"daily.backToToday","Atgriezties šodienā","Zurück zu heute","Back to today"
+"daily.next","Nākamā diena","Nächster Tag","Next day"
+"daily.chooseDate","Izvēlēties datumu","Datum wählen","Choose a date"
+"daily.toldBy","Stāstīja: {name}.","Erzählt von: {name}.","Told by: {name}."
+"daily.recordedBy","Pierakstīja: {name}.","Aufgezeichnet von: {name}.","Recorded by: {name}."
 "browser.title","Teiku pārlūks","Sagenbrowser","Legend browser"
 "browser.intro","Meklējiet, izpētiet un piespraudiet teikas, pie kurām vēlaties atgriezties.","Suchen, vergleichen und merken Sie Sagen, zu denen Sie zurückkehren möchten.","Search, compare and pin legends you would like to revisit."
 "browser.titlePersons","Personu pārlūks","Personenbrowser","Person browser"
@@ -67,8 +76,10 @@
 "browser.openPinsShort","Atvērt izlasi","Auswahl öffnen","Open selection"
 "browser.copySelectionLink","Kopēt saiti uz šo izlasi","Link zu dieser Auswahl kopieren","Copy link to this selection"
 "browser.selectionLinkCopied","Saite nokopēta","Link kopiert","Link copied"
+browser.copyFailed,Neizdevās nokopēt,Kopieren fehlgeschlagen,Copy failed
 "browser.download","Lejupielādēt","Herunterladen","Download"
 "browser.downloadHint","Lai lejupielādētu, vispirms veiciet atlasi.","Treffen Sie vor dem Herunterladen eine Auswahl.","Make a selection before downloading."
+browser.textsFailed,Teiku tekstus neizdevās ielādēt. Pārbaudiet savienojumu un mēģiniet vēlreiz.,Die Texte konnten nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.,The texts could not be loaded. Check your connection and try again.
 "browser.perPage","Rādīt lappusē","Pro Seite anzeigen","Show per page"
 "browser.resultsOf","no","von","of"
 "browser.resultsNoun","rezultātiem","Ergebnissen","results"
@@ -85,8 +96,8 @@
 "browser.byYear","Pēc gada","Nach Jahr","By year"
 "browser.newest","Jaunākie vispirms","Neueste zuerst","Newest first"
 "browser.oldest","Senākie vispirms","Älteste zuerst","Oldest first"
-"browser.list","Tabula","Tabelle","Table"
-"browser.grid","Lasīšana","Lesen","Reading"
+"browser.list","Saraksts","Liste","List"
+"browser.grid","Režģis","Raster","Grid"
 "browser.titleColumn","Nosaukums","Titel","Title"
 "browser.fragment","Fragments","Auszug","Excerpt"
 "meta.narrator","Teicējs","Erzähler/in","Narrator"
@@ -156,7 +167,9 @@
 "detail.closeCitation","Aizvērt citēšanu","Zitat schließen","Close citation"
 "common.copy","Kopēt","Kopieren","Copy"
 "pagination.goTo","Doties uz","Gehe zu","Go to"
+pagination.currentOf,Pašreizējā lapa no {total},Aktuelle Seite von {total},Current page of {total}
 "pagination.pageAbbr","lpp.","S.","p."
+pagination.label,Rezultātu lapas,Ergebnisseiten,Result pages
 "map.title","Teiku karte","Karte der Sagen","Map of legends"
 "map.intro","Izpētiet teiku korpusu pēc pieraksta vietām.","Erkunden Sie das Sagenkorpus nach Aufzeichnungsorten.","Explore the legend corpus by recorded place."
 "map.layers","Iestatījumi","Einstellungen","Settings"
@@ -169,10 +182,6 @@
 "map.pointStyle","Punktu attēlojums","Punktdarstellung","Point display"
 "map.pointStyleRays","Stari","Strahlen","Rays"
 "map.pointStyleBubbles","Burbuļi","Blasen","Bubbles"
-"map.rayLegend","Viens stars = viena teika","Ein Strahl = eine Sage","One ray = one legend"
-"map.rayExplanation","Centra punkts = vieta; katrs stars ved uz vienu teiku.","Mittelpunkt = Ort; jeder Strahl führt zu einer Sage.","Center point = place; each ray leads to one legend."
-"map.bubbleLegend","Viens burbulis = viena teika","Eine Blase = eine Sage","One bubble = one legend"
-"map.bubbleExplanation","Centra burbulis = vieta; mazais burbulis un stars = teika.","Zentrale Blase = Ort; kleine Blase und Strahl = Sage.","Center bubble = place; small bubble and ray = legend."
 "map.geography","Ģeogrāfiskais fons","Geografischer Hintergrund","Geographic background"
 "map.boundaries","Administratīvās robežas","Verwaltungsgrenzen","Administrative boundaries"
 "map.labels","Vietu nosaukumi","Ortsnamen","Place labels"
@@ -204,7 +213,6 @@
 "map.zoomOut","Tālināt","Verkleinern","Zoom out"
 "map.resetNorth","Atiestatīt ziemeļu virzienu","Nordrichtung zurücksetzen","Reset bearing to north"
 "map.legendPoints","Teiku punkti","Sagenpunkte","Legend points"
-"map.oneLegendPoint","Viens punkts = viena teika","Ein Punkt = eine Sage","One point = one legend"
 "map.intensity","Intensitāte","Intensität","Intensity"
 "map.networkType","Tīkla veids","Netzwerktyp","Network type"
 "map.networkNarrators","Teicēji–vietas","Erzähler–Orte","Narrators–places"
@@ -221,7 +229,6 @@
 "map.modeClusters","Kopas","Cluster","Clusters"
 "map.modeHeatmap","Intensitāte","Dichte","Density"
 "map.radius","Aptvērums","Radius","Radius"
-"map.overlapNote","Ārējais aplis = vieta; gredzens = teika; līnija piesaista teiku vietas koordinātai.","Äußerer Kreis = Ort; Ring = Sage; die Linie verbindet die Sage mit der Ortskoordinate.","Outer circle = place; ring = legend; a line ties the legend to the place coordinate."
 "map.pointPlaceCollection","Teiku kopa","Sagenbestand","Legend collection"
 "map.colorBy","Krāsot pēc","Färben nach","Color by"
 "map.colorByTheme","Tēmas","Thema","Theme"
@@ -310,7 +317,6 @@
 "map.visibleLegendClusters","Teiku kopas","Sagengruppen","Legend clusters"
 "map.mapSelected","Kartē izvēlētā","Auf der Karte ausgewählte","Selected on the map"
 "map.hotspotSummary","Intensitātes apvidus","Dichtegebiet","Density area"
-"map.legendTitle","Apzīmējumi","Legende","Legend"
 "map.basemapStandard","Teikas Standard","Teikas Standard","Teikas Standard"
 "map.basemapStreets","Ielu karte","Straßenkarte","Street map"
 "map.basemapLight","Gaišā karte","Helle Karte","Light map"
@@ -553,6 +559,11 @@ themes.searchInTexts,Meklēt arī teiku tekstos un metadatos,Auch Sagentexte und
 "persons.matched","atbilst tēmas un vietas atlasei","entsprechen der Themen- und Ortsauswahl","match the theme and place filters"
 "persons.copied","Atlases saite nokopēta.","Auswahllink kopiert.","Selection link copied."
 "persons.copyFailed","Saiti neizdevās nokopēt. To var kopēt no pārlūka adreses joslas.","Der Link konnte nicht kopiert werden. Kopieren Sie ihn aus der Adressleiste.","The link could not be copied. Copy it from the browser address bar."
+persons.copyFailedField,Saiti neizdevās nokopēt. Nokopējiet to no lauka zemāk.,Der Link konnte nicht kopiert werden. Kopieren Sie ihn aus dem Feld darunter.,The link could not be copied. Copy it from the field below.
+persons.person,personas ieraksts,Personeneintrag,person record
+persons.excerptsLoading,Teikas tiek ielādētas…,Die Sagen werden geladen …,Loading the legends…
+persons.excerptsFailed,Teikas neizdevās ielādēt.,Die Sagen konnten nicht geladen werden.,The legends could not be loaded.
+persons.retry,Mēģināt vēlreiz,Erneut versuchen,Try again
 "persons.storageFailed","Šajā pārlūkā piespraudes nav iespējams saglabāt.","Speichern ist in diesem Browser nicht verfügbar.","Saving is unavailable in this browser."
 "persons.name","Vārds","Name","Name"
 "persons.count","Teiku skaits","Sagen","Legends"
@@ -652,3 +663,27 @@ themes.searchInTexts,Meklēt arī teiku tekstos un metadatos,Auch Sagentexte und
 "adminStats.screen_unknown","Nezināms ekrāns","Unbekannter Bildschirm","Unknown screen"
 "adminStats.unknown","Nav zināms","Unbekannt","Unknown"
 "adminStats.breakdownUnavailable","Šis sadalījums pašlaik nav pieejams.","Diese Aufschlüsselung ist derzeit nicht verfügbar.","This breakdown is currently unavailable."
+"notFound.title","Lapa nav atrasta","Seite nicht gefunden","Page not found"
+"notFound.text","Šādas lapas vai teikas vietnē nav. Adrese, iespējams, ir ievadīta ar kļūdu, vai arī saite ir novecojusi.","Diese Seite oder Sage gibt es auf dieser Website nicht. Vielleicht wurde die Adresse falsch eingegeben, oder der Link ist veraltet.","This page or legend does not exist on this website. The address may have been mistyped, or the link may be out of date."
+"notFound.address","Pieprasītā adrese","Angeforderte Adresse","Requested address"
+"notFound.hint","Sāciet no sākumlapas vai atrodiet teikas sarakstā.","Beginnen Sie auf der Startseite oder suchen Sie die Sagen in der Liste.","Start from the home page or find legends in the list."
+browser.pinnedTag,Tikai piespraustās teikas,Nur gemerkte Sagen,Pinned legends only
+pagination.enterNumber,Ievadiet lapas numuru no 1 līdz {total},Geben Sie eine Seitenzahl von 1 bis {total} ein,Enter a page number from 1 to {total}
+browser.citationAccessed,Skatīts: {date},Abgerufen am {date},Accessed {date}
+detail.languageView,Šīs teikas valodas skats,Sprachansicht dieser Sage,Language view of this legend
+detail.neighbours,Blakus teikas,Benachbarte Sagen,Neighbouring legends
+detail.editorialInfo,Redakcionālā informācija,Redaktionelle Angaben,Editorial information
+map.networkSamePoint,Citas vietas šajā punktā,Weitere Orte an diesem Punkt,Other places at this point
+data.loading,Ielādē datus…,Daten werden geladen…,Loading the data…
+data.loadFailed,Datu skatu neizdevās ielādēt. Pārbaudiet savienojumu un mēģiniet vēlreiz.,Die Datenansicht konnte nicht geladen werden. Prüfen Sie die Verbindung und versuchen Sie es erneut.,The data view could not be loaded. Check your connection and try again.
+header.navigation,Galvenā navigācija,Hauptnavigation,Main navigation
+header.homeLink,Teikas – sākumlapa,Teikas – Startseite,Teikas – home page
+home.searchLabel,Meklēt kolekcijā,In der Sammlung suchen,Search the collection
+daily.untitled,Bez nosaukuma,Ohne Titel,Untitled
+daily.noText,Teksts nav norādīts.,Text nicht angegeben.,No text given.
+daily.loadFailed,Izvēlētās dienas teiku neizdevās ielādēt.,Die Sage des gewählten Tages konnte nicht geladen werden.,The legend of the selected day could not be loaded.
+daily.copyFailed,Nokopēt neizdevās,Kopieren fehlgeschlagen,Copying failed
+adminStats.screen_largephone,Lielie telefoni un mazie planšetdatori,"Große Smartphones, kleine Tablets","Large phones, small tablets"
+adminStats.tooManyLater,Pārāk daudz nepareizu paroļu. Mēģini vēlreiz vēlāk.,Zu viele falsche Passwörter. Bitte später erneut versuchen.,Too many wrong passwords. Try again later.
+adminStats.wrongAddress,Statistika darbojas tikai adresē,Die Statistik funktioniert nur unter,The statistics page only works at
+adminStats.scriptOld,Statistikas skripts ir novecojis. Jāizvieto jaunākā versija (scripts/feedback/README.md).,Das Statistik-Skript ist veraltet. Die neueste Version muss bereitgestellt werden (scripts/feedback/README.md).,The statistics script is out of date. Deploy the latest version (scripts/feedback/README.md).

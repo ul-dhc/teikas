@@ -1,0 +1,30 @@
+---
+// GitHub Pages has no server redirects, so every retired address stays as a minimal page
+// that forwards to its replacement, keeping the query string and hash. It sends no referrer,
+// so the destination treats the visit as a direct one and its back link opens the list.
+import { canonicalUrl } from '../lib/seo.js';
+
+interface Props {
+  destination: string;
+  label: string;
+}
+const { destination, label } = Astro.props;
+---
+
+<html lang="lv">
+  <head>
+    <meta charset="utf-8" />
+    <title>Teikas</title>
+    <link rel="canonical" href={canonicalUrl(destination)} />
+    <meta name="referrer" content="no-referrer" />
+    <script is:inline define:vars={{ destination }}>
+      location.replace(destination + location.search + location.hash);
+    </script>
+    <noscript>
+      <meta http-equiv="refresh" content={`0;url=${destination}`} />
+    </noscript>
+  </head>
+  <body>
+    <a href={destination}>{label}</a>
+  </body>
+</html>

@@ -1,5 +1,15 @@
-@media(max-width:600px){
-  .browser-toolbar .view-tools{grid-template-columns:1fr}
-  .browser-toolbar .view-switch{width:100%}
-  .browser-toolbar .view-switch button{flex:1;min-width:0}
+/* responsive-fix.css: on phones the view switch in the text list takes the full width. */
+@media (max-width: 600px) {
+  .browser-toolbar .view-tools {
+    grid-template-columns: 1fr;
+  }
+
+  .browser-toolbar .view-switch {
+    width: 100%;
+  }
+
+  .browser-toolbar .view-switch button {
+    flex: 1;
+    min-width: 0;
+  }
 }

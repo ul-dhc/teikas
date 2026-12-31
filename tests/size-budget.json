@@ -1,0 +1,54 @@
+{
+  "longFunctions": {
+    "src/network/network.ts:createNetwork": 1354,
+    "src/ml-index/dashboard.ts:createDashboard": 664,
+    "src/map/main.ts:applyTheme": 478,
+    "src/network/dashboard.ts:createDashboard": 439,
+    "src/network/network.ts:mount": 331,
+    "src/network/network.ts:attach": 275,
+    "src/scripts/legend-exploration.ts:renderLegendExploration": 185,
+    "src/map/main.ts:updatePointCenterSelection": 180,
+    "src/network/select-menu.ts:open": 151,
+    "src/map/main.ts:updatePointSources": 160,
+    "src/network/network.ts:handleClick": 143,
+    "src/map/main.ts:applyNetworkFocus": 148,
+    "src/ml-index/dashboard.ts:root.addEventListener('click')": 130,
+    "src/persons/browser.ts:root.addEventListener('click')": 121,
+    "src/map/main.ts:syncFilterInterface": 156,
+    "src/persons/browser.ts:render": 115,
+    "src/network/network.ts:draw": 123,
+    "src/map/uncertainty.ts:installUncertaintyStrokes": 115,
+    "src/network/network.ts:read": 103,
+    "src/map/main.ts:startMap": 625
+  },
+  "longFiles": {
+    "src/styles/polish.css": 5734,
+    "src/map/main.ts": 4609,
+    "src/map/style.css": 2712,
+    "src/network/style.css": 2359,
+    "src/pages/teksti/index.astro": 1862,
+    "src/network/network.ts": 1420,
+    "src/ml-index/style.css": 1202,
+    "src/styles/global.css": 1178
+  },
+  "anyTypes": {
+    "src/map/main.ts": 46,
+    "src/network/network.ts": 53,
+    "src/map/uncertainty.ts": 9,
+    "src/scripts/data-page.ts": 5
+  },
+  "important": {
+    "src/network/style.css": 96,
+    "src/styles/polish.css": 35,
+    "src/map/style.css": 28,
+    "src/styles/interactions.css": 29,
+    "src/styles/data-workspace.css": 16
+  },
+  "repeatedSelectors": {
+    "src/styles/polish.css": 145,
+    "src/map/style.css": 20,
+    "src/network/style.css": 14,
+    "src/styles/global.css": 10,
+    "src/styles/mobile.css": 6
+  }
+}

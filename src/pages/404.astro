@@ -1,0 +1,91 @@
+---
+// The page for every address that does not exist (written to build/404.html). GitHub Pages
+// shows it for any missing address under /teikas/, such as a tale number that is not in the
+// collection. It lives in the site frame, so the menu and the language switch work as on
+// every other page. Its texts are in i18n/ui.json (notFound.*).
+import BaseLayout from '../layouts/BaseLayout.astro';
+const base = import.meta.env.BASE_URL;
+---
+
+<BaseLayout
+  title="Lapa nav atrasta"
+  description="Šāda lapa vai teika vietnē Teikas nav atrasta."
+  noindex
+>
+  <section class="not-found shell">
+    <p class="not-found-code" aria-hidden="true">
+      404
+    </p>
+    <h1 data-i18n="notFound.title">Lapa nav atrasta</h1>
+    <p class="lede" data-i18n="notFound.text">
+      Šādas lapas vai teikas vietnē nav. Adrese, iespējams, ir ievadīta ar kļūdu, vai arī saite ir
+      novecojusi.
+    </p>
+    <p class="not-found-address" data-not-found-address hidden>
+      <span data-i18n="notFound.address">Pieprasītā adrese</span>:
+      <code data-not-found-path data-i18n-skip></code>
+    </p>
+    <p data-i18n="notFound.hint">Sāciet no sākumlapas vai atrodiet teikas sarakstā.</p>
+    <div class="not-found-actions">
+      <a class="button primary" href={base} data-i18n="nav.home">
+        Sākums
+      </a>
+      <a class="button" href={`${base}teksti/`} data-i18n="nav.texts">
+        Teksti
+      </a>
+    </div>
+  </section>
+
+  <script>
+    // The address that was asked for, so the reader can spot a typing mistake.
+    const path = document.querySelector<HTMLElement>('[data-not-found-path]');
+    const line = document.querySelector<HTMLElement>('[data-not-found-address]');
+    if (path && line) {
+      path.textContent = location.pathname + location.search;
+      line.hidden = false;
+    }
+  </script>
+
+  <style>
+    .not-found {
+      padding-block: 4rem 5rem;
+      text-align: center;
+    }
+
+    .not-found-code {
+      margin: 0;
+      font: 500 clamp(4.5rem, 14vw, 8rem) / 1 var(--serif);
+      color: var(--muted);
+    }
+
+    .not-found h1 {
+      margin: 0.5rem 0 1rem;
+      font: 500 var(--display-section) / 1.2 var(--serif);
+    }
+
+    .not-found .lede {
+      max-width: 38rem;
+      margin: 0 auto 1.2rem;
+    }
+
+    .not-found-address {
+      margin: 0 auto 1.2rem;
+      font-size: var(--text-sm);
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+
+    .not-found-address code {
+      margin-inline-start: 0.3em;
+      font-family: monospace;
+    }
+
+    .not-found-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.8rem;
+      margin-top: 1.5rem;
+    }
+  </style>
+</BaseLayout>

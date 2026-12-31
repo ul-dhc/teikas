@@ -1,23 +1,45 @@
-import raw from '../data/map-data.json';
-import {legendsById, legendYear, collectorsById, narratorsById, displayPersonName} from '../lib/data';
-import type {MapDataset, LegendProperties} from './types';
-// JSON cannot retain GeoJSON's literal discriminants or coordinate tuple types.
-// The exploration tests verify source IDs, coordinates and the unlocated split.
-const dataset = raw as unknown as MapDataset;
-const enrich = (properties: LegendProperties): LegendProperties => {
- const legend = legendsById.get(properties.id);
- return {...properties,
-  collector: legend ? displayPersonName(collectorsById.get(legend.collectorId)) : properties.collector,
-  narrator: legend?.narratorId ? displayPersonName(narratorsById.get(legend.narratorId)) : '',
-  year: legend ? legendYear(legend) || null : properties.year,
-  collectorId: properties.collector ? legend?.collectorId || '' : '',
-  narratorId: properties.narrator ? legend?.narratorId || '' : '',
-  county: properties.placeName, genre: '',
-  translation: legend?.text.de ? 'translated' : 'latvian-only',
- };
+// Data of the map page: the places and the tales of the catalogue as map points (derive.js),
+// completed with the names and the year that the rest of the site shows (lib/data).
+import {
+  legends,
+  legendsById,
+  places,
+  legendYear,
+  collectorsById,
+  narratorsById,
+  displayPersonName,
+} from '../lib/data';
+import { deriveMapPoints } from './derive.js';
+import type { MapDataset, LegendPoint, LegendProperties } from './types';
+
+const points = deriveMapPoints({ places, legends });
+// The collector, the narrator and the year come from the catalogue, so the map shows them the same
+// way as the rest of the site.
+const complete = (base: LegendPoint): LegendProperties => {
+  const legend = legendsById.get(base.id)!;
+  const collector = displayPersonName(collectorsById.get(legend.collectorId));
+  const narrator = legend.narratorId ? displayPersonName(narratorsById.get(legend.narratorId)) : '';
+  return {
+    ...base,
+    collector,
+    narrator,
+    year: legendYear(legend) || null,
+    // An id goes only with a name that is shown: the unknown collector and narrator have neither.
+    collectorId: collector ? legend.collectorId : '',
+    narratorId: narrator ? legend.narratorId! : '',
+    translation: legend.text.de ? 'translated' : 'latvian-only',
+  };
 };
 export const mapData: MapDataset = {
- ...dataset, networks: {},
- legends: {...dataset.legends, features: dataset.legends.features.map(feature => ({...feature, properties: enrich(feature.properties)}))},
- unmappedLegends: dataset.unmappedLegends.map(enrich),
+  places: { type: 'FeatureCollection', features: points.places },
+  legends: {
+    type: 'FeatureCollection',
+    features: points.legends.map((feature) => ({
+      ...feature,
+      properties: complete(feature.properties),
+    })),
+  },
+  unmappedLegends: points.unmappedLegends.map(complete),
+  unmappedPlaceCount: points.unmappedPlaceCount,
+  unmappedLegendCount: points.unmappedLegends.length,
 };

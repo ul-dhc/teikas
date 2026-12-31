@@ -7,3 +7,9 @@ pnpm-workspace.yaml
 
 # Astro static output
 /build/
+
+# Needed to regenerate the data, but not published: the Python environment and the
+# unpublished editorial workbook (it has columns that the site must not show).
+.venv/
+*.xlsx
+__pycache__/

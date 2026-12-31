@@ -1,0 +1,37 @@
+/*
+ * type-scale.css: the sizes of all text on the site. Every font-size in the stylesheets is one of
+ * these tokens (tests/type-scale.test.js checks it), so that text does not come in dozens of
+ * nearly equal sizes. The sizes are in rem, so the A-/A+ buttons scale all of them; 0.75rem
+ * (12 px) is the smallest text, and on a phone (up to 600px) the smallest step is 0.8125rem
+ * (13 px), the size Apple names for footnotes. Titles and section headings use the two fluid
+ * --display-* sizes; the few other fluid sizes (logo, big numbers, map tiles) are listed in the
+ * test.
+ */
+:root {
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.75rem;
+  --text-4xl: 2rem;
+  --text-5xl: 2.5rem;
+  --text-6xl: 3rem;
+
+  /* Fluid headings: the title of a page and the heading of a section on it. */
+  --display-page: clamp(2.5rem, 5vw, 4rem);
+  --display-section: clamp(1.75rem, 3vw, 2.5rem);
+}
+
+/* Captions on a phone: Apple's footnote size, one step above the 12 px of the desktop scale. */
+@media (max-width: 600px) {
+  :root {
+    --text-xs: 0.8125rem;
+  }
+}
+
+/* The browser makes <small> 83% of its surroundings, which gave 10-13 px depending on where it stood. */
+:where(small) {
+  font-size: var(--text-xs);
+}
